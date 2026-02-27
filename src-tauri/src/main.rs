@@ -1,0 +1,581 @@
+// Prevents additional console window on Windows in release, DO NOT REMOVE!!
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::fs;
+use std::path::PathBuf;
+use tauri::AppHandle;
+use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc, Duration};
+use std::collections::HashMap;
+
+// Default OpenWeatherMap settings (can be overridden via preferences)
+const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
+const DEFAULT_WEATHER_API_KEY: &str = "bd5e378503939ddaee76f12ad7a97608";
+
+// Weather preferences structure
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct WeatherPreferences {
+    api_url: String,
+    api_key: String,
+}
+
+impl Default for WeatherPreferences {
+    fn default() -> Self {
+        Self {
+            api_url: DEFAULT_WEATHER_API_URL.to_string(),
+            api_key: DEFAULT_WEATHER_API_KEY.to_string(),
+        }
+    }
+}
+
+// Weather data structure
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct WeatherData {
+    temp: f64,
+    temp_unit: String,
+    conditions: String,
+    icon: String,
+    last_updated: String,
+}
+
+// Weather cache structure
+#[derive(Debug, Serialize, Deserialize)]
+struct WeatherCache {
+    cities: HashMap<String, WeatherData>,
+}
+
+// News headline structure
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct NewsHeadline {
+    headline: String,
+    url: String,
+    source: String,
+    published: String,
+}
+
+// News response structure (includes feed type info)
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct NewsResponse {
+    headlines: Vec<NewsHeadline>,
+    feed_type: String,  // "country" or "global"
+}
+
+// News cache structure
+#[derive(Debug, Serialize, Deserialize)]
+struct NewsCache {
+    global: Vec<NewsHeadline>,
+    countries: HashMap<String, Vec<NewsHeadline>>,
+}
+
+// RSS feed list structure (matches rss-feeds.json)
+#[derive(Debug, Deserialize)]
+struct RssFeedList {
+    global: Vec<String>,
+    countries: HashMap<String, Vec<String>>,
+}
+
+// OpenWeatherMap API response structures
+#[derive(Debug, Deserialize)]
+struct OpenWeatherResponse {
+    main: OpenWeatherMain,
+    weather: Vec<OpenWeatherCondition>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenWeatherMain {
+    temp: f64,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenWeatherCondition {
+    main: String,
+    icon: String,
+}
+
+// Load GeoJSON countries data
+#[tauri::command]
+fn load_countries_geojson(app: AppHandle) -> Result<String, String> {
+    // In dev mode, read from project directory
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        // Go up one level from src-tauri to project root
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let geojson_path = project_root.join("data/static/countries.geojson");
+        println!("Dev mode: Looking for GeoJSON at: {:?}", geojson_path);
+        println!("File exists: {}", geojson_path.exists());
+        return fs::read_to_string(&geojson_path)
+            .map_err(|e| format!("Failed to read GeoJSON file in dev mode: {} (path: {:?})", e, geojson_path));
+    }
+
+    // In production, use bundled resources
+    #[cfg(not(debug_assertions))]
+    {
+        let resource_path = app.path_resolver()
+            .resolve_resource("data/static/countries.geojson")
+            .ok_or("Failed to resolve resource path")?;
+
+        fs::read_to_string(resource_path)
+            .map_err(|e| format!("Failed to read GeoJSON file: {}", e))
+    }
+}
+
+// Tauri command to get country data (placeholder for now)
+#[tauri::command]
+fn get_country_data(country_code: String) -> Result<String, String> {
+    // TODO: Implement country data loading
+    Ok(format!("Data for country: {}", country_code))
+}
+
+// Helper function to get cache directory path
+fn get_cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let cache_dir = project_root.join("data/cache");
+
+        // Create directory if it doesn't exist
+        if !cache_dir.exists() {
+            fs::create_dir_all(&cache_dir)
+                .map_err(|e| format!("Failed to create cache directory: {}", e))?;
+        }
+
+        Ok(cache_dir)
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let app_data_dir = app.path_resolver()
+            .app_data_dir()
+            .ok_or("Failed to get app data directory")?;
+        let cache_dir = app_data_dir.join("cache");
+
+        if !cache_dir.exists() {
+            fs::create_dir_all(&cache_dir)
+                .map_err(|e| format!("Failed to create cache directory: {}", e))?;
+        }
+
+        Ok(cache_dir)
+    }
+}
+
+// Helper function to get config directory path
+fn get_config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let config_dir = project_root.join("data/config");
+
+        if !config_dir.exists() {
+            fs::create_dir_all(&config_dir)
+                .map_err(|e| format!("Failed to create config directory: {}", e))?;
+        }
+
+        Ok(config_dir)
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let app_data_dir = app.path_resolver()
+            .app_data_dir()
+            .ok_or("Failed to get app data directory")?;
+        let config_dir = app_data_dir.join("config");
+
+        if !config_dir.exists() {
+            fs::create_dir_all(&config_dir)
+                .map_err(|e| format!("Failed to create config directory: {}", e))?;
+        }
+
+        Ok(config_dir)
+    }
+}
+
+// Get weather preferences
+#[tauri::command]
+fn get_weather_preferences(app: AppHandle) -> Result<WeatherPreferences, String> {
+    let config_dir = get_config_dir(&app)?;
+    let prefs_file = config_dir.join("preferences.json");
+
+    if !prefs_file.exists() {
+        return Ok(WeatherPreferences::default());
+    }
+
+    let prefs_content = fs::read_to_string(&prefs_file)
+        .map_err(|e| format!("Failed to read preferences: {}", e))?;
+
+    serde_json::from_str(&prefs_content)
+        .map_err(|e| format!("Failed to parse preferences: {}", e))
+}
+
+// Save weather preferences
+#[tauri::command]
+async fn save_weather_preferences(app: AppHandle, prefs: WeatherPreferences) -> Result<(), String> {
+    let config_dir = get_config_dir(&app)?;
+    let prefs_file = config_dir.join("preferences.json");
+
+    // Write atomically using temp file
+    let temp_file = config_dir.join("preferences.json.tmp");
+    let prefs_json = serde_json::to_string_pretty(&prefs)
+        .map_err(|e| format!("Failed to serialize preferences: {}", e))?;
+
+    fs::write(&temp_file, prefs_json)
+        .map_err(|e| format!("Failed to write temp preferences file: {}", e))?;
+
+    fs::rename(&temp_file, &prefs_file)
+        .map_err(|e| format!("Failed to rename preferences file: {}", e))?;
+
+    Ok(())
+}
+
+// Fetch weather from OpenWeatherMap API
+#[tauri::command]
+async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData, String> {
+    // Load preferences to get API URL and key
+    let prefs = get_weather_preferences(app)?;
+
+    let url = format!(
+        "{}/weather?q={}&appid={}&units=imperial",
+        prefs.api_url, city_name, prefs.api_key
+    );
+
+    let client = reqwest::Client::new();
+    let response = client.get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch weather: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Weather API returned error: {}", response.status()));
+    }
+
+    let weather_response: OpenWeatherResponse = response.json()
+        .await
+        .map_err(|e| format!("Failed to parse weather response: {}", e))?;
+
+    let weather = weather_response.weather.first()
+        .ok_or("No weather data in response")?;
+
+    Ok(WeatherData {
+        temp: weather_response.main.temp,
+        temp_unit: "F".to_string(),
+        conditions: weather.main.clone(),
+        icon: weather.icon.clone(),
+        last_updated: Utc::now().to_rfc3339(),
+    })
+}
+
+// Get weather from cache
+#[tauri::command]
+fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+
+    let cache: WeatherCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+
+    if let Some(weather) = cache.cities.get(&city_name) {
+        // Check if cache is fresh (< 12 hours)
+        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&weather.last_updated)
+            .map_err(|e| format!("Failed to parse timestamp: {}", e))?
+            .into();
+
+        let age = Utc::now() - last_updated;
+        if age < Duration::hours(12) {
+            return Ok(Some(weather.clone()));
+        }
+    }
+
+    Ok(None)
+}
+
+// Update weather cache
+#[tauri::command]
+async fn update_weather_cache(
+    app: AppHandle,
+    city_name: String,
+    weather_data: WeatherData
+) -> Result<(), String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    // Load existing cache or create new one
+    let mut cache = if cache_file.exists() {
+        let cache_content = fs::read_to_string(&cache_file)
+            .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+        serde_json::from_str::<WeatherCache>(&cache_content)
+            .unwrap_or_else(|_| WeatherCache {
+                cities: std::collections::HashMap::new(),
+            })
+    } else {
+        WeatherCache {
+            cities: std::collections::HashMap::new(),
+        }
+    };
+
+    // Update cache with new weather data
+    cache.cities.insert(city_name, weather_data);
+
+    // Write atomically using temp file
+    let temp_file = cache_dir.join("weather-cache.json.tmp");
+    let cache_json = serde_json::to_string_pretty(&cache)
+        .map_err(|e| format!("Failed to serialize weather cache: {}", e))?;
+
+    fs::write(&temp_file, cache_json)
+        .map_err(|e| format!("Failed to write temp cache file: {}", e))?;
+
+    fs::rename(&temp_file, &cache_file)
+        .map_err(|e| format!("Failed to rename cache file: {}", e))?;
+
+    Ok(())
+}
+
+// Helper function to load RSS feeds list from JSON file
+fn load_rss_feeds_list(app: &AppHandle) -> Result<RssFeedList, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let feeds_path = project_root.join("data/rss-feeds.json");
+
+        let feeds_content = fs::read_to_string(&feeds_path)
+            .map_err(|e| format!("Failed to read RSS feeds file: {}", e))?;
+
+        serde_json::from_str(&feeds_content)
+            .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let resource_path = app.path_resolver()
+            .resolve_resource("data/rss-feeds.json")
+            .ok_or("Failed to resolve RSS feeds resource path")?;
+
+        let feeds_content = fs::read_to_string(resource_path)
+            .map_err(|e| format!("Failed to read RSS feeds file: {}", e))?;
+
+        serde_json::from_str(&feeds_content)
+            .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
+    }
+}
+
+// Fetch RSS feeds for a country or global
+#[tauri::command]
+async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsResponse, String> {
+    let feeds_list = load_rss_feeds_list(&app)?;
+
+    // Get feed URLs for the requested country or global, and track which type
+    let (feed_urls, feed_type) = if country_code.to_uppercase() == "GLOBAL" {
+        (feeds_list.global.clone(), "global".to_string())
+    } else {
+        match feeds_list.countries.get(&country_code.to_uppercase()) {
+            Some(urls) => (urls.clone(), "country".to_string()),
+            None => (feeds_list.global.clone(), "global".to_string())  // Fallback to global
+        }
+    };
+
+    // Fetch all feeds in parallel with timeout
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let mut headlines = Vec::new();
+
+    // Fetch feeds concurrently
+    let fetch_tasks: Vec<_> = feed_urls.iter().map(|url| {
+        let client = client.clone();
+        let url = url.clone();
+        async move {
+            match client.get(&url).send().await {
+                Ok(response) => {
+                    match response.bytes().await {
+                        Ok(bytes) => {
+                            match rss::Channel::read_from(&bytes[..]) {
+                                Ok(channel) => {
+                                    let source = channel.title().to_string();
+                                    let items: Vec<NewsHeadline> = channel.items()
+                                        .iter()
+                                        .take(5)
+                                        .filter_map(|item| {
+                                            Some(NewsHeadline {
+                                                headline: item.title()?.to_string(),
+                                                url: item.link()?.to_string(),
+                                                source: source.clone(),
+                                                published: item.pub_date()
+                                                    .map(|d| d.to_string())
+                                                    .unwrap_or_else(|| Utc::now().to_rfc3339()),
+                                            })
+                                        })
+                                        .collect();
+                                    Ok(items)
+                                }
+                                Err(e) => {
+                                    eprintln!("Failed to parse RSS feed {}: {}", url, e);
+                                    Err(e.to_string())
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            eprintln!("Failed to read response bytes from {}: {}", url, e);
+                            Err(e.to_string())
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Failed to fetch RSS feed {}: {}", url, e);
+                    Err(e.to_string())
+                }
+            }
+        }
+    }).collect();
+
+    // Execute all tasks in parallel
+    let results = futures::future::join_all(fetch_tasks).await;
+
+    // Collect all successful headlines
+    for result in results {
+        if let Ok(items) = result {
+            headlines.extend(items);
+        }
+    }
+
+    // Sort by published date (most recent first)
+    headlines.sort_by(|a, b| b.published.cmp(&a.published));
+
+    // Return top 5 most recent
+    headlines.truncate(5);
+
+    if headlines.is_empty() {
+        return Err("No RSS feeds could be fetched".to_string());
+    }
+
+    Ok(NewsResponse {
+        headlines,
+        feed_type,
+    })
+}
+
+// Get news from cache
+#[tauri::command]
+fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<Vec<NewsHeadline>>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("news-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read news cache: {}", e))?;
+
+    let cache: NewsCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse news cache: {}", e))?;
+
+    let headlines = if country_code.to_uppercase() == "GLOBAL" {
+        cache.global
+    } else {
+        cache.countries.get(&country_code.to_uppercase())
+            .cloned()
+            .unwrap_or_default()
+    };
+
+    if headlines.is_empty() {
+        return Ok(None);
+    }
+
+    // Check if cache is fresh (< 24 hours)
+    if let Some(first_headline) = headlines.first() {
+        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&first_headline.published)
+            .map_err(|e| format!("Failed to parse timestamp: {}", e))?
+            .into();
+
+        let age = Utc::now() - last_updated;
+        if age < Duration::hours(24) {
+            return Ok(Some(headlines));
+        }
+    }
+
+    Ok(None)
+}
+
+// Update news cache
+#[tauri::command]
+async fn update_news_cache(
+    app: AppHandle,
+    country_code: String,
+    headlines: Vec<NewsHeadline>
+) -> Result<(), String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("news-cache.json");
+
+    // Load existing cache or create new one
+    let mut cache = if cache_file.exists() {
+        let cache_content = fs::read_to_string(&cache_file)
+            .map_err(|e| format!("Failed to read news cache: {}", e))?;
+        serde_json::from_str::<NewsCache>(&cache_content)
+            .unwrap_or_else(|_| NewsCache {
+                global: Vec::new(),
+                countries: HashMap::new(),
+            })
+    } else {
+        NewsCache {
+            global: Vec::new(),
+            countries: HashMap::new(),
+        }
+    };
+
+    // Update cache with new headlines
+    if country_code.to_uppercase() == "GLOBAL" {
+        cache.global = headlines;
+    } else {
+        cache.countries.insert(country_code.to_uppercase(), headlines);
+    }
+
+    // Write atomically using temp file
+    let temp_file = cache_dir.join("news-cache.json.tmp");
+    let cache_json = serde_json::to_string_pretty(&cache)
+        .map_err(|e| format!("Failed to serialize news cache: {}", e))?;
+
+    fs::write(&temp_file, cache_json)
+        .map_err(|e| format!("Failed to write temp cache file: {}", e))?;
+
+    fs::rename(&temp_file, &cache_file)
+        .map_err(|e| format!("Failed to rename cache file: {}", e))?;
+
+    Ok(())
+}
+
+fn main() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            load_countries_geojson,
+            get_country_data,
+            fetch_weather,
+            get_weather_cache,
+            update_weather_cache,
+            fetch_rss_feeds,
+            get_news_cache,
+            update_news_cache,
+            get_weather_preferences,
+            save_weather_preferences
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

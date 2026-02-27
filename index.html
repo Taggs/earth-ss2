@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Earth Screensaver</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="globe-container"></div>
+      <div id="callout-container" class="callout hidden">
+        <div class="callout-header">
+          <h2 id="country-name">Country Name</h2>
+          <div class="header-buttons">
+            <button id="settings-btn" class="settings-btn" title="Weather Settings">&#9881;</button>
+            <button id="close-btn" class="close-btn">&times;</button>
+          </div>
+        </div>
+        <div class="tab-menu">
+          <button class="tab-button active" data-tab="stats">Stats</button>
+          <button class="tab-button" data-tab="weather">Weather</button>
+          <button class="tab-button" data-tab="news">News</button>
+        </div>
+        <div class="callout-content">
+          <div id="stats-section" class="tab-section" data-section="stats"></div>
+          <div id="weather-section" class="tab-section hidden" data-section="weather"></div>
+          <div id="news-section" class="tab-section hidden" data-section="news"></div>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Weather Settings</h3>
+            <button id="settings-close-btn" class="close-btn">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="weather-api-url">API Base URL</label>
+              <input type="text" id="weather-api-url"
+                     placeholder="https://api.openweathermap.org/data/2.5"
+                     value="https://api.openweathermap.org/data/2.5">
+            </div>
+            <div class="form-group">
+              <label for="weather-api-key">API Key</label>
+              <input type="text" id="weather-api-key"
+                     placeholder="Enter your OpenWeatherMap API key">
+            </div>
+            <p class="help-text">
+              Get a free API key at <a href="#" id="openweather-link">openweathermap.org/api</a>
+            </p>
+          </div>
+          <div class="modal-footer">
+            <button id="settings-save-btn" class="btn-primary">Save</button>
+            <button id="settings-cancel-btn" class="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

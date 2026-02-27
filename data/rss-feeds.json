@@ -1,0 +1,158 @@
+{
+  "global": [
+    "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "https://feeds.bbci.co.uk/news/rss.xml",
+    "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+    "https://www.theguardian.com/world/rss",
+    "https://www.aljazeera.com/xml/rss/all.xml",
+    "https://rss.dw.com/rdf/rss-en-all",
+    "https://www.france24.com/en/rss",
+    "https://feeds.skynews.com/feeds/rss/world.xml"
+  ],
+  "countries": {
+    "CN": [
+      "https://www.globaltimes.cn/rss/outbrain.xml",
+      "https://www.chinadaily.com.cn/rss/world_rss.xml",
+      "https://www.scmp.com/rss/91/feed"
+    ],
+    "IN": [
+      "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+      "https://www.thehindu.com/news/national/?service=rss",
+      "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
+      "https://indianexpress.com/feed/"
+    ],
+    "US": [
+      "https://rss.nytimes.com/services/xml/rss/nyt/US.xml",
+      "https://www.washingtonpost.com/arcio/rss/politics/",
+      "https://feeds.nbcnews.com/nbcnews/public/news",
+      "https://feeds.a.dj.com/rss/RSSWorldNews.xml",
+      "https://www.npr.org/rss/rss.php?id=1001"
+    ],
+    "ID": [
+      "https://www.thejakartapost.com/news.rss",
+      "https://en.tempo.co/rss/",
+      "https://www.antaranews.com/rss/terkini.xml"
+    ],
+    "PK": [
+      "https://www.dawn.com/feeds/home",
+      "https://tribune.com.pk/feed/home",
+      "https://www.thenews.com.pk/rss/1/1"
+    ],
+    "BR": [
+      "https://www.reuters.com/rssFeed/brazil",
+      "https://www1.folha.uol.com.br/feed/",
+      "https://www.thebraziltimes.com/feed"
+    ],
+    "NG": [
+      "https://punchng.com/feed/",
+      "https://www.vanguardngr.com/feed/",
+      "https://www.premiumtimesng.com/feed"
+    ],
+    "BD": [
+      "https://www.dhakatribune.com/feed",
+      "https://www.thedailystar.net/frontpage/rss.xml",
+      "https://bdnews24.com/?widgetName=rssfeed&widgetId=1150&getXmlFeed=true"
+    ],
+    "RU": [
+      "https://www.rt.com/rss/",
+      "https://tass.com/rss/v2.xml",
+      "https://www.themoscowtimes.com/rss/news"
+    ],
+    "MX": [
+      "https://www.reuters.com/rssFeed/mexico",
+      "https://www.eluniversal.com.mx/rss.xml",
+      "https://www.jornada.com.mx/rss/edicion.xml"
+    ],
+    "JP": [
+      "https://www3.nhk.or.jp/rss/news/cat0.xml",
+      "https://www.japantimes.co.jp/feed/",
+      "https://english.kyodonews.net/rss/all.xml"
+    ],
+    "ET": [
+      "https://allafrica.com/tools/headlines/rss/ethiopia/headlines.rss",
+      "https://www.thereporterethiopia.com/feed",
+      "https://addisstandard.com/feed/"
+    ],
+    "PH": [
+      "https://www.rappler.com/feed/",
+      "https://www.philstar.com/rss/headlines",
+      "https://www.gmanetwork.com/news/rss/news/"
+    ],
+    "EG": [
+      "https://www.egypttoday.com/RSS",
+      "https://english.ahram.org.eg/UI/Front/RSSFeed.aspx",
+      "https://www.egyptindependent.com/feed/"
+    ],
+    "VN": [
+      "https://e.vnexpress.net/rss/news.rss",
+      "https://vietnamnews.vn/rss/home.rss",
+      "https://en.vietnamplus.vn/rss/homepage.rss"
+    ],
+    "TR": [
+      "https://www.dailysabah.com/rssFeed?c=58",
+      "https://www.hurriyetdailynews.com/feeds/homepage",
+      "https://www.aa.com.tr/en/rss/default?cat=world"
+    ],
+    "DE": [
+      "https://rss.dw.com/rdf/rss-en-ger",
+      "https://www.thelocal.de/feed/",
+      "https://www.dw.com/en/germany/s-1432/rss"
+    ],
+    "GB": [
+      "https://feeds.bbci.co.uk/news/uk/rss.xml",
+      "https://www.theguardian.com/uk-news/rss",
+      "https://www.telegraph.co.uk/news/rss.xml",
+      "https://www.independent.co.uk/news/uk/rss"
+    ],
+    "FR": [
+      "https://www.france24.com/en/france/rss",
+      "https://www.thelocal.fr/feed/",
+      "https://www.euronews.com/rss?level=theme&name=news"
+    ],
+    "IT": [
+      "https://www.ansa.it/english/news/news_en.xml",
+      "https://www.thelocal.it/feed/",
+      "https://www.agi.it/cronaca/rss"
+    ],
+    "ZA": [
+      "https://www.news24.com/news24/rss",
+      "https://www.iol.co.za/rss/",
+      "https://www.timeslive.co.za/rss/"
+    ],
+    "KR": [
+      "https://www.koreaherald.com/common/rss_xml.php",
+      "https://www.koreatimes.co.kr/www/rss/nation.xml",
+      "https://english.yonhapnews.co.kr/rss/all.xml"
+    ],
+    "ES": [
+      "https://www.thelocal.es/feed/",
+      "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada",
+      "https://elpais.com/rss/elpais/portada.xml"
+    ],
+    "AU": [
+      "https://www.abc.net.au/news/feed/51120/rss.xml",
+      "https://www.smh.com.au/rss/feed.xml",
+      "https://www.news.com.au/content-feeds/latest-news-national/"
+    ],
+    "CA": [
+      "https://www.cbc.ca/cmlink/rss-topstories",
+      "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/",
+      "https://www.ctvnews.ca/rss/ctvnews-ca-top-stories-public-rss-1.822009"
+    ],
+    "AR": [
+      "https://www.buenosairesherald.com/rss",
+      "https://www.batimes.com.ar/feed",
+      "https://www.clarin.com/rss/"
+    ],
+    "SA": [
+      "https://www.arabnews.com/rss.xml",
+      "https://english.alarabiya.net/rss.xml",
+      "https://www.spa.gov.sa/rss.php"
+    ],
+    "NL": [
+      "https://www.dutchnews.nl/feed/",
+      "https://nltimes.nl/rss",
+      "https://www.thelocal.nl/feed/"
+    ]
+  }
+}

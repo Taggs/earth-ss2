@@ -27,6 +27,44 @@ body {
   left: 0;
 }
 
+/* Loading overlay */
+#loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.5s ease;
+}
+
+#loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #4af;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+
 /* Callout box styling */
 .callout {
   position: absolute;
@@ -377,6 +415,35 @@ body {
   color: #999;
 }
 
+input[type="range"] {
+  width: calc(100% - 60px);
+  vertical-align: middle;
+}
+
+#rotation-speed-value {
+  display: inline-block;
+  width: 50px;
+  text-align: right;
+  font-size: 0.85em;
+  color: rgba(0,0,0,0.5);
+}
+
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background-color: #f8f8f8;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.form-group select:focus {
+  outline: none;
+  border-color: #2196F3;
+  background-color: #fff;
+}
+
 .help-text {
   font-size: 12px;
   color: #666;
@@ -432,4 +499,39 @@ body {
 
 .btn-secondary:hover {
   background-color: #d0d0d0;
+}
+
+/* Settings section headers */
+.settings-section {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.settings-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+.settings-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+
+.info-text {
+  font-size: 13px;
+  color: #666;
+  font-style: italic;
+}
+
+.weather-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
 }

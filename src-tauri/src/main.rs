@@ -3,14 +3,13 @@
 
 use std::fs;
 use std::path::PathBuf;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
-// Default OpenWeatherMap settings (can be overridden via preferences)
+// Default OpenWeatherMap API base URL
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
-const DEFAULT_WEATHER_API_KEY: &str = "bd5e378503939ddaee76f12ad7a97608";
 
 // Weather preferences structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -23,7 +22,25 @@ impl Default for WeatherPreferences {
     fn default() -> Self {
         Self {
             api_url: DEFAULT_WEATHER_API_URL.to_string(),
-            api_key: DEFAULT_WEATHER_API_KEY.to_string(),
+            api_key: String::new(),
+        }
+    }
+}
+
+// Globe behavior preferences structure
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct GlobePreferences {
+    rotation_speed: f64,
+    auto_select_interval: u32,
+    temperature_unit: String,
+}
+
+impl Default for GlobePreferences {
+    fn default() -> Self {
+        Self {
+            rotation_speed: 0.001,
+            auto_select_interval: 20,
+            temperature_unit: "F".to_string(),
         }
     }
 }
@@ -42,6 +59,42 @@ struct WeatherData {
 #[derive(Debug, Serialize, Deserialize)]
 struct WeatherCache {
     cities: HashMap<String, WeatherData>,
+}
+
+// Get globe preferences
+#[tauri::command]
+fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
+    let config_dir = get_config_dir(&app)?;
+    let prefs_file = config_dir.join("globe-preferences.json");
+
+    if !prefs_file.exists() {
+        return Ok(GlobePreferences::default());
+    }
+
+    let prefs_content = fs::read_to_string(&prefs_file)
+        .map_err(|e| format!("Failed to read globe preferences: {}", e))?;
+
+    serde_json::from_str(&prefs_content)
+        .map_err(|e| format!("Failed to parse globe preferences: {}", e))
+}
+
+// Save globe preferences
+#[tauri::command]
+async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
+    let config_dir = get_config_dir(&app)?;
+    let prefs_file = config_dir.join("globe-preferences.json");
+
+    let temp_file = config_dir.join("globe-preferences.json.tmp");
+    let prefs_json = serde_json::to_string_pretty(&prefs)
+        .map_err(|e| format!("Failed to serialize globe preferences: {}", e))?;
+
+    fs::write(&temp_file, prefs_json)
+        .map_err(|e| format!("Failed to write temp globe preferences file: {}", e))?;
+
+    fs::rename(&temp_file, &prefs_file)
+        .map_err(|e| format!("Failed to rename globe preferences file: {}", e))?;
+
+    Ok(())
 }
 
 // News headline structure
@@ -65,6 +118,10 @@ struct NewsResponse {
 struct NewsCache {
     global: Vec<NewsHeadline>,
     countries: HashMap<String, Vec<NewsHeadline>>,
+    #[serde(default)]
+    feed_types: HashMap<String, String>,  // country_code -> "country" or "global"
+    #[serde(default)]
+    fetched_at: HashMap<String, String>,  // country_code -> RFC3339 timestamp of when fetched
 }
 
 // RSS feed list structure (matches rss-feeds.json)
@@ -120,13 +177,6 @@ fn load_countries_geojson(app: AppHandle) -> Result<String, String> {
         fs::read_to_string(resource_path)
             .map_err(|e| format!("Failed to read GeoJSON file: {}", e))
     }
-}
-
-// Tauri command to get country data (placeholder for now)
-#[tauri::command]
-fn get_country_data(country_code: String) -> Result<String, String> {
-    // TODO: Implement country data loading
-    Ok(format!("Data for country: {}", country_code))
 }
 
 // Helper function to get cache directory path
@@ -241,6 +291,10 @@ async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData,
     // Load preferences to get API URL and key
     let prefs = get_weather_preferences(app)?;
 
+    if prefs.api_key.trim().is_empty() {
+        return Err("No OpenWeatherMap API key configured. Add one in Settings.".to_string());
+    }
+
     let url = format!(
         "{}/weather?q={}&appid={}&units=imperial",
         prefs.api_url, city_name, prefs.api_key
@@ -301,6 +355,25 @@ fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<Weather
     }
 
     Ok(None)
+}
+
+// Get weather from cache, ignoring TTL (used as offline fallback)
+#[tauri::command]
+fn get_stale_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+
+    let cache: WeatherCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+
+    Ok(cache.cities.get(&city_name).cloned())
 }
 
 // Update weather cache
@@ -474,7 +547,7 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
 
 // Get news from cache
 #[tauri::command]
-fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<Vec<NewsHeadline>>, String> {
+fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("news-cache.json");
 
@@ -500,19 +573,65 @@ fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<Vec<New
         return Ok(None);
     }
 
-    // Check if cache is fresh (< 24 hours)
-    if let Some(first_headline) = headlines.first() {
-        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&first_headline.published)
-            .map_err(|e| format!("Failed to parse timestamp: {}", e))?
+    // Check if cache is fresh (< 6 hours) based on when it was fetched, not article dates
+    let cache_key = country_code.to_uppercase();
+    if let Some(fetched_at_str) = cache.fetched_at.get(&cache_key) {
+        let fetched_at: DateTime<Utc> = DateTime::parse_from_rfc3339(fetched_at_str)
+            .map_err(|e| format!("Failed to parse fetched_at timestamp: {}", e))?
             .into();
 
-        let age = Utc::now() - last_updated;
-        if age < Duration::hours(24) {
-            return Ok(Some(headlines));
+        let age = Utc::now() - fetched_at;
+        if age < Duration::hours(6) {
+            let feed_type = if cache_key == "GLOBAL" {
+                "global".to_string()
+            } else {
+                cache.feed_types.get(&cache_key)
+                    .cloned()
+                    .unwrap_or_else(|| "global".to_string())
+            };
+            return Ok(Some(NewsResponse { headlines, feed_type }));
         }
     }
 
     Ok(None)
+}
+
+// Get news from cache, ignoring TTL (used as offline fallback)
+#[tauri::command]
+fn get_stale_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("news-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read news cache: {}", e))?;
+
+    let cache: NewsCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse news cache: {}", e))?;
+
+    let cache_key = country_code.to_uppercase();
+    let headlines = if cache_key == "GLOBAL" {
+        cache.global.clone()
+    } else {
+        cache.countries.get(&cache_key).cloned().unwrap_or_default()
+    };
+
+    if headlines.is_empty() {
+        return Ok(None);
+    }
+
+    let feed_type = if cache_key == "GLOBAL" {
+        "global".to_string()
+    } else {
+        cache.feed_types.get(&cache_key)
+            .cloned()
+            .unwrap_or_else(|| "global".to_string())
+    };
+
+    Ok(Some(NewsResponse { headlines, feed_type }))
 }
 
 // Update news cache
@@ -520,7 +639,8 @@ fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<Vec<New
 async fn update_news_cache(
     app: AppHandle,
     country_code: String,
-    headlines: Vec<NewsHeadline>
+    headlines: Vec<NewsHeadline>,
+    feed_type: String
 ) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("news-cache.json");
@@ -533,19 +653,26 @@ async fn update_news_cache(
             .unwrap_or_else(|_| NewsCache {
                 global: Vec::new(),
                 countries: HashMap::new(),
+                feed_types: HashMap::new(),
+                fetched_at: HashMap::new(),
             })
     } else {
         NewsCache {
             global: Vec::new(),
             countries: HashMap::new(),
+            feed_types: HashMap::new(),
+            fetched_at: HashMap::new(),
         }
     };
 
-    // Update cache with new headlines
-    if country_code.to_uppercase() == "GLOBAL" {
+    // Update cache with new headlines and record fetch timestamp
+    let cache_key = country_code.to_uppercase();
+    cache.fetched_at.insert(cache_key.clone(), Utc::now().to_rfc3339());
+    if cache_key == "GLOBAL" {
         cache.global = headlines;
     } else {
-        cache.countries.insert(country_code.to_uppercase(), headlines);
+        cache.feed_types.insert(cache_key.clone(), feed_type);
+        cache.countries.insert(cache_key, headlines);
     }
 
     // Write atomically using temp file
@@ -562,19 +689,85 @@ async fn update_news_cache(
     Ok(())
 }
 
+/// Windows screensaver mode, detected from command-line args.
+#[derive(Debug, PartialEq)]
+enum ScreensaverMode {
+    /// /s — run the screensaver (default behavior)
+    Run,
+    /// /c [hwnd] — show configuration dialog
+    Configure,
+    /// /p <hwnd> — preview in the given parent window (stub: exit immediately)
+    Preview,
+}
+
+/// Parse Windows screensaver command-line arguments.
+/// Windows passes args like: `app.scr /s`, `app.scr /c`, `app.scr /p 12345`
+fn parse_screensaver_args() -> ScreensaverMode {
+    let args: Vec<String> = std::env::args().collect();
+    for arg in &args[1..] {
+        let lower = arg.to_lowercase();
+        if lower.starts_with("/s") || lower.starts_with("-s") {
+            return ScreensaverMode::Run;
+        }
+        if lower.starts_with("/c") || lower.starts_with("-c") {
+            return ScreensaverMode::Configure;
+        }
+        if lower.starts_with("/p") || lower.starts_with("-p") {
+            return ScreensaverMode::Preview;
+        }
+    }
+    // No screensaver arg — run normally (e.g. during development)
+    ScreensaverMode::Run
+}
+
 fn main() {
+    let mode = parse_screensaver_args();
+
+    // /p preview: Windows embeds the screensaver into a tiny preview pane.
+    // Full Tauri window rendering into an arbitrary HWND is non-trivial;
+    // exit gracefully so Windows shows a blank preview instead of crashing.
+    if mode == ScreensaverMode::Preview {
+        return;
+    }
+
+    // /c configure: launch the app in a special configuration-only window.
+    // The frontend detects the `?configure=1` query param and shows the
+    // settings modal immediately, then exits when the user closes it.
+    let configure_flag = mode == ScreensaverMode::Configure;
+
+    // True only when /s was explicitly passed (real screensaver invocation, not dev mode).
+    // In this mode the frontend will exit on any keypress, matching Windows screensaver behavior.
+    let screensaver_run_flag = std::env::args().any(|a| {
+        let l = a.to_lowercase();
+        l.starts_with("/s") || l.starts_with("-s")
+    });
+
     tauri::Builder::default()
+        .setup(move |app| {
+            if let Some(window) = app.get_window("main") {
+                if configure_flag {
+                    let _ = window.eval("window.__SCREENSAVER_CONFIGURE__ = true; window.dispatchEvent(new Event('screensaver-configure'));");
+                }
+                if screensaver_run_flag {
+                    let _ = window.eval("window.__SCREENSAVER_RUN__ = true;");
+                }
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             load_countries_geojson,
-            get_country_data,
             fetch_weather,
             get_weather_cache,
+            get_stale_weather_cache,
             update_weather_cache,
             fetch_rss_feeds,
             get_news_cache,
+            get_stale_news_cache,
             update_news_cache,
             get_weather_preferences,
-            save_weather_preferences
+            save_weather_preferences,
+            get_globe_preferences,
+            save_globe_preferences
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

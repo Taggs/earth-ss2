@@ -1,9 +1,36 @@
 import { defineConfig } from 'vite';
+import { createReadStream, existsSync } from 'fs';
+import { join, extname } from 'path';
+
+const MIME: Record<string, string> = {
+  '.json': 'application/json',
+  '.geojson': 'application/json',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+};
+
+// Serve the ../data directory at /data/ for browser-only dev (npm run vite)
+function serveDataDir() {
+  return {
+    name: 'serve-data-dir',
+    configureServer(server: any) {
+      server.middlewares.use('/data/', (req: any, res: any, next: any) => {
+        const rel = decodeURIComponent(req.url ?? '');
+        const filePath = join(__dirname, 'data', rel);
+        if (!existsSync(filePath)) return next();
+        const mime = MIME[extname(filePath)] ?? 'application/octet-stream';
+        res.setHeader('Content-Type', mime);
+        createReadStream(filePath).pipe(res);
+      });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
   // Prevent vite from obscuring rust errors
   clearScreen: false,
+  plugins: [serveDataDir()],
   // Tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

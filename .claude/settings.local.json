@@ -5,25 +5,21 @@
       "Bash(npm --version:*)",
       "Bash(rustc:*)",
       "Bash(cargo:*)",
-      "Bash(npm create tauri-app@latest -- --name earth-screensaver --template vanilla-ts --manager npm --yes)",
-      "Bash(npx create-tauri-app@latest)",
-      "Bash(npm install)",
       "Bash(curl:*)",
       "Bash(npm run dev:*)",
       "Bash(netstat:*)",
       "Bash(findstr:*)",
-      "Bash(taskkill:*)",
       "Bash(timeout:*)",
       "Bash(ping:*)",
-      "Bash(npm run tauri icon --help:*)",
-      "Bash(npx @tauri-apps/cli icon:*)",
       "Bash(npx tsc:*)",
-      "Bash(npm install:*)",
       "Bash(npm ls:*)",
       "Bash(cat:*)",
       "Bash(npm run build:*)",
-      "Bash(npx vite build)",
-      "Bash(npm run vite:*)"
+      "Bash(npm run vite:*)",
+      "Bash(ls -la \"c:\\\\Users\\\\neils\\\\Code\\\\earth-ss2\\\\data\\\\config\"\" 2>/dev/null || echo \"Config directory not found or empty \")"
     ]
+  },
+  "enabledPlugins": {
+    "greptile@claude-plugins-official": true
   }
 }

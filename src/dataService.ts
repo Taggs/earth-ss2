@@ -210,18 +210,29 @@ export async function fetchWeatherData(cityName: string): Promise<WeatherData | 
     }
 
     // Fetch fresh weather data from API
-    const weatherData = await invoke<WeatherData>('fetch_weather', {
-      cityName: cityName
-    });
+    try {
+      const weatherData = await invoke<WeatherData>('fetch_weather', {
+        cityName: cityName
+      });
 
-    // Update both caches
-    weatherDataCache.set(cityName, weatherData);
-    await invoke('update_weather_cache', {
-      cityName: cityName,
-      weatherData: weatherData
-    });
+      // Update both caches
+      weatherDataCache.set(cityName, weatherData);
+      await invoke('update_weather_cache', {
+        cityName: cityName,
+        weatherData: weatherData
+      });
 
-    return weatherData;
+      return weatherData;
+    } catch (fetchError) {
+      console.warn(`Weather API unavailable for ${cityName}, trying stale cache:`, fetchError);
+      // Offline fallback: use stale cache regardless of age
+      const staleData = await invoke<WeatherData | null>('get_stale_weather_cache', { cityName });
+      if (staleData) {
+        weatherDataCache.set(cityName, staleData);
+        return staleData;
+      }
+      return null;
+    }
   } catch (error) {
     console.error(`Error fetching weather for ${cityName}:`, error);
     return null;
@@ -268,40 +279,53 @@ export async function fetchNewsData(countryCode: string): Promise<NewsResponse |
 
   try {
     // Try to get from file cache first (still returns just headlines)
-    const cachedNews = await invoke<NewsHeadline[] | null>('get_news_cache', {
+    const cachedNews = await invoke<RustNewsResponse | null>('get_news_cache', {
       countryCode: countryCode
     });
 
     if (cachedNews) {
-      // Cache doesn't include feed_type, so we can't determine it
-      // Return as global by default for cached data
       const response: NewsResponse = {
-        headlines: cachedNews,
-        feedType: 'global'  // Cached data doesn't preserve feed type
+        headlines: cachedNews.headlines,
+        feedType: cachedNews.feed_type === 'country' ? 'country' : 'global'
       };
       newsDataCache.set(countryCode, response);
       return response;
     }
 
     // Fetch fresh news data from RSS feeds
-    const rustResponse = await invoke<RustNewsResponse>('fetch_rss_feeds', {
-      countryCode: countryCode
-    });
+    try {
+      const rustResponse = await invoke<RustNewsResponse>('fetch_rss_feeds', {
+        countryCode: countryCode
+      });
 
-    // Convert to our TypeScript format
-    const newsResponse: NewsResponse = {
-      headlines: rustResponse.headlines,
-      feedType: rustResponse.feed_type === 'country' ? 'country' : 'global'
-    };
+      const newsResponse: NewsResponse = {
+        headlines: rustResponse.headlines,
+        feedType: rustResponse.feed_type === 'country' ? 'country' : 'global'
+      };
 
-    // Update both caches
-    newsDataCache.set(countryCode, newsResponse);
-    await invoke('update_news_cache', {
-      countryCode: countryCode,
-      headlines: rustResponse.headlines
-    });
+      // Update both caches
+      newsDataCache.set(countryCode, newsResponse);
+      await invoke('update_news_cache', {
+        countryCode: countryCode,
+        headlines: rustResponse.headlines,
+        feedType: rustResponse.feed_type
+      });
 
-    return newsResponse;
+      return newsResponse;
+    } catch (fetchError) {
+      console.warn(`News fetch unavailable for ${countryCode}, trying stale cache:`, fetchError);
+      // Offline fallback: use stale cache regardless of age
+      const staleData = await invoke<RustNewsResponse | null>('get_stale_news_cache', { countryCode });
+      if (staleData) {
+        const response: NewsResponse = {
+          headlines: staleData.headlines,
+          feedType: staleData.feed_type === 'country' ? 'country' : 'global'
+        };
+        newsDataCache.set(countryCode, response);
+        return response;
+      }
+      return null;
+    }
   } catch (error) {
     console.error(`Error fetching news for ${countryCode}:`, error);
     return null;

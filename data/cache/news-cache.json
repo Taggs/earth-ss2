@@ -1,132 +1,68 @@
 {
   "global": [],
   "countries": {
-    "MR": [
+    "GS": [
       {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
         "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
       },
       {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
       },
       {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
         "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+        "published": "Thu, 05 Mar 2026 22:46:57 +0000"
       },
       {
-        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
-        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "FJ": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:04:18 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
         "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
-      }
-    ],
-    "SM": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
-      },
-      {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
-      }
-    ],
-    "HU": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 21:17:26 +0000"
-      },
-      {
-        "headline": "US detains Ghana's fugitive former finance minister",
-        "url": "https://www.france24.com/en/us-detains-ghana-s-fugitive-former-finance-minister",
-        "source": "France 24 - International breaking news, top stories and headlines",
-        "published": "Thu, 08 Jan 2026 21:14:21 GMT"
-      }
-    ],
-    "BF": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 21:17:26 +0000"
-      },
-      {
-        "headline": "US detains Ghana's fugitive former finance minister",
-        "url": "https://www.france24.com/en/us-detains-ghana-s-fugitive-former-finance-minister",
-        "source": "France 24 - International breaking news, top stories and headlines",
-        "published": "Thu, 08 Jan 2026 21:14:21 GMT"
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
       }
     ],
     "GW": [
@@ -161,294 +97,6 @@
         "published": "Thu, 08 Jan 2026 18:41:31 +0000"
       }
     ],
-    "LY": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
-      },
-      {
-        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
-        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
-      }
-    ],
-    "SD": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:19:31 +0000"
-      },
-      {
-        "headline": "11-year-old girl shot in the head by Israeli troops in Gaza safe zone",
-        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/11-year-old-girl-shot-in-the-head-by-israeli-troops-in-gaza-safe-zone?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 18:41:31 +0000"
-      }
-    ],
-    "GB": [
-      {
-        "headline": "Storm Goretti live: UK hit by ‘weather bomb’ with 100mph winds as rare red ‘danger to life’ warning in force",
-        "url": "https://www.independent.co.uk/news/uk/home-news/storm-goretti-snow-ice-warnings-uk-weather-map-live-b2896575.html",
-        "source": "The Independent UK",
-        "published": "Thu, 08 Jan 2026 19:46:06 GMT"
-      },
-      {
-        "headline": "Russian ‘zombie’ tanker sanctioned by US sails through English Channel",
-        "url": "https://www.independent.co.uk/news/uk/politics/russia-tavian-oil-tanker-uk-us-trump-b2896909.html",
-        "source": "The Independent UK",
-        "published": "Thu, 08 Jan 2026 19:41:17 GMT"
-      },
-      {
-        "headline": "Reeves’s promise of pub business rates U-turn averts Labour rebellion",
-        "url": "https://www.theguardian.com/business/2026/jan/08/labour-pub-business-rates-u-turn",
-        "source": "UK news | The Guardian",
-        "published": "Thu, 08 Jan 2026 19:33:19 GMT"
-      },
-      {
-        "headline": "Two oil tankers under US sanctions sailing through Channel towards Russia",
-        "url": "https://www.theguardian.com/uk-news/2026/jan/08/two-oil-tankers-us-sanctions-english-channel-russia",
-        "source": "UK news | The Guardian",
-        "published": "Thu, 08 Jan 2026 19:27:35 GMT"
-      },
-      {
-        "headline": "Government to water down business rate rise for pubs",
-        "url": "https://www.bbc.com/news/articles/c8e57dexly1o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 19:10:16 GMT"
-      }
-    ],
-    "AL": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
-      },
-      {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
-      }
-    ],
-    "MX": [
-      {
-        "headline": "Editorial: ICE: a sangre fría",
-        "url": "https://www.jornada.com.mx/2026/01/08/opinion/002a1edi?partner=rss",
-        "source": "La Jornada",
-        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
-      },
-      {
-        "headline": "Dentro de tendencias históricas, envíos de crudo a Cuba",
-        "url": "https://www.jornada.com.mx/2026/01/08/politica/005n2pol?partner=rss",
-        "source": "La Jornada",
-        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
-      },
-      {
-        "headline": "Putin con un gato y un perro parlantes en dibujo animado",
-        "url": "https://www.jornada.com.mx/2026/01/08/espectaculos/a08n2esp?partner=rss",
-        "source": "La Jornada",
-        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
-      },
-      {
-        "headline": "NASA captura durante más de 25 años remanente de supernova de Kepler",
-        "url": "https://www.jornada.com.mx/2026/01/08/ciencias/a06n2cie?partner=rss",
-        "source": "La Jornada",
-        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
-      },
-      {
-        "headline": "Desplazados de Buena Vista por grupo armado denuncian inacción de Jara",
-        "url": "https://www.jornada.com.mx/2026/01/08/estados/025n1est?partner=rss",
-        "source": "La Jornada",
-        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
-      }
-    ],
-    "SB": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 21:52:59 +0000"
-      },
-      {
-        "headline": "Brazil to send national guard near border with Venezuela",
-        "url": "https://www.aljazeera.com/news/2026/1/8/brazil-to-send-national-guard-near-border-with-venezuela?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 21:41:35 +0000"
-      }
-    ],
-    "AU": [
-      {
-        "headline": "Murray River visitors hit with sweltering heatwave during peak season",
-        "url": "https://www.abc.net.au/news/2026-01-09/sa-riverland-heatwave-hot-weather-peak-tourist-season/106205990",
-        "source": "Just In",
-        "published": "Thu, 08 Jan 2026 19:34:58 +0000"
-      },
-      {
-        "headline": "Tweed Coast land rezoned in the 1980s finally hits the housing market",
-        "url": "https://www.abc.net.au/news/2026-01-09/kings-forest-for-sale-after-land-banking-saga/106207042",
-        "source": "Just In",
-        "published": "Thu, 08 Jan 2026 19:31:29 +0000"
-      },
-      {
-        "headline": "Citizen scientists are snapping pictures of backyard bugs to help researchers",
-        "url": "https://www.abc.net.au/news/2026-01-09/qld-bug-hunt-insects-photos-research-citizen-scientists/106171252",
-        "source": "Just In",
-        "published": "Thu, 08 Jan 2026 19:28:04 +0000"
-      },
-      {
-        "headline": "Live: Thousands already without power across Victoria",
-        "url": "https://www.abc.net.au/news/2026-01-09/fire-weather-heatwave-live-blog-victoria-sa-nsw/106212116",
-        "source": "Just In",
-        "published": "Thu, 08 Jan 2026 19:19:03 +0000"
-      },
-      {
-        "headline": "US Senate votes to limit Trump's power to order strikes in Venezuela",
-        "url": "https://www.abc.net.au/news/2026-01-09/senate-votes-to-limit-trump-war-powers/106212508",
-        "source": "Just In",
-        "published": "Thu, 08 Jan 2026 19:15:38 +0000"
-      }
-    ],
-    "KH": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 21:52:59 +0000"
-      },
-      {
-        "headline": "Brazil to send national guard near border with Venezuela",
-        "url": "https://www.aljazeera.com/news/2026/1/8/brazil-to-send-national-guard-near-border-with-venezuela?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 21:41:35 +0000"
-      }
-    ],
-    "EG": [
-      {
-        "headline": "Mamdani revokes Israel-related executive orders signed by Adams, directs team to focus on housing in first acts as mayor",
-        "url": "https://www.egyptindependent.com/mamdani-revokes-israel-related-executive-orders-signed-by-adams-directs-team-to-focus-on-housing-in-first-acts-as-mayor/",
-        "source": "Egypt Independent",
-        "published": "Thu, 08 Jan 2026 13:33:42 +0000"
-      },
-      {
-        "headline": "This company wants to make hydrogen from one of Africa’s most common fuels",
-        "url": "https://www.egyptindependent.com/this-company-wants-to-make-hydrogen-from-one-of-africas-most-common-fuels/",
-        "source": "Egypt Independent",
-        "published": "Thu, 08 Jan 2026 13:28:03 +0000"
-      },
-      {
-        "headline": "Swiss bar hit by deadly fire had not been inspected in five years",
-        "url": "https://www.egyptindependent.com/swiss-bar-hit-by-deadly-fire-had-not-been-inspected-in-five-years/",
-        "source": "Egypt Independent",
-        "published": "Thu, 08 Jan 2026 13:24:09 +0000"
-      },
-      {
-        "headline": "What we know about the US seizure of a Russian-flagged oil tanker",
-        "url": "https://www.egyptindependent.com/what-we-know-about-the-us-seizure-of-a-russian-flagged-oil-tanker/",
-        "source": "Egypt Independent",
-        "published": "Thu, 08 Jan 2026 13:19:28 +0000"
-      },
-      {
-        "headline": "FM calls for more efforts to stabilize Yemen, resume political process",
-        "url": "https://www.egyptindependent.com/fm-calls-for-more-efforts-to-stabilize-yemen-resume-political-process/",
-        "source": "Egypt Independent",
-        "published": "Thu, 08 Jan 2026 10:32:17 +0000"
-      }
-    ],
     "LS": [
       {
         "headline": "Guinea’s junta chief elected president after opposition boycott",
@@ -481,327 +129,71 @@
         "published": "Thu, 08 Jan 2026 18:32:26 GMT"
       }
     ],
-    "PR": [
+    "OM": [
       {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
         "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
       },
       {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 21:52:59 +0000"
-      },
-      {
-        "headline": "Brazil to send national guard near border with Venezuela",
-        "url": "https://www.aljazeera.com/news/2026/1/8/brazil-to-send-national-guard-near-border-with-venezuela?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 21:41:35 +0000"
-      }
-    ],
-    "RS": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
         "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
       },
       {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
         "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
       },
       {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
       }
     ],
-    "BJ": [
+    "YE": [
       {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
         "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
       },
       {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
-      },
-      {
-        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
-        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
-      }
-    ],
-    "UZ": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
         "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
       },
       {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
         "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
       },
       {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
       }
     ],
-    "GQ": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
-      },
-      {
-        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
-        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
-      }
-    ],
-    "PL": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
-      },
-      {
-        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
-        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
-      }
-    ],
-    "CA": [
-      {
-        "headline": "Protests continue after ICE agent fatally shoots woman in Minneapolis",
-        "url": "https://www.cbc.ca/news/world/livestory/ice-shooting-minneapolis-live-updates-9.7036845?cmp=rss",
-        "source": "CBC | Top Stories News",
-        "published": "Wed, 14 May 2025 00:34:21 EDT"
-      },
-      {
-        "headline": "Homeless man with ties to al-Qaeda faces new charges as lawyer raises mental health concerns",
-        "url": "https://www.theglobeandmail.com/canada/article-al-qaeda-mental-health-trial-montreal/",
-        "source": "The Globe and Mail",
-        "published": "Thu, 08 Jan 2026 21:01:37 +0000"
-      },
-      {
-        "headline": "Protests erupt in Minneapolis after ICE shooting",
-        "url": "https://www.theglobeandmail.com/canada/video-protests-erupt-in-minneapolis-after-ice-shooting/",
-        "source": "The Globe and Mail",
-        "published": "Thu, 08 Jan 2026 20:36:19 +0000"
-      },
-      {
-        "headline": "Canadian families of Flight PS752 victims mark tragedy’s six-year anniversary",
-        "url": "https://www.theglobeandmail.com/canada/article-flight-ps752-iran-tehran-anniversary-memorial-canada-citizens/",
-        "source": "The Globe and Mail",
-        "published": "Thu, 08 Jan 2026 19:59:10 +0000"
-      },
-      {
-        "headline": "Toronto’s 2026 budget proposes property tax hike of 2.2%",
-        "url": "https://www.theglobeandmail.com/canada/toronto/article-toronto-2026-budget-proposal/",
-        "source": "The Globe and Mail",
-        "published": "Thu, 08 Jan 2026 17:55:25 +0000"
-      }
-    ],
-    "MC": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
-      },
-      {
-        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
-        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
-      }
-    ],
-    "HN": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
-      },
-      {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
-      }
-    ],
-    "TD": [
-      {
-        "headline": "Guinea’s junta chief elected president after opposition boycott",
-        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
-        "source": "World news | The Guardian",
-        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
-      },
-      {
-        "headline": "How UK helped US seize tanker - and how it tried to escape",
-        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
-      },
-      {
-        "headline": "What happened on Iran's 'Bloody Saturday'?",
-        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
-        "source": "World News - Breaking international news and headlines | Sky News",
-        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
-      },
-      {
-        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
-        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
-        "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
-      },
-      {
-        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
-        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
-        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
-        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
-      }
-    ],
-    "UA": [
+    "HU": [
       {
         "headline": "Guinea’s junta chief elected president after opposition boycott",
         "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
@@ -833,7 +225,103 @@
         "published": "Thu, 08 Jan 2026 21:14:21 GMT"
       }
     ],
-    "CF": [
+    "CU": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:10:01 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "TO": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:50:29 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "GY": [
+      {
+        "headline": "At least 17 killed after drone strikes school in Sudan",
+        "url": "https://www.theguardian.com/world/2026/mar/11/at-least-17-killed-after-drone-strikes-school-in-sudan",
+        "source": "World news | The Guardian",
+        "published": "Wed, 11 Mar 2026 19:08:31 GMT"
+      },
+      {
+        "headline": "French aid worker among three killed in dronestrike in east DRC, M23 rebels say",
+        "url": "https://www.theguardian.com/world/2026/mar/11/drone-attack-goma-eastern-democratic-republic-of-the-congo-m23-rebels",
+        "source": "World news | The Guardian",
+        "published": "Wed, 11 Mar 2026 15:06:01 GMT"
+      },
+      {
+        "headline": "Eswatini says it received more ‘third country’ deportees as part of deal with Trump administration",
+        "url": "https://www.theguardian.com/us-news/2026/mar/12/trump-immigration-deportations-eswatini",
+        "source": "World news | The Guardian",
+        "published": "Thu, 12 Mar 2026 21:20:29 GMT"
+      },
+      {
+        "headline": "Oil tankers to be escorted through Strait of Hormuz, US treasury secretary tells Sky News",
+        "url": "https://news.sky.com/story/us-navy-to-escort-oil-tankers-through-strait-of-hormuz-treasury-secretary-tells-sky-news-13518742",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Thu, 12 Mar 2026 18:57:00 +0000"
+      },
+      {
+        "headline": "Iran is still standing and doubling down on non-military pressure",
+        "url": "https://news.sky.com/story/iran-is-still-standing-and-doubling-down-on-non-military-pressure-13518822",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Thu, 12 Mar 2026 18:17:00 +0000"
+      }
+    ],
+    "BF": [
       {
         "headline": "Guinea’s junta chief elected president after opposition boycott",
         "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
@@ -856,13 +344,45 @@
         "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
         "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
         "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+        "published": "Thu, 08 Jan 2026 21:17:26 +0000"
       },
       {
-        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
-        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
-        "source": "BBC News",
-        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+        "headline": "US detains Ghana's fugitive former finance minister",
+        "url": "https://www.france24.com/en/us-detains-ghana-s-fugitive-former-finance-minister",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 08 Jan 2026 21:14:21 GMT"
+      }
+    ],
+    "PM": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
       }
     ],
     "NE": [
@@ -897,7 +417,135 @@
         "published": "Thu, 08 Jan 2026 19:26:33 +0000"
       }
     ],
-    "FI": [
+    "ID": [
+      {
+        "headline": "Akulaku Finance salurkan pembiayaan Rp7,44 triliun sepanjang 2025",
+        "url": "https://www.antaranews.com/berita/5456235/akulaku-finance-salurkan-pembiayaan-rp744-triliun-sepanjang-2025",
+        "source": "Berita Terkini - ANTARA News",
+        "published": "Fri, 06 Mar 2026 06:06:00 +0700"
+      },
+      {
+        "headline": "Pasokan energi aman untuk mudik nyaman",
+        "url": "https://ramadhan.antaranews.com/infografik/5455495/pasokan-energi-aman-untuk-mudik-nyaman",
+        "source": "Berita Terkini - ANTARA News",
+        "published": "Fri, 06 Mar 2026 06:00:00 +0700"
+      },
+      {
+        "headline": "Singkirkan Lyon lewat adu penalti, Lens ke semifinal Piala Prancis",
+        "url": "https://www.antaranews.com/berita/5456231/singkirkan-lyon-lewat-adu-penalti-lens-ke-semifinal-piala-prancis",
+        "source": "Berita Terkini - ANTARA News",
+        "published": "Fri, 06 Mar 2026 05:53:45 +0700"
+      },
+      {
+        "headline": "GERD dapat sembuh dengan kurangi faktor risiko dan pengobatan tuntas",
+        "url": "https://www.antaranews.com/berita/5456227/gerd-dapat-sembuh-dengan-kurangi-faktor-risiko-dan-pengobatan-tuntas",
+        "source": "Berita Terkini - ANTARA News",
+        "published": "Fri, 06 Mar 2026 05:53:44 +0700"
+      },
+      {
+        "headline": "Fadia/Tiwi alihkan fokus setelah tersingkir dari All England",
+        "url": "https://www.antaranews.com/berita/5456223/fadia-tiwi-alihkan-fokus-setelah-tersingkir-dari-all-england",
+        "source": "Berita Terkini - ANTARA News",
+        "published": "Fri, 06 Mar 2026 05:40:37 +0700"
+      }
+    ],
+    "PF": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:50:29 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "VE": [
+      {
+        "headline": "At least 17 killed after drone strikes school in Sudan",
+        "url": "https://www.theguardian.com/world/2026/mar/11/at-least-17-killed-after-drone-strikes-school-in-sudan",
+        "source": "World news | The Guardian",
+        "published": "Wed, 11 Mar 2026 19:08:31 GMT"
+      },
+      {
+        "headline": "French aid worker among three killed in dronestrike in east DRC, M23 rebels say",
+        "url": "https://www.theguardian.com/world/2026/mar/11/drone-attack-goma-eastern-democratic-republic-of-the-congo-m23-rebels",
+        "source": "World news | The Guardian",
+        "published": "Wed, 11 Mar 2026 15:06:01 GMT"
+      },
+      {
+        "headline": "Eswatini says it received more ‘third country’ deportees as part of deal with Trump administration",
+        "url": "https://www.theguardian.com/us-news/2026/mar/12/trump-immigration-deportations-eswatini",
+        "source": "World news | The Guardian",
+        "published": "Thu, 12 Mar 2026 21:20:29 GMT"
+      },
+      {
+        "headline": "Oil tankers to be escorted through Strait of Hormuz, US treasury secretary tells Sky News",
+        "url": "https://news.sky.com/story/us-navy-to-escort-oil-tankers-through-strait-of-hormuz-treasury-secretary-tells-sky-news-13518742",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Thu, 12 Mar 2026 18:57:00 +0000"
+      },
+      {
+        "headline": "Iran is still standing and doubling down on non-military pressure",
+        "url": "https://news.sky.com/story/iran-is-still-standing-and-doubling-down-on-non-military-pressure-13518822",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Thu, 12 Mar 2026 18:17:00 +0000"
+      }
+    ],
+    "CO": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:46:57 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "LY": [
       {
         "headline": "Guinea’s junta chief elected president after opposition boycott",
         "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
@@ -920,13 +568,109 @@
         "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
         "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
         "source": "NYT > World News",
-        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
       },
       {
         "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
         "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
         "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
         "published": "Thu, 08 Jan 2026 19:26:33 +0000"
+      }
+    ],
+    "KH": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:46:57 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "GG": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "TL": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:50:29 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
       }
     ],
     "ZW": [
@@ -961,6 +705,1094 @@
         "published": "Thu, 08 Jan 2026 17:58:08 +0000"
       }
     ],
+    "SB": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 21:52:59 +0000"
+      },
+      {
+        "headline": "Brazil to send national guard near border with Venezuela",
+        "url": "https://www.aljazeera.com/news/2026/1/8/brazil-to-send-national-guard-near-border-with-venezuela?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 21:41:35 +0000"
+      }
+    ],
+    "MX": [
+      {
+        "headline": "Editorial: ICE: a sangre fría",
+        "url": "https://www.jornada.com.mx/2026/01/08/opinion/002a1edi?partner=rss",
+        "source": "La Jornada",
+        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
+      },
+      {
+        "headline": "Dentro de tendencias históricas, envíos de crudo a Cuba",
+        "url": "https://www.jornada.com.mx/2026/01/08/politica/005n2pol?partner=rss",
+        "source": "La Jornada",
+        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
+      },
+      {
+        "headline": "Putin con un gato y un perro parlantes en dibujo animado",
+        "url": "https://www.jornada.com.mx/2026/01/08/espectaculos/a08n2esp?partner=rss",
+        "source": "La Jornada",
+        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
+      },
+      {
+        "headline": "NASA captura durante más de 25 años remanente de supernova de Kepler",
+        "url": "https://www.jornada.com.mx/2026/01/08/ciencias/a06n2cie?partner=rss",
+        "source": "La Jornada",
+        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
+      },
+      {
+        "headline": "Desplazados de Buena Vista por grupo armado denuncian inacción de Jara",
+        "url": "https://www.jornada.com.mx/2026/01/08/estados/025n1est?partner=rss",
+        "source": "La Jornada",
+        "published": "Thu, 08 Jan 2026 11:12:28 GMT"
+      }
+    ],
+    "CF": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:46:57 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "GQ": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+      },
+      {
+        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
+        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
+      }
+    ],
+    "FI": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+      },
+      {
+        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
+      }
+    ],
+    "AL": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+      },
+      {
+        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
+        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
+        "source": "BBC News",
+        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+      }
+    ],
+    "UZ": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+      },
+      {
+        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
+        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
+        "source": "BBC News",
+        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+      }
+    ],
+    "GB": [
+      {
+        "headline": "Storm Goretti live: UK hit by ‘weather bomb’ with 100mph winds as rare red ‘danger to life’ warning in force",
+        "url": "https://www.independent.co.uk/news/uk/home-news/storm-goretti-snow-ice-warnings-uk-weather-map-live-b2896575.html",
+        "source": "The Independent UK",
+        "published": "Thu, 08 Jan 2026 19:46:06 GMT"
+      },
+      {
+        "headline": "Russian ‘zombie’ tanker sanctioned by US sails through English Channel",
+        "url": "https://www.independent.co.uk/news/uk/politics/russia-tavian-oil-tanker-uk-us-trump-b2896909.html",
+        "source": "The Independent UK",
+        "published": "Thu, 08 Jan 2026 19:41:17 GMT"
+      },
+      {
+        "headline": "Reeves’s promise of pub business rates U-turn averts Labour rebellion",
+        "url": "https://www.theguardian.com/business/2026/jan/08/labour-pub-business-rates-u-turn",
+        "source": "UK news | The Guardian",
+        "published": "Thu, 08 Jan 2026 19:33:19 GMT"
+      },
+      {
+        "headline": "Two oil tankers under US sanctions sailing through Channel towards Russia",
+        "url": "https://www.theguardian.com/uk-news/2026/jan/08/two-oil-tankers-us-sanctions-english-channel-russia",
+        "source": "UK news | The Guardian",
+        "published": "Thu, 08 Jan 2026 19:27:35 GMT"
+      },
+      {
+        "headline": "Government to water down business rate rise for pubs",
+        "url": "https://www.bbc.com/news/articles/c8e57dexly1o?at_medium=RSS&at_campaign=rss",
+        "source": "BBC News",
+        "published": "Thu, 08 Jan 2026 19:10:16 GMT"
+      }
+    ],
+    "MG": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "CN": [
+      {
+        "headline": "CPC Central Committee, State Council congratulate Chinese Winter Olympics delegation",
+        "url": "https://www.globaltimes.cn/page/202602/1355612.shtml",
+        "source": "outbrain",
+        "published": "Tue, 24 Feb 2026 00:00:00 GMT"
+      },
+      {
+        "headline": "Uruguayan president visits Great Wall, Palace Museum on 2nd day of China trip; Chinese expert says growing interest in CPC history shows wish to learn from China",
+        "url": "https://www.globaltimes.cn/page/202602/1354683.shtml",
+        "source": "outbrain",
+        "published": "Tue, 03 Feb 2026 00:00:00 GMT"
+      },
+      {
+        "headline": "Insilico Medicine advances Middle East push with UAE AI drug discovery deal",
+        "url": "https://www.scmp.com/business/china-business/article/3345614/insilico-medicine-advances-middle-east-push-uae-ai-drug-discovery-deal?utm_source=rss_feed",
+        "source": "News - South China Morning Post",
+        "published": "Thu, 05 Mar 2026 22:30:07 +0000"
+      },
+      {
+        "headline": "24 US states sue to stop Trump’s latest global tariffs, including New York, California",
+        "url": "https://www.scmp.com/news/world/united-states-canada/article/3345632/24-us-states-suing-stop-trumps-latest-global-tariffs?utm_source=rss_feed",
+        "source": "News - South China Morning Post",
+        "published": "Thu, 05 Mar 2026 19:27:57 +0000"
+      },
+      {
+        "headline": "Trump ousts Kristi Noem as Homeland Security chief amid immigration uproar",
+        "url": "https://www.scmp.com/news/world/united-states-canada/article/3345631/trump-says-kristi-noem-out-homeland-security-chief-amid-immigration-uproar?utm_source=rss_feed",
+        "source": "News - South China Morning Post",
+        "published": "Thu, 05 Mar 2026 19:04:24 +0000"
+      }
+    ],
+    "HN": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+      },
+      {
+        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
+        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
+        "source": "BBC News",
+        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+      }
+    ],
+    "SM": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 22:12:01 +0000"
+      },
+      {
+        "headline": "Homeless men refused entry to Manchester hotel in sub-zero temperatures",
+        "url": "https://www.bbc.com/news/articles/cqxy09yl7d9o?at_medium=RSS&at_campaign=rss",
+        "source": "BBC News",
+        "published": "Thu, 08 Jan 2026 22:05:09 GMT"
+      }
+    ],
+    "MC": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+      },
+      {
+        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
+        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
+      }
+    ],
+    "CA": [
+      {
+        "headline": "Protests continue after ICE agent fatally shoots woman in Minneapolis",
+        "url": "https://www.cbc.ca/news/world/livestory/ice-shooting-minneapolis-live-updates-9.7036845?cmp=rss",
+        "source": "CBC | Top Stories News",
+        "published": "Wed, 14 May 2025 00:34:21 EDT"
+      },
+      {
+        "headline": "Homeless man with ties to al-Qaeda faces new charges as lawyer raises mental health concerns",
+        "url": "https://www.theglobeandmail.com/canada/article-al-qaeda-mental-health-trial-montreal/",
+        "source": "The Globe and Mail",
+        "published": "Thu, 08 Jan 2026 21:01:37 +0000"
+      },
+      {
+        "headline": "Protests erupt in Minneapolis after ICE shooting",
+        "url": "https://www.theglobeandmail.com/canada/video-protests-erupt-in-minneapolis-after-ice-shooting/",
+        "source": "The Globe and Mail",
+        "published": "Thu, 08 Jan 2026 20:36:19 +0000"
+      },
+      {
+        "headline": "Canadian families of Flight PS752 victims mark tragedy’s six-year anniversary",
+        "url": "https://www.theglobeandmail.com/canada/article-flight-ps752-iran-tehran-anniversary-memorial-canada-citizens/",
+        "source": "The Globe and Mail",
+        "published": "Thu, 08 Jan 2026 19:59:10 +0000"
+      },
+      {
+        "headline": "Toronto’s 2026 budget proposes property tax hike of 2.2%",
+        "url": "https://www.theglobeandmail.com/canada/toronto/article-toronto-2026-budget-proposal/",
+        "source": "The Globe and Mail",
+        "published": "Thu, 08 Jan 2026 17:55:25 +0000"
+      }
+    ],
+    "SD": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:19:31 +0000"
+      },
+      {
+        "headline": "11-year-old girl shot in the head by Israeli troops in Gaza safe zone",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/11-year-old-girl-shot-in-the-head-by-israeli-troops-in-gaza-safe-zone?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 18:41:31 +0000"
+      }
+    ],
+    "RU": [
+      {
+        "headline": "Pavel Durov blocked on TikTok",
+        "url": "https://tass.com/society/2097287",
+        "source": "TASS",
+        "published": "Thu, 05 Mar 2026 23:53:45 +0300"
+      },
+      {
+        "headline": "Son of last shah tells Russian pranksters Europe should join ‘crusade’ against Iran",
+        "url": "https://www.rt.com/news/633922-europe-crusade-iran-reza-pahlavi-russian-pranksters/?utm_source=rss&utm_medium=rss&utm_campaign=RSS",
+        "source": "RT - Daily news",
+        "published": "Thu, 05 Mar 2026 21:07:24 +0000"
+      },
+      {
+        "headline": "Dubai influencers warned over posts depicting war damage",
+        "url": "https://www.rt.com/news/633920-dubai-threatens-influencers-posts-depicting-war-damage/?utm_source=rss&utm_medium=rss&utm_campaign=RSS",
+        "source": "RT - Daily news",
+        "published": "Thu, 05 Mar 2026 20:54:26 +0000"
+      },
+      {
+        "headline": "Macron’s nuclear posturing meets his laughably small arsenal",
+        "url": "https://www.rt.com/news/633929-macrons-nuclear-posturing-small-arsenal/?utm_source=rss&utm_medium=rss&utm_campaign=RSS",
+        "source": "RT - Daily news",
+        "published": "Thu, 05 Mar 2026 20:46:24 +0000"
+      },
+      {
+        "headline": "Zelensky refuses to relaunch oil pipeline after threatening Orban",
+        "url": "https://www.rt.com/russia/633924-zelensky-hungary-oil-row/?utm_source=rss&utm_medium=rss&utm_campaign=RSS",
+        "source": "RT - Daily news",
+        "published": "Thu, 05 Mar 2026 20:36:01 +0000"
+      }
+    ],
+    "PS": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "VN": [
+      {
+        "headline": "Singapore races to bring stranded citizens home from Middle East",
+        "url": "https://e.vnexpress.net/news/news/traffic/singapore-races-to-bring-stranded-citizens-home-from-middle-east-5047118.html",
+        "source": "VnExpress English",
+        "published": "Thu, 05 Mar 2026 20:44:33 +0700"
+      },
+      {
+        "headline": "Hanoi moves to end train services through its world-famous railway coffee street",
+        "url": "https://e.vnexpress.net/news/news/traffic/hanoi-moves-to-end-train-services-through-its-world-famous-railway-coffee-street-5047027.html",
+        "source": "VnExpress English",
+        "published": "Thu, 05 Mar 2026 20:00:00 +0700"
+      },
+      {
+        "headline": "Passengers hide over 12 kg of suspected gold in underwear at Hanoi airport",
+        "url": "https://e.vnexpress.net/news/news/passengers-hide-over-12-kg-of-suspected-gold-in-underwear-at-hanoi-airport-5047077.html",
+        "source": "VnExpress English",
+        "published": "Thu, 05 Mar 2026 19:00:00 +0700"
+      },
+      {
+        "headline": "Singapore raises retirement age to keep workers employed into their 70s",
+        "url": "https://e.vnexpress.net/news/news/singapore-raises-retirement-age-to-keep-workers-employed-into-their-70s-5046753.html",
+        "source": "VnExpress English",
+        "published": "Thu, 05 Mar 2026 19:00:00 +0700"
+      },
+      {
+        "headline": "China's top students are rejecting elite universities for trade schools",
+        "url": "https://e.vnexpress.net/news/news/education/china-s-top-students-are-rejecting-elite-universities-for-trade-schools-5043730.html",
+        "source": "VnExpress English",
+        "published": "Thu, 05 Mar 2026 16:01:35 +0700"
+      }
+    ],
+    "TD": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
+      },
+      {
+        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
+      }
+    ],
+    "SY": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "RS": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:10:01 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "PG": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:50:29 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "EG": [
+      {
+        "headline": "Mamdani revokes Israel-related executive orders signed by Adams, directs team to focus on housing in first acts as mayor",
+        "url": "https://www.egyptindependent.com/mamdani-revokes-israel-related-executive-orders-signed-by-adams-directs-team-to-focus-on-housing-in-first-acts-as-mayor/",
+        "source": "Egypt Independent",
+        "published": "Thu, 08 Jan 2026 13:33:42 +0000"
+      },
+      {
+        "headline": "This company wants to make hydrogen from one of Africa’s most common fuels",
+        "url": "https://www.egyptindependent.com/this-company-wants-to-make-hydrogen-from-one-of-africas-most-common-fuels/",
+        "source": "Egypt Independent",
+        "published": "Thu, 08 Jan 2026 13:28:03 +0000"
+      },
+      {
+        "headline": "Swiss bar hit by deadly fire had not been inspected in five years",
+        "url": "https://www.egyptindependent.com/swiss-bar-hit-by-deadly-fire-had-not-been-inspected-in-five-years/",
+        "source": "Egypt Independent",
+        "published": "Thu, 08 Jan 2026 13:24:09 +0000"
+      },
+      {
+        "headline": "What we know about the US seizure of a Russian-flagged oil tanker",
+        "url": "https://www.egyptindependent.com/what-we-know-about-the-us-seizure-of-a-russian-flagged-oil-tanker/",
+        "source": "Egypt Independent",
+        "published": "Thu, 08 Jan 2026 13:19:28 +0000"
+      },
+      {
+        "headline": "FM calls for more efforts to stabilize Yemen, resume political process",
+        "url": "https://www.egyptindependent.com/fm-calls-for-more-efforts-to-stabilize-yemen-resume-political-process/",
+        "source": "Egypt Independent",
+        "published": "Thu, 08 Jan 2026 10:32:17 +0000"
+      }
+    ],
+    "LC": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:10:01 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "TV": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:04:18 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "AU": [
+      {
+        "headline": "Breaking: Drowning due to dingo attack cause of death for K'gari backpacker, coroner says",
+        "url": "https://www.abc.net.au/news/2026-03-06/coroner-says-canadian-backpacker-piper-james-died-from-drowning/106267040",
+        "source": "Just In",
+        "published": "Thu, 05 Mar 2026 22:39:31 +0000"
+      },
+      {
+        "headline": "Flower shop destroyed in suspicious fires across coastal Queensland town",
+        "url": "https://www.abc.net.au/news/2026-03-06/three-suspicious-fires-across-yeppoon-cbd/106422948",
+        "source": "Just In",
+        "published": "Thu, 05 Mar 2026 22:28:59 +0000"
+      },
+      {
+        "headline": "Gulf Country community in 'crisis' despite millions in funding",
+        "url": "https://www.abc.net.au/news/2026-03-06/mornington-island-still-in-crisis-health-economic-disadvantage/106415952",
+        "source": "Just In",
+        "published": "Thu, 05 Mar 2026 22:15:39 +0000"
+      },
+      {
+        "headline": "Remote community families going hungry despite grocery subsidy scheme",
+        "url": "https://www.abc.net.au/news/2026-03-06/nt-remote-communities-residents-struggling-to-afford-food-costs/106408694",
+        "source": "Just In",
+        "published": "Thu, 05 Mar 2026 22:11:24 +0000"
+      },
+      {
+        "headline": "Islamist group Hizb ut-Tahrir listed as a prohibited hate group under new Bondi laws",
+        "url": "https://www.abc.net.au/news/2026-03-06/hizb-ut-tahrir-listed-hate-group-under-bondi-laws/106422810",
+        "source": "Just In",
+        "published": "Thu, 05 Mar 2026 21:39:20 +0000"
+      }
+    ],
+    "CY": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "UA": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 21:17:26 +0000"
+      },
+      {
+        "headline": "US detains Ghana's fugitive former finance minister",
+        "url": "https://www.france24.com/en/us-detains-ghana-s-fugitive-former-finance-minister",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 08 Jan 2026 21:14:21 GMT"
+      }
+    ],
+    "BJ": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "ER": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Iran Live Updates: Israel Bombards Beirut, as Conflict Widens",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 23:10:01 +0000"
+      },
+      {
+        "headline": "Trump urges Iranian diplomats around the world to request asylum",
+        "url": "https://www.france24.com/en/trump-urges-iranian-diplomats-around-the-world-to-request-asylum",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:47:39 GMT"
+      },
+      {
+        "headline": "US House narrowly rejects resolution to end Trump’s Iran war",
+        "url": "https://www.aljazeera.com/news/2026/3/5/us-house-narrowly-rejects-resolution-to-end-trumps-iran-war?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 05 Mar 2026 22:38:37 +0000"
+      }
+    ],
+    "MR": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:37:33 +0000"
+      },
+      {
+        "headline": "Israeli attack on Gaza tent kills at least three Palestinians",
+        "url": "https://www.aljazeera.com/news/2026/1/8/israeli-attack-on-gaza-tent-kills-at-least-three-palestinians?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:12:20 +0000"
+      }
+    ],
+    "PR": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 21:52:59 +0000"
+      },
+      {
+        "headline": "Brazil to send national guard near border with Venezuela",
+        "url": "https://www.aljazeera.com/news/2026/1/8/brazil-to-send-national-guard-near-border-with-venezuela?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 21:41:35 +0000"
+      }
+    ],
+    "IL": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
+    "FM": [
+      {
+        "headline": "South Sudan risks return to full-blown civil war as violence escalates",
+        "url": "https://www.theguardian.com/world/2026/mar/03/south-sudan-risks-return-civil-war-violence-escalates",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 15:49:36 GMT"
+      },
+      {
+        "headline": "‘Imperialist undertones’: global south condemns US-Israeli war with Iran",
+        "url": "https://www.theguardian.com/world/2026/mar/03/global-south-condemns-us-israeli-war-with-iran",
+        "source": "World news | The Guardian",
+        "published": "Tue, 03 Mar 2026 13:11:17 GMT"
+      },
+      {
+        "headline": "Live Updates: Pentagon Says Iran’s Retaliatory Strikes Are Falling Fast",
+        "url": "https://www.nytimes.com/live/2026/03/05/world/iran-war-israel-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 05 Mar 2026 22:40:27 +0000"
+      },
+      {
+        "headline": "Seafarers can refuse to sail through Mideast Gulf region, main union says",
+        "url": "https://www.france24.com/en/tv-shows/a-propos/20260305-seafarers-can-refuse-to-sail-through-mideast-gulf-region-main-union-says",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:35:10 GMT"
+      },
+      {
+        "headline": "Trump says Zelensky ‘has to get on the ball’ to reach Russia deal",
+        "url": "https://www.france24.com/en/europe/20260305-trump-zelensky-deal-putin-russia",
+        "source": "France 24 - International breaking news, top stories and headlines",
+        "published": "Thu, 05 Mar 2026 22:30:06 GMT"
+      }
+    ],
     "JM": [
       {
         "headline": "Guinea’s junta chief elected president after opposition boycott",
@@ -992,6 +1824,106 @@
         "source": "NYT > World News",
         "published": "Thu, 08 Jan 2026 21:41:27 +0000"
       }
+    ],
+    "PL": [
+      {
+        "headline": "Guinea’s junta chief elected president after opposition boycott",
+        "url": "https://www.theguardian.com/world/2025/dec/31/guinea-junta-chief-mamady-doumbouya-elected-president-after-opposition-boycott",
+        "source": "World news | The Guardian",
+        "published": "Wed, 31 Dec 2025 07:54:43 GMT"
+      },
+      {
+        "headline": "How UK helped US seize tanker - and how it tried to escape",
+        "url": "https://news.sky.com/story/tracking-the-sanctioned-oil-tankers-attempt-to-escape-seizure-by-the-us-13491637",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:53:00 +0000"
+      },
+      {
+        "headline": "What happened on Iran's 'Bloody Saturday'?",
+        "url": "https://news.sky.com/story/inside-irans-protests-gunfire-hospital-raids-and-growing-anger-13491629",
+        "source": "World News - Breaking international news and headlines | Sky News",
+        "published": "Wed, 07 Jan 2026 16:48:00 +0000"
+      },
+      {
+        "headline": "Live Updates: Senate Advances Measure to Curb Trump’s Use of Force in Venezuela",
+        "url": "https://www.nytimes.com/live/2026/01/08/world/us-venezuela-trump",
+        "source": "NYT > World News",
+        "published": "Thu, 08 Jan 2026 19:49:36 +0000"
+      },
+      {
+        "headline": "Saudi-backed forces deploy in Aden, upping pressure on separatists",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/1/8/saudi-backed-forces-deploy-in-aden-upping-pressure-on-separatists?traffic_source=rss",
+        "source": "Al Jazeera – Breaking News, World News and Video from Al Jazeera",
+        "published": "Thu, 08 Jan 2026 19:26:33 +0000"
+      }
     ]
+  },
+  "feed_types": {
+    "TO": "global",
+    "YE": "global",
+    "CN": "country",
+    "CU": "global",
+    "MG": "global",
+    "IL": "global",
+    "VE": "global",
+    "CF": "global",
+    "GY": "global",
+    "VN": "country",
+    "TL": "global",
+    "ER": "global",
+    "FM": "global",
+    "RS": "global",
+    "SY": "global",
+    "FJ": "global",
+    "AU": "country",
+    "OM": "global",
+    "RU": "country",
+    "BJ": "global",
+    "TV": "global",
+    "CY": "global",
+    "KH": "global",
+    "PG": "global",
+    "PS": "global",
+    "PM": "global",
+    "ID": "country",
+    "LC": "global",
+    "PF": "global",
+    "CO": "global",
+    "GS": "global",
+    "GG": "global"
+  },
+  "fetched_at": {
+    "BJ": "2026-03-05T22:45:25.494977+00:00",
+    "MG": "2026-03-05T22:45:51.550691900+00:00",
+    "RS": "2026-03-05T23:13:28.038948100+00:00",
+    "RU": "2026-03-05T22:50:10.384520300+00:00",
+    "ER": "2026-03-05T23:14:02.166876200+00:00",
+    "IL": "2026-03-05T22:45:06.081867100+00:00",
+    "PS": "2026-03-05T22:45:25.086182300+00:00",
+    "GY": "2026-03-13T10:55:54.374006200+00:00",
+    "CF": "2026-03-05T22:51:08.491713600+00:00",
+    "PF": "2026-03-05T22:56:18.823306500+00:00",
+    "LC": "2026-03-05T23:14:08.171067800+00:00",
+    "GS": "2026-03-05T22:50:01.336941800+00:00",
+    "FM": "2026-03-05T22:45:11.323722+00:00",
+    "SY": "2026-03-05T22:45:44.765647500+00:00",
+    "ID": "2026-03-05T23:07:45.341626700+00:00",
+    "TV": "2026-03-05T23:07:42.215663600+00:00",
+    "KH": "2026-03-05T22:50:23.771208500+00:00",
+    "PM": "2026-03-05T22:44:31.897064800+00:00",
+    "AU": "2026-03-05T23:07:50.900123400+00:00",
+    "CY": "2026-03-05T22:45:45.109577500+00:00",
+    "TO": "2026-03-05T22:56:57.778893200+00:00",
+    "VE": "2026-03-13T10:55:39.543300200+00:00",
+    "PG": "2026-03-05T22:56:44.052017400+00:00",
+    "CU": "2026-03-05T23:12:25.144492800+00:00",
+    "CN": "2026-03-05T22:50:10.877699100+00:00",
+    "YE": "2026-03-05T22:45:33.443422800+00:00",
+    "GG": "2026-03-05T22:44:51.056941600+00:00",
+    "CO": "2026-03-05T22:48:38.175358800+00:00",
+    "TL": "2026-03-05T22:56:37.973880200+00:00",
+    "FJ": "2026-03-05T23:07:46.695662400+00:00",
+    "OM": "2026-03-05T22:45:45.666641800+00:00",
+    "VN": "2026-03-05T22:50:19.001849700+00:00"
   }
 }

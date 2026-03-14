@@ -160,8 +160,9 @@ earth-ss2/
 - Queries 2020-2023 range to get latest available data
 
 **Caching Strategy**:
-- In-memory Map cache (not persistent yet)
-- TODO: Move to Rust backend for persistent file-based cache
+
+- In-memory Map cache for REST Countries / World Bank data (static data, fine to re-fetch on restart)
+- File-based persistent cache for weather (`data/cache/weather-cache.json`, 12-hour TTL) and news (`data/cache/news-cache.json`, 6-hour TTL) via Rust backend
 
 ### Rust Backend (main.rs)
 
@@ -203,20 +204,17 @@ earth-ss2/
 
 ## Known Limitations & TODOs
 
-1. **No persistent caching yet**: API data cached in-memory only, lost on app restart
-   - Plan: Move cache to Rust backend, write JSON files to APPDATA
+1. **Windows screensaver integration incomplete**: App runs fullscreen but doesn't register as a Windows screensaver
+   - Need to handle `/s`, `/c`, `/p <hwnd>` command-line args in `src-tauri/src/main.rs`
+   - Post-build: rename `.exe` → `.scr` for Windows screensaver installation
 
-2. **No weather/news integration**: RSS feed parsing and weather API integration not yet implemented
-   - Data structure prepared in `data/rss-feeds.json`
+### Completed (no longer TODO)
 
-3. **Windows-only screensaver integration**: macOS (.saver bundle) and Linux (XScreenSaver) not yet supported
-   - Windows: Rename .exe to .scr and handle /s, /c, /p command-line args
-
-4. **No user preferences UI**: Settings like rotation speed, API keys hardcoded
-   - Plan: Add settings panel for BYOK (Bring Your Own Key) support
-
-5. **Single polygon only for MultiPolygon countries**: Only main landmass gets clickable mesh
-   - Affects archipelago nations (Indonesia, Philippines, etc.)
+- ✅ **Persistent caching**: Weather cached to `data/cache/weather-cache.json` (12h TTL), news to `data/cache/news-cache.json` (6h TTL) via Rust backend
+- ✅ **Weather integration**: OpenWeatherMap API with configurable API key and F/C toggle
+- ✅ **News/RSS integration**: 50+ country-specific and global RSS feeds, top 5 headlines per country
+- ✅ **User preferences UI**: Settings modal for API keys, rotation speed, auto-select interval, temperature unit
+- ✅ **Multi-polygon country support**: All landmasses of archipelago nations (Indonesia, Philippines, etc.) are clickable
 
 ## Performance Considerations
 

@@ -9,11 +9,15 @@
   <body>
     <div id="app">
       <div id="globe-container"></div>
+      <div id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Loading Earth Screensaver...</p>
+      </div>
       <div id="callout-container" class="callout hidden">
         <div class="callout-header">
           <h2 id="country-name">Country Name</h2>
           <div class="header-buttons">
-            <button id="settings-btn" class="settings-btn" title="Weather Settings">&#9881;</button>
+            <button id="settings-btn" class="settings-btn" title="API Settings">&#9881;</button>
             <button id="close-btn" class="close-btn">&times;</button>
           </div>
         </div>
@@ -33,24 +37,50 @@
       <div id="settings-modal" class="modal hidden">
         <div class="modal-content">
           <div class="modal-header">
-            <h3>Weather Settings</h3>
+            <h3>API Settings</h3>
             <button id="settings-close-btn" class="close-btn">&times;</button>
           </div>
           <div class="modal-body">
-            <div class="form-group">
-              <label for="weather-api-url">API Base URL</label>
-              <input type="text" id="weather-api-url"
-                     placeholder="https://api.openweathermap.org/data/2.5"
-                     value="https://api.openweathermap.org/data/2.5">
+            <div class="settings-section">
+              <h4 class="settings-section-title">Weather (OpenWeatherMap)</h4>
+              <div class="form-group">
+                <label for="weather-api-url">API Base URL</label>
+                <input type="text" id="weather-api-url"
+                       placeholder="https://api.openweathermap.org/data/2.5"
+                       value="https://api.openweathermap.org/data/2.5">
+              </div>
+              <div class="form-group">
+                <label for="weather-api-key">API Key</label>
+                <input type="password" id="weather-api-key"
+                       placeholder="Enter your OpenWeatherMap API key">
+              </div>
+              <p class="help-text">
+                Get a free API key at <a href="#" id="openweather-link">openweathermap.org/api</a>
+              </p>
             </div>
-            <div class="form-group">
-              <label for="weather-api-key">API Key</label>
-              <input type="text" id="weather-api-key"
-                     placeholder="Enter your OpenWeatherMap API key">
+            <div class="settings-section">
+              <h4 class="settings-section-title">News</h4>
+              <p class="info-text">News via RSS feeds — no API key required</p>
             </div>
-            <p class="help-text">
-              Get a free API key at <a href="#" id="openweather-link">openweathermap.org/api</a>
-            </p>
+            <div class="settings-section">
+              <h4 class="settings-section-title">Globe Behavior</h4>
+              <div class="form-group">
+                <label for="rotation-speed">Rotation Speed</label>
+                <input type="range" id="rotation-speed" min="0" max="0.005" step="0.0001" value="0.001">
+                <span id="rotation-speed-value">0.001</span>
+              </div>
+              <div class="form-group">
+                <label for="auto-select-interval">Auto-Select Interval (seconds)</label>
+                <input type="number" id="auto-select-interval" min="5" max="120" step="5" value="20">
+              </div>
+              <div class="form-group">
+                <label for="temperature-unit">Temperature Unit</label>
+                <select id="temperature-unit">
+                  <option value="F">Fahrenheit (°F)</option>
+                  <option value="C">Celsius (°C)</option>
+                </select>
+              </div>
+            </div>
           </div>
           <div class="modal-footer">
             <button id="settings-save-btn" class="btn-primary">Save</button>

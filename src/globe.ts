@@ -39,9 +39,24 @@ export class Globe {
   private isPaused: boolean = false;
   private countryCentroids: Map<string, { lat: number; lon: number }> = new Map();
   private countryBorderLines: Map<string, THREE.Line[]> = new Map();
-  private countryLabels: Map<string, THREE.Sprite> = new Map();
+  private countryLabels: Map<string, THREE.Mesh> = new Map();
   private countryNames: Map<string, string> = new Map();
   private labelsGroup: THREE.Group;
+  private lastClickedPosition: THREE.Vector3 | null = null;
+
+  // Drag-to-spin state
+  private _mouseIsDown: boolean = false;
+  private _dragStartX: number = 0;
+  private _dragStartY: number = 0;
+  private _dragLastX: number = 0;
+  private _isDragging: boolean = false;
+  private readonly DRAG_THRESHOLD = 4;
+  private readonly DRAG_SENSITIVITY = 0.005;
+
+  // Zoom state
+  private cameraDistance: number = 3;
+  private readonly MIN_ZOOM = 1.5;
+  private readonly MAX_ZOOM = 5;
 
   constructor(container: HTMLElement) {
     // Create scene
@@ -88,6 +103,31 @@ export class Globe {
     // Handle window resize
     window.addEventListener('resize', this.onWindowResize.bind(this));
 
+    // Drag-to-spin listeners
+    this.renderer.domElement.addEventListener('mousedown', this.onMouseDown.bind(this));
+    window.addEventListener('mousemove', this.onMouseMove.bind(this));
+    window.addEventListener('mouseup', this.onMouseUp.bind(this));
+    this.renderer.domElement.addEventListener('touchstart', this.onTouchStart.bind(this), { passive: true });
+    window.addEventListener('touchmove', this.onTouchMove.bind(this), { passive: true });
+    window.addEventListener('touchend', this.onTouchEnd.bind(this));
+
+    // Zoom listener
+    this.renderer.domElement.addEventListener('wheel', this.onWheel.bind(this), { passive: false });
+
+    // Pause rendering when window/tab is hidden (saves CPU)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (this.animationId !== null) {
+          cancelAnimationFrame(this.animationId);
+          this.animationId = null;
+        }
+      } else {
+        if (this.animationId === null) {
+          this.animate();
+        }
+      }
+    });
+
     // Start animation
     this.animate();
   }
@@ -122,8 +162,8 @@ export class Globe {
     return new THREE.Vector3(x, y, z);
   }
 
-  // Create a text label sprite for a country
-  private createCountryLabel(name: string): THREE.Sprite {
+  // Create a text label mesh for a country (surface-oriented, not billboard)
+  private createCountryLabel(name: string): THREE.Mesh {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
     canvas.width = 256;
@@ -133,7 +173,7 @@ export class Globe {
     context.clearRect(0, 0, canvas.width, canvas.height);
 
     // Draw text with slight shadow for readability
-    context.font = '24px Arial, sans-serif';
+    context.font = '20px Arial, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
 
@@ -145,19 +185,20 @@ export class Globe {
     context.fillStyle = 'rgba(255, 255, 255, 0.6)';
     context.fillText(name, canvas.width / 2, canvas.height / 2);
 
-    // Create texture and sprite
+    // Create texture and plane mesh
     const texture = new THREE.CanvasTexture(canvas);
     texture.needsUpdate = true;
-    const material = new THREE.SpriteMaterial({
+    const material = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
-      depthTest: true,  // Only show on visible side of globe
-      depthWrite: false
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
     });
-    const sprite = new THREE.Sprite(material);
-    sprite.scale.set(0.25, 0.0625, 1);  // 0.25 scale (4:1 aspect ratio)
-    sprite.visible = true;
-    return sprite;
+    const geometry = new THREE.PlaneGeometry(0.25, 0.0625);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.visible = true;
+    return mesh;
   }
 
   // Calculate centroid (average lat/lon) of a polygon ring
@@ -387,8 +428,13 @@ export class Globe {
           const countryName = properties.NAME || properties.ISO_A2;
           this.countryNames.set(properties.ISO_A2, countryName);
           const label = this.createCountryLabel(countryName);
-          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.01);
+          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
           label.position.copy(labelPos);
+          // Orient flush with globe surface: -Z faces origin, text reads north-up
+          const northTarget = this.latLonToVector3(centroid.lat + 0.5, centroid.lon, this.globeRadius);
+          label.up.copy(northTarget.clone().sub(labelPos).normalize());
+          label.lookAt(new THREE.Vector3(0, 0, 0));
+          label.rotateY(Math.PI);
           this.labelsGroup.add(label);
           this.countryLabels.set(properties.ISO_A2, label);
         }
@@ -410,25 +456,48 @@ export class Globe {
         // Store border lines for this country
         this.countryBorderLines.set(properties.ISO_A2, countryLines);
 
-        // NEW: Create filled mesh for the first polygon (main landmass)
-        if (coords.length > 0 && coords[0].length > 0) {
-          const mesh = this.createCountryMesh(coords[0], properties.ISO_A2);
-          if (mesh) {
-            this.countriesGroup.add(mesh);
-            this.countryMeshMap.set(properties.ISO_A2, mesh);
-            meshesAdded++;
+        // Create filled mesh for ALL polygons (fixes archipelago click detection)
+        if (coords.length > 0) {
+          // Find largest polygon by outer ring coordinate count (for centroid/label)
+          let largestIdx = 0;
+          let largestSize = 0;
+          for (let i = 0; i < coords.length; i++) {
+            if (coords[i].length > 0 && coords[i][0].length > largestSize) {
+              largestSize = coords[i][0].length;
+              largestIdx = i;
+            }
           }
 
-          // Store centroid for camera animation (use first polygon)
-          const centroid = this.calculateCentroid(coords[0][0]);
+          // Create a raycasting mesh for every polygon in the MultiPolygon
+          let representativeMesh: THREE.Mesh | null = null;
+          for (let i = 0; i < coords.length; i++) {
+            if (coords[i].length === 0) continue;
+            const mesh = this.createCountryMesh(coords[i], properties.ISO_A2);
+            if (mesh) {
+              this.countriesGroup.add(mesh);
+              meshesAdded++;
+              if (i === largestIdx) representativeMesh = mesh;
+            }
+          }
+          // Store only one entry in the map (largest polygon) to keep getCountryCodes() duplicate-free
+          if (representativeMesh) {
+            this.countryMeshMap.set(properties.ISO_A2, representativeMesh);
+          }
+
+          // Use largest polygon's centroid for camera animation and label
+          const centroid = this.calculateCentroid(coords[largestIdx][0]);
           this.countryCentroids.set(properties.ISO_A2, centroid);
 
-          // Create and position country label on globe surface
           const countryName = properties.NAME || properties.ISO_A2;
           this.countryNames.set(properties.ISO_A2, countryName);
           const label = this.createCountryLabel(countryName);
-          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.01);
+          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
           label.position.copy(labelPos);
+          // Orient flush with globe surface: -Z faces origin, text reads north-up
+          const northTarget = this.latLonToVector3(centroid.lat + 0.5, centroid.lon, this.globeRadius);
+          label.up.copy(northTarget.clone().sub(labelPos).normalize());
+          label.lookAt(new THREE.Vector3(0, 0, 0));
+          label.rotateY(Math.PI);
           this.labelsGroup.add(label);
           this.countryLabels.set(properties.ISO_A2, label);
         }
@@ -460,8 +529,8 @@ export class Globe {
   private animate = (): void => {
     this.animationId = requestAnimationFrame(this.animate);
 
-    // Rotate globe only if not paused and not animating camera
-    if (!this.isPaused && !this.isAnimating) {
+    // Rotate globe only if not paused, not animating camera, and user not dragging
+    if (!this.isPaused && !this.isAnimating && !this._mouseIsDown) {
       this.globe.rotation.y += this.rotationSpeed;
       this.bordersGroup.rotation.y += this.rotationSpeed;
       this.countriesGroup.rotation.y += this.rotationSpeed;
@@ -475,11 +544,82 @@ export class Globe {
     this.rotationSpeed = speed;
   }
 
+  private onMouseDown(e: MouseEvent): void {
+    this._mouseIsDown = true;
+    this._isDragging = false;
+    this._dragStartX = e.clientX;
+    this._dragStartY = e.clientY;
+    this._dragLastX = e.clientX;
+  }
+
+  private onMouseMove(e: MouseEvent): void {
+    if (!this._mouseIsDown || this.isAnimating) return;
+    const dx = e.clientX - this._dragLastX;
+    const totalMoved = Math.abs(e.clientX - this._dragStartX) + Math.abs(e.clientY - this._dragStartY);
+    if (totalMoved > this.DRAG_THRESHOLD) {
+      this._isDragging = true;
+    }
+    if (this._isDragging) {
+      const delta = dx * this.DRAG_SENSITIVITY;
+      this.globe.rotation.y += delta;
+      this.bordersGroup.rotation.y += delta;
+      this.countriesGroup.rotation.y += delta;
+      this.labelsGroup.rotation.y += delta;
+    }
+    this._dragLastX = e.clientX;
+  }
+
+  private onMouseUp(): void {
+    this._mouseIsDown = false;
+  }
+
+  private onWheel(e: WheelEvent): void {
+    e.preventDefault();
+    const zoomFactor = e.deltaY > 0 ? 1.08 : 0.92;
+    this.cameraDistance = Math.min(this.MAX_ZOOM, Math.max(this.MIN_ZOOM, this.cameraDistance * zoomFactor));
+    const dir = this.camera.position.clone().normalize();
+    this.camera.position.copy(dir.multiplyScalar(this.cameraDistance));
+  }
+
+  private onTouchStart(e: TouchEvent): void {
+    if (e.touches.length !== 1) return;
+    this._mouseIsDown = true;
+    this._isDragging = false;
+    this._dragStartX = e.touches[0].clientX;
+    this._dragStartY = e.touches[0].clientY;
+    this._dragLastX = e.touches[0].clientX;
+  }
+
+  private onTouchMove(e: TouchEvent): void {
+    if (e.touches.length !== 1 || !this._mouseIsDown || this.isAnimating) return;
+    const dx = e.touches[0].clientX - this._dragLastX;
+    const totalMoved = Math.abs(e.touches[0].clientX - this._dragStartX) + Math.abs(e.touches[0].clientY - this._dragStartY);
+    if (totalMoved > this.DRAG_THRESHOLD) {
+      this._isDragging = true;
+    }
+    if (this._isDragging) {
+      const delta = dx * this.DRAG_SENSITIVITY;
+      this.globe.rotation.y += delta;
+      this.bordersGroup.rotation.y += delta;
+      this.countriesGroup.rotation.y += delta;
+      this.labelsGroup.rotation.y += delta;
+    }
+    this._dragLastX = e.touches[0].clientX;
+  }
+
+  private onTouchEnd(): void {
+    this._mouseIsDown = false;
+  }
+
   public dispose(): void {
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
     }
     window.removeEventListener('resize', this.onWindowResize.bind(this));
+    window.removeEventListener('mousemove', this.onMouseMove.bind(this));
+    window.removeEventListener('mouseup', this.onMouseUp.bind(this));
+    window.removeEventListener('touchmove', this.onTouchMove.bind(this));
+    window.removeEventListener('touchend', this.onTouchEnd.bind(this));
     this.renderer.dispose();
     this.globe.geometry.dispose();
     if (this.globe.material instanceof THREE.Material) {
@@ -491,6 +631,12 @@ export class Globe {
     // Don't allow clicks during animation
     if (this.isAnimating) {
       console.log('Ignoring click during animation');
+      return null;
+    }
+
+    // If user was dragging, treat as drag-end not a click
+    if (this._isDragging) {
+      this._isDragging = false;
       return null;
     }
 
@@ -509,14 +655,25 @@ export class Globe {
     const intersects = this.raycaster.intersectObjects(this.countriesGroup.children, true);
 
     if (intersects.length > 0) {
-      const mesh = intersects[0].object as THREE.Mesh;
-      const iso2 = mesh.userData.iso2 as string;
-      console.log(`Raycasting detected: ${iso2} at distance ${intersects[0].distance}`);
-      return iso2 || null;
+      // Only accept hits on the camera-facing hemisphere
+      const cameraDir = this.camera.position.clone().normalize();
+      const visibleHit = intersects.find(hit => hit.point.clone().normalize().dot(cameraDir) > 0);
+
+      if (visibleHit) {
+        const mesh = visibleHit.object as THREE.Mesh;
+        const iso2 = mesh.userData.iso2 as string;
+        console.log(`Raycasting detected: ${iso2} at distance ${visibleHit.distance}`);
+        this.lastClickedPosition = visibleHit.point.clone();
+        return iso2 || null;
+      }
     }
 
     console.log('No country detected at click position');
     return null;
+  }
+
+  public getLastClickedPosition(): THREE.Vector3 | null {
+    return this.lastClickedPosition ? this.lastClickedPosition.clone() : null;
   }
 
   private highlightedCountryIso: string | null = null;
@@ -560,29 +717,37 @@ export class Globe {
     }
   }
 
-  public async animateCameraToCountry(iso2: string, duration: number = 1000): Promise<void> {
-    const centroid = this.countryCentroids.get(iso2);
-    if (!centroid) {
-      console.warn(`Country ${iso2} not found in centroid map`);
-      return;
-    }
+  public async animateCameraToCountry(iso2: string, duration: number = 1000, clickedPosition?: THREE.Vector3): Promise<void> {
+    let targetPos: THREE.Vector3;
 
-    // Convert centroid lat/lon to 3D position (unrotated)
-    const basePos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius);
-
-    // Apply current globe rotation to get actual world position
-    const rotationY = this.globe.rotation.y;
-    const rotatedPos = new THREE.Vector3(
-      basePos.x * Math.cos(rotationY) + basePos.z * Math.sin(rotationY),
-      basePos.y,
-      -basePos.x * Math.sin(rotationY) + basePos.z * Math.cos(rotationY)
-    );
-
-    // Calculate camera target position - move camera to 2.5 units in direction of country
     const distance = 2.5;
-    const targetPos = rotatedPos.clone().normalize().multiplyScalar(distance);
+    this.cameraDistance = distance;
 
-    console.log(`Animating camera to ${iso2} (lat: ${centroid.lat}, lon: ${centroid.lon}) at position:`, targetPos);
+    if (clickedPosition) {
+      // Use the actual clicked point on the globe — already in world space
+      targetPos = clickedPosition.clone().normalize().multiplyScalar(distance);
+      console.log(`Animating camera to clicked position on ${iso2}:`, targetPos);
+    } else {
+      const centroid = this.countryCentroids.get(iso2);
+      if (!centroid) {
+        console.warn(`Country ${iso2} not found in centroid map`);
+        return;
+      }
+
+      // Convert centroid lat/lon to 3D position (unrotated)
+      const basePos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius);
+
+      // Apply current globe rotation to get actual world position
+      const rotationY = this.globe.rotation.y;
+      const rotatedPos = new THREE.Vector3(
+        basePos.x * Math.cos(rotationY) + basePos.z * Math.sin(rotationY),
+        basePos.y,
+        -basePos.x * Math.sin(rotationY) + basePos.z * Math.cos(rotationY)
+      );
+
+      targetPos = rotatedPos.clone().normalize().multiplyScalar(distance);
+      console.log(`Animating camera to ${iso2} (lat: ${centroid.lat}, lon: ${centroid.lon}) at position:`, targetPos);
+    }
 
     // Set animation flag to stop globe rotation
     this.isAnimating = true;
@@ -620,6 +785,7 @@ export class Globe {
   }
 
   public resetCamera(duration: number = 1500): Promise<void> {
+    this.cameraDistance = 3;
     return new Promise((resolve) => {
       gsap.to(this.camera.position, {
         x: 0,

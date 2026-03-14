@@ -15,7 +15,10 @@
       </div>
       <div id="callout-container" class="callout hidden">
         <div class="callout-header">
-          <h2 id="country-name">Country Name</h2>
+          <div class="country-title">
+            <h2 id="country-name">Country Name</h2>
+            <img id="country-flag" class="country-flag" alt="" aria-hidden="true" style="display:none">
+          </div>
           <div class="header-buttons">
             <button id="settings-btn" class="settings-btn" title="API Settings">&#9881;</button>
             <button id="close-btn" class="close-btn">&times;</button>
@@ -59,8 +62,16 @@
               </p>
             </div>
             <div class="settings-section">
-              <h4 class="settings-section-title">News</h4>
-              <p class="info-text">News via RSS feeds — no API key required</p>
+              <h4 class="settings-section-title">News (NewsAPI — optional)</h4>
+              <div class="form-group">
+                <label for="news-api-key">API Key</label>
+                <input type="password" id="news-api-key"
+                       placeholder="Optional — enables bylines + wider coverage">
+              </div>
+              <p class="help-text">
+                Free at <a href="#" id="newsapi-link">newsapi.org</a> (100 req/day).
+                Without a key, RSS feeds are used.
+              </p>
             </div>
             <div class="settings-section">
               <h4 class="settings-section-title">Globe Behavior</h4>

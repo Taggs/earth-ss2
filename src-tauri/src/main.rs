@@ -16,6 +16,8 @@ const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 struct WeatherPreferences {
     api_url: String,
     api_key: String,
+    #[serde(default)]
+    news_api_key: String,
 }
 
 impl Default for WeatherPreferences {
@@ -23,6 +25,7 @@ impl Default for WeatherPreferences {
         Self {
             api_url: DEFAULT_WEATHER_API_URL.to_string(),
             api_key: String::new(),
+            news_api_key: String::new(),
         }
     }
 }
@@ -103,6 +106,8 @@ struct NewsHeadline {
     headline: String,
     url: String,
     source: String,
+    #[serde(default)]
+    author: Option<String>,
     published: String,
 }
 
@@ -465,7 +470,7 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
 
     // Fetch all feeds in parallel with timeout
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(5))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
@@ -485,12 +490,18 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
                                     let source = channel.title().to_string();
                                     let items: Vec<NewsHeadline> = channel.items()
                                         .iter()
-                                        .take(5)
+                                        .take(10)
                                         .filter_map(|item| {
                                             Some(NewsHeadline {
                                                 headline: item.title()?.to_string(),
                                                 url: item.link()?.to_string(),
                                                 source: source.clone(),
+                                                author: item.author()
+                                                    .map(|a| a.to_string())
+                                                    .or_else(|| {
+                                                        item.dublin_core_ext()
+                                                            .and_then(|dc| dc.creators().first().cloned())
+                                                    }),
                                                 published: item.pub_date()
                                                     .map(|d| d.to_string())
                                                     .unwrap_or_else(|| Utc::now().to_rfc3339()),
@@ -532,8 +543,8 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
     // Sort by published date (most recent first)
     headlines.sort_by(|a, b| b.published.cmp(&a.published));
 
-    // Return top 5 most recent
-    headlines.truncate(5);
+    // Return top 10 most recent
+    headlines.truncate(10);
 
     if headlines.is_empty() {
         return Err("No RSS feeds could be fetched".to_string());
@@ -542,6 +553,85 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
     Ok(NewsResponse {
         headlines,
         feed_type,
+    })
+}
+
+// NewsAPI.org response structures
+#[derive(Debug, Deserialize)]
+struct NewsApiResponse {
+    articles: Vec<NewsApiArticle>,
+}
+
+#[derive(Debug, Deserialize)]
+struct NewsApiArticle {
+    title: Option<String>,
+    author: Option<String>,
+    url: Option<String>,
+    #[serde(rename = "publishedAt")]
+    published_at: Option<String>,
+    source: NewsApiSource,
+}
+
+#[derive(Debug, Deserialize)]
+struct NewsApiSource {
+    name: Option<String>,
+}
+
+// Fetch news from NewsAPI.org (optional BYOK)
+#[tauri::command]
+async fn fetch_newsapi(app: AppHandle, country_code: String) -> Result<NewsResponse, String> {
+    let prefs = get_weather_preferences(app)?;
+
+    if prefs.news_api_key.trim().is_empty() {
+        return Err("No NewsAPI key configured".to_string());
+    }
+
+    // NewsAPI uses lowercase 2-letter country codes
+    let iso2 = country_code.to_lowercase();
+    let url = format!(
+        "https://newsapi.org/v2/top-headlines?country={}&pageSize=10&apiKey={}",
+        iso2, prefs.news_api_key
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client.get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("NewsAPI request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("NewsAPI returned error: {}", response.status()));
+    }
+
+    let api_response: NewsApiResponse = response.json()
+        .await
+        .map_err(|e| format!("Failed to parse NewsAPI response: {}", e))?;
+
+    let headlines: Vec<NewsHeadline> = api_response.articles
+        .into_iter()
+        .filter_map(|article| {
+            Some(NewsHeadline {
+                headline: article.title?,
+                url: article.url.unwrap_or_default(),
+                source: article.source.name.unwrap_or_else(|| "NewsAPI".to_string()),
+                author: article.author,
+                published: article.published_at.unwrap_or_else(|| Utc::now().to_rfc3339()),
+            })
+        })
+        .collect();
+
+    if headlines.is_empty() {
+        return Err("NewsAPI returned no articles for this country".to_string());
+    }
+
+    // NewsAPI supports specific countries; treat as country feed
+    Ok(NewsResponse {
+        headlines,
+        feed_type: "country".to_string(),
     })
 }
 
@@ -761,6 +851,7 @@ fn main() {
             get_stale_weather_cache,
             update_weather_cache,
             fetch_rss_feeds,
+            fetch_newsapi,
             get_news_cache,
             get_stale_news_cache,
             update_news_cache,

@@ -96,11 +96,32 @@ body {
   border-bottom: 2px solid #e0e0e0;
 }
 
+.country-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
 .callout-header h2 {
   font-size: 24px;
   font-weight: 600;
   color: #1a1a1a;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.country-flag {
+  height: 26px;
+  width: auto;
+  border-radius: 3px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+  object-fit: cover;
 }
 
 .close-btn {
@@ -270,6 +291,14 @@ body {
 .news-headline:hover {
   color: #2196F3;
   text-decoration: underline;
+}
+
+.news-byline {
+  display: block;
+  font-size: 11px;
+  color: #888;
+  margin: 1px 0 3px;
+  font-style: italic;
 }
 
 .news-meta {

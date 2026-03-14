@@ -28,6 +28,7 @@ export interface NewsHeadline {
   headline: string;
   url: string;
   source: string;
+  author: string | null;
   published: string;
 }
 
@@ -40,6 +41,36 @@ export interface NewsResponse {
 const countryDataCache = new Map<string, CountryData>();
 const weatherDataCache = new Map<string, WeatherData>();
 const newsDataCache = new Map<string, NewsResponse>();
+
+// Flag image blob URL cache (iso2 → object URL)
+const flagBlobCache = new Map<string, string>();
+const flagFetchSet = new Set<string>(); // prevent duplicate in-flight fetches
+
+/**
+ * Pre-load a flag image into a blob URL so it's ready before the callout renders.
+ * Called non-blocking from getCountryData — fires and forgets.
+ */
+export async function preloadFlagImage(iso2: string, flagUrl: string): Promise<void> {
+  if (!flagUrl || flagBlobCache.has(iso2) || flagFetchSet.has(iso2)) return;
+  flagFetchSet.add(iso2);
+  try {
+    const resp = await window.fetch(flagUrl);
+    const blob = await resp.blob();
+    flagBlobCache.set(iso2, URL.createObjectURL(blob));
+  } catch {
+    // Silent — callout falls back to the original URL via <img src>
+  } finally {
+    flagFetchSet.delete(iso2);
+  }
+}
+
+/**
+ * Return a cached blob URL for the flag if pre-loading finished,
+ * otherwise return the original remote URL as fallback.
+ */
+export function getCachedFlagUrl(iso2: string, fallback: string): string {
+  return flagBlobCache.get(iso2) ?? fallback;
+}
 
 /**
  * Fetch country data from REST Countries API
@@ -150,6 +181,11 @@ export async function getCountryData(iso2Code: string): Promise<CountryData | nu
 
     // Cache the result
     countryDataCache.set(iso2Code, countryData);
+
+    // Fire-and-forget flag pre-load so it's ready by the time the callout renders
+    if (countryData.flag) {
+      preloadFlagImage(iso2Code, countryData.flag);
+    }
 
     return countryData;
   } catch (error) {
@@ -268,64 +304,89 @@ interface RustNewsResponse {
   feed_type: string;
 }
 
+// Weather preferences interface (for checking NewsAPI key)
+interface WeatherPreferences {
+  api_url: string;
+  api_key: string;
+  news_api_key: string;
+}
+
+function toNewsResponse(rust: RustNewsResponse): NewsResponse {
+  return {
+    headlines: rust.headlines,
+    feedType: rust.feed_type === 'country' ? 'country' : 'global',
+  };
+}
+
+async function hasNewsApiKey(): Promise<boolean> {
+  try {
+    const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
+    return !!prefs.news_api_key?.trim();
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Fetch news data for a country (or global news)
+ * Fetch news data for a country (or global news).
+ * Tiered: in-memory cache → file cache → NewsAPI (if key) → RSS → stale cache
  */
 export async function fetchNewsData(countryCode: string): Promise<NewsResponse | null> {
-  // Check in-memory cache first
+  // 1. In-memory cache
   if (newsDataCache.has(countryCode)) {
     return newsDataCache.get(countryCode)!;
   }
 
   try {
-    // Try to get from file cache first (still returns just headlines)
-    const cachedNews = await invoke<RustNewsResponse | null>('get_news_cache', {
-      countryCode: countryCode
-    });
-
+    // 2. File cache (fresh < 6h)
+    const cachedNews = await invoke<RustNewsResponse | null>('get_news_cache', { countryCode });
     if (cachedNews) {
-      const response: NewsResponse = {
-        headlines: cachedNews.headlines,
-        feedType: cachedNews.feed_type === 'country' ? 'country' : 'global'
-      };
+      const response = toNewsResponse(cachedNews);
       newsDataCache.set(countryCode, response);
       return response;
     }
 
-    // Fetch fresh news data from RSS feeds
-    try {
-      const rustResponse = await invoke<RustNewsResponse>('fetch_rss_feeds', {
-        countryCode: countryCode
-      });
-
-      const newsResponse: NewsResponse = {
-        headlines: rustResponse.headlines,
-        feedType: rustResponse.feed_type === 'country' ? 'country' : 'global'
-      };
-
-      // Update both caches
-      newsDataCache.set(countryCode, newsResponse);
-      await invoke('update_news_cache', {
-        countryCode: countryCode,
-        headlines: rustResponse.headlines,
-        feedType: rustResponse.feed_type
-      });
-
-      return newsResponse;
-    } catch (fetchError) {
-      console.warn(`News fetch unavailable for ${countryCode}, trying stale cache:`, fetchError);
-      // Offline fallback: use stale cache regardless of age
-      const staleData = await invoke<RustNewsResponse | null>('get_stale_news_cache', { countryCode });
-      if (staleData) {
-        const response: NewsResponse = {
-          headlines: staleData.headlines,
-          feedType: staleData.feed_type === 'country' ? 'country' : 'global'
-        };
+    // 3. NewsAPI (optional BYOK — skip if no key)
+    if (await hasNewsApiKey()) {
+      try {
+        const apiResponse = await invoke<RustNewsResponse>('fetch_newsapi', { countryCode });
+        const response = toNewsResponse(apiResponse);
         newsDataCache.set(countryCode, response);
+        await invoke('update_news_cache', {
+          countryCode,
+          headlines: apiResponse.headlines,
+          feedType: apiResponse.feed_type,
+        });
         return response;
+      } catch (apiError) {
+        console.warn(`NewsAPI unavailable for ${countryCode}, falling back to RSS:`, apiError);
       }
-      return null;
     }
+
+    // 4. RSS feeds (always available, no key required)
+    try {
+      const rustResponse = await invoke<RustNewsResponse>('fetch_rss_feeds', { countryCode });
+      const response = toNewsResponse(rustResponse);
+      newsDataCache.set(countryCode, response);
+      await invoke('update_news_cache', {
+        countryCode,
+        headlines: rustResponse.headlines,
+        feedType: rustResponse.feed_type,
+      });
+      return response;
+    } catch (rssError) {
+      console.warn(`RSS feeds unavailable for ${countryCode}, trying stale cache:`, rssError);
+    }
+
+    // 5. Stale cache (offline fallback, TTL-agnostic)
+    const staleData = await invoke<RustNewsResponse | null>('get_stale_news_cache', { countryCode });
+    if (staleData) {
+      const response = toNewsResponse(staleData);
+      newsDataCache.set(countryCode, response);
+      return response;
+    }
+
+    return null;
   } catch (error) {
     console.error(`Error fetching news for ${countryCode}:`, error);
     return null;

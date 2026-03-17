@@ -1,0 +1,46 @@
+{
+  "ID": [
+    { "url": "https://www.thejakartapost.com/", "source": "The Jakarta Post" },
+    { "url": "https://en.tempo.co/", "source": "Tempo" }
+  ],
+  "BD": [
+    { "url": "https://www.dhakatribune.com/", "source": "Dhaka Tribune" },
+    { "url": "https://bdnews24.com/", "source": "bdnews24" }
+  ],
+  "BR": [
+    { "url": "https://www.thebraziltimes.com/", "source": "The Brazil Times" }
+  ],
+  "MX": [
+    { "url": "https://www.eluniversal.com.mx/", "source": "El Universal" }
+  ],
+  "JP": [
+    { "url": "https://english.kyodonews.net/", "source": "Kyodo News" }
+  ],
+  "ET": [
+    { "url": "https://allafrica.com/ethiopia/", "source": "AllAfrica Ethiopia" }
+  ],
+  "TR": [
+    { "url": "https://www.dailysabah.com/", "source": "Daily Sabah" },
+    { "url": "https://www.hurriyetdailynews.com/", "source": "Hurriyet Daily News" }
+  ],
+  "DE": [
+    { "url": "https://www.dw.com/en/germany/", "source": "Deutsche Welle Germany" }
+  ],
+  "IT": [
+    { "url": "https://www.ansa.it/english/", "source": "ANSA" }
+  ],
+  "ZA": [
+    { "url": "https://www.timeslive.co.za/", "source": "Times Live" }
+  ],
+  "KR": [
+    { "url": "https://www.koreaherald.com/", "source": "Korea Herald" },
+    { "url": "https://english.yonhapnews.co.kr/", "source": "Yonhap News" }
+  ],
+  "CA": [
+    { "url": "https://www.ctvnews.ca/", "source": "CTV News" }
+  ],
+  "SA": [
+    { "url": "https://www.arabnews.com/", "source": "Arab News" },
+    { "url": "https://english.alarabiya.net/", "source": "Al Arabiya" }
+  ]
+}

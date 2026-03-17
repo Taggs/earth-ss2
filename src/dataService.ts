@@ -16,14 +16,6 @@ export interface CountryData {
   area?: number;
 }
 
-export interface WeatherData {
-  temp: number;
-  temp_unit: string;
-  conditions: string;
-  icon: string;
-  last_updated: string;
-}
-
 export interface NewsHeadline {
   headline: string;
   url: string;
@@ -39,7 +31,6 @@ export interface NewsResponse {
 
 // Cache for country data to avoid repeated API calls
 const countryDataCache = new Map<string, CountryData>();
-const weatherDataCache = new Map<string, WeatherData>();
 const newsDataCache = new Map<string, NewsResponse>();
 
 // Flag image blob URL cache (iso2 → object URL)
@@ -146,11 +137,21 @@ export async function fetchWorldBankGDP(iso3Code: string): Promise<number | unde
  * Combines REST Countries and World Bank data
  */
 export async function getCountryData(iso2Code: string): Promise<CountryData | null> {
-  // Check cache first
+  // 1. In-memory cache
   if (countryDataCache.has(iso2Code)) {
     return countryDataCache.get(iso2Code)!;
   }
 
+  // 2. File cache (via Tauri, < 30 days TTL)
+  try {
+    const cached = await invoke<CountryData | null>('get_country_cache', { iso2: iso2Code });
+    if (cached) {
+      countryDataCache.set(iso2Code, cached);
+      return cached;
+    }
+  } catch { /* non-Tauri env — silently skip */ }
+
+  // 3. Network fetch (REST Countries + World Bank)
   try {
     // Fetch REST Countries data (includes population)
     const restData = await fetchRestCountriesData(iso2Code);
@@ -179,8 +180,11 @@ export async function getCountryData(iso2Code: string): Promise<CountryData | nu
       area: restData.area,
     };
 
-    // Cache the result
+    // Cache in memory
     countryDataCache.set(iso2Code, countryData);
+
+    // Write-behind to file cache (fire and forget)
+    invoke('set_country_cache', { iso2: iso2Code, data: countryData }).catch(() => {});
 
     // Fire-and-forget flag pre-load so it's ready by the time the callout renders
     if (countryData.flag) {
@@ -222,57 +226,6 @@ export function formatCurrency(amount: number | undefined, currency: string = 'U
   if (amount === undefined) return 'N/A';
 
   return `$${formatNumber(amount)}`;
-}
-
-/**
- * Fetch weather data for a city (capital city for a country)
- */
-export async function fetchWeatherData(cityName: string): Promise<WeatherData | null> {
-  // Check in-memory cache first
-  if (weatherDataCache.has(cityName)) {
-    return weatherDataCache.get(cityName)!;
-  }
-
-  try {
-    // Try to get from file cache first
-    const cachedWeather = await invoke<WeatherData | null>('get_weather_cache', {
-      cityName: cityName
-    });
-
-    if (cachedWeather) {
-      // Cache in memory too
-      weatherDataCache.set(cityName, cachedWeather);
-      return cachedWeather;
-    }
-
-    // Fetch fresh weather data from API
-    try {
-      const weatherData = await invoke<WeatherData>('fetch_weather', {
-        cityName: cityName
-      });
-
-      // Update both caches
-      weatherDataCache.set(cityName, weatherData);
-      await invoke('update_weather_cache', {
-        cityName: cityName,
-        weatherData: weatherData
-      });
-
-      return weatherData;
-    } catch (fetchError) {
-      console.warn(`Weather API unavailable for ${cityName}, trying stale cache:`, fetchError);
-      // Offline fallback: use stale cache regardless of age
-      const staleData = await invoke<WeatherData | null>('get_stale_weather_cache', { cityName });
-      if (staleData) {
-        weatherDataCache.set(cityName, staleData);
-        return staleData;
-      }
-      return null;
-    }
-  } catch (error) {
-    console.error(`Error fetching weather for ${cityName}:`, error);
-    return null;
-  }
 }
 
 /**
@@ -376,6 +329,21 @@ export async function fetchNewsData(countryCode: string): Promise<NewsResponse |
       return response;
     } catch (rssError) {
       console.warn(`RSS feeds unavailable for ${countryCode}, trying stale cache:`, rssError);
+    }
+
+    // 4b. HTML scraping (for sites whose RSS path is dead but homepage is scrapable)
+    try {
+      const scraped = await invoke<RustNewsResponse>('fetch_scraped_headlines', { countryCode });
+      const response = toNewsResponse(scraped);
+      newsDataCache.set(countryCode, response);
+      await invoke('update_news_cache', {
+        countryCode,
+        headlines: scraped.headlines,
+        feedType: scraped.feed_type,
+      });
+      return response;
+    } catch (scrapeError) {
+      console.warn(`HTML scraping unavailable for ${countryCode}, trying stale cache:`, scrapeError);
     }
 
     // 5. Stale cache (offline fallback, TTL-agnostic)

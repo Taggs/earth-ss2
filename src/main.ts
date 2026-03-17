@@ -4,14 +4,25 @@ import { invoke } from '@tauri-apps/api/tauri';
 
 declare const window: Window & { __TAURI_IPC__?: unknown };
 import { open } from '@tauri-apps/api/shell';
-import { getCountryData, formatNumber, formatCurrency, CountryData, fetchWeatherData, WeatherData, fetchNewsData, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
+import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
 
 let globe: Globe | null = null;
 let selectedCountry: string | null = null;
 let autoSelectTimer: number | null = null;
-let userSelectedTab: 'stats' | 'weather' | 'news' = 'stats';  // Remember user's tab preference
+let userSelectedTab: 'stats' | 'news' = 'stats';  // Remember user's tab preference
 let currentAutoSelectInterval = 20000;  // ms; updated when preferences are loaded/saved
-let temperatureUnit: string = 'F';
+
+// Click history — last 50 user-clicked countries, newest first
+const MAX_HISTORY = 50;
+const clickHistory: Array<{ iso2: string; name: string }> = [];
+
+function addToHistory(iso2: string, name: string): void {
+  // Remove any existing entry for this country so it moves to front
+  const existing = clickHistory.findIndex(e => e.iso2 === iso2);
+  if (existing !== -1) clickHistory.splice(existing, 1);
+  clickHistory.unshift({ iso2, name });
+  if (clickHistory.length > MAX_HISTORY) clickHistory.length = MAX_HISTORY;
+}
 
 // Initialize the application
 async function init() {
@@ -27,6 +38,18 @@ async function init() {
   // Create globe
   globe = new Globe(container);
   console.log('Globe initialized');
+
+  // Stop timer on globe interaction; start idle timer when user lets go (if callout is closed)
+  globe.onInteractionStart = () => {
+    stopAutoSelect();
+    cancelIdleTimer();
+  };
+  globe.onInteractionEnd = () => {
+    const callout = document.getElementById('callout-container');
+    if (!callout || callout.classList.contains('hidden')) {
+      startIdleTimer();
+    }
+  };
 
   // Load country borders
   try {
@@ -82,6 +105,19 @@ async function init() {
     });
   }
 
+  // Stop auto-select while user is interacting with the callout
+  const calloutContainer = document.getElementById('callout-container');
+  if (calloutContainer) {
+    calloutContainer.addEventListener('mousedown', () => {
+      stopAutoSelect();
+      cancelIdleTimer();
+    });
+    calloutContainer.addEventListener('touchstart', () => {
+      stopAutoSelect();
+      cancelIdleTimer();
+    }, { passive: true });
+  }
+
   // Set up ESC key to close callout or exit app
   document.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') {
@@ -102,7 +138,7 @@ async function init() {
     button.addEventListener('click', () => {
       const tabName = button.getAttribute('data-tab');
       if (tabName) {
-        switchTab(tabName as 'stats' | 'weather' | 'news', true);  // true = user action
+        switchTab(tabName as 'stats' | 'news', true);  // true = user action
       }
     });
   });
@@ -131,7 +167,6 @@ async function init() {
   // Apply saved globe preferences on startup
   try {
     const savedGlobePrefs = await invoke<GlobePreferences>('get_globe_preferences');
-    temperatureUnit = savedGlobePrefs.temperature_unit;
     globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
@@ -140,7 +175,7 @@ async function init() {
   }
 }
 
-// Weather preferences interface
+// Preferences interfaces (news_api_key lives inside WeatherPreferences on the Rust side)
 interface WeatherPreferences {
   api_url: string;
   api_key: string;
@@ -151,7 +186,6 @@ interface WeatherPreferences {
 interface GlobePreferences {
   rotation_speed: number;
   auto_select_interval: number;
-  temperature_unit: string;
 }
 
 // Set up settings modal handlers
@@ -161,15 +195,11 @@ async function setupSettingsModal() {
   const settingsCloseBtn = document.getElementById('settings-close-btn');
   const settingsSaveBtn = document.getElementById('settings-save-btn');
   const settingsCancelBtn = document.getElementById('settings-cancel-btn');
-  const openweatherLink = document.getElementById('openweather-link');
   const newsapiLink = document.getElementById('newsapi-link');
-  const apiUrlInput = document.getElementById('weather-api-url') as HTMLInputElement;
-  const apiKeyInput = document.getElementById('weather-api-key') as HTMLInputElement;
   const newsApiKeyInput = document.getElementById('news-api-key') as HTMLInputElement;
   const rotationSpeedInput = document.getElementById('rotation-speed') as HTMLInputElement;
   const rotationSpeedValue = document.getElementById('rotation-speed-value') as HTMLSpanElement;
   const autoSelectIntervalInput = document.getElementById('auto-select-interval') as HTMLInputElement;
-  const temperatureUnitSelect = document.getElementById('temperature-unit') as HTMLSelectElement;
 
   if (!settingsBtn || !settingsModal || !settingsCloseBtn || !settingsSaveBtn || !settingsCancelBtn) {
     console.error('API Settings modal elements not found');
@@ -187,11 +217,9 @@ async function setupSettingsModal() {
   async function loadPreferences() {
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
-      if (apiUrlInput) apiUrlInput.value = prefs.api_url;
-      if (apiKeyInput) apiKeyInput.value = prefs.api_key;
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
     } catch (error) {
-      console.error('Failed to load weather preferences:', error);
+      console.error('Failed to load preferences:', error);
     }
     try {
       const globePrefs = await invoke<GlobePreferences>('get_globe_preferences');
@@ -200,7 +228,6 @@ async function setupSettingsModal() {
         if (rotationSpeedValue) rotationSpeedValue.textContent = String(globePrefs.rotation_speed);
       }
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
-      if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
@@ -225,8 +252,8 @@ async function setupSettingsModal() {
   // Save button
   settingsSaveBtn.addEventListener('click', async () => {
     const prefs: WeatherPreferences = {
-      api_url: apiUrlInput?.value || 'https://api.openweathermap.org/data/2.5',
-      api_key: apiKeyInput?.value || '',
+      api_url: 'https://api.openweathermap.org/data/2.5',
+      api_key: '',
       news_api_key: newsApiKeyInput?.value || '',
     };
 
@@ -236,13 +263,11 @@ async function setupSettingsModal() {
       const globePrefs: GlobePreferences = {
         rotation_speed: parseFloat(rotationSpeedInput?.value ?? '0.001'),
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
-        temperature_unit: temperatureUnitSelect?.value ?? 'F'
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
       globe?.setRotationSpeed(globePrefs.rotation_speed);
-      temperatureUnit = globePrefs.temperature_unit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
         startAutoSelect(globePrefs.auto_select_interval * 1000);
@@ -255,18 +280,6 @@ async function setupSettingsModal() {
       alert('Failed to save settings. Please try again.');
     }
   });
-
-  // Open OpenWeatherMap link in browser
-  if (openweatherLink) {
-    openweatherLink.addEventListener('click', async (e) => {
-      e.preventDefault();
-      try {
-        await open('https://openweathermap.org/api');
-      } catch (error) {
-        console.error('Failed to open URL:', error);
-      }
-    });
-  }
 
   // Open NewsAPI link in browser
   if (newsapiLink) {
@@ -330,13 +343,39 @@ function handleGlobeClick(event: MouseEvent) {
 }
 
 let autoCloseTimer: number | null = null;
+let idleTimer: number | null = null;
+
+function cancelIdleTimer() {
+  if (idleTimer !== null) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+}
+
+function startIdleTimer() {
+  cancelIdleTimer();
+  idleTimer = window.setTimeout(() => {
+    idleTimer = null;
+    globe?.resumeRotation();
+    globe?.resetTilt();
+    startAutoSelect();
+  }, 5000);
+}
 
 async function selectCountry(iso2: string, isAutoSelect: boolean = false, clickedPosition?: ReturnType<Globe['getLastClickedPosition']>) {
   console.log(`Selecting country: ${iso2} (auto: ${isAutoSelect})`);
   selectedCountry = iso2;
+  hideCalloutLine();
+
+  // Record user-initiated clicks in history
+  if (!isAutoSelect) {
+    const name = globe?.getCountryName(iso2) ?? iso2;
+    addToHistory(iso2, name);
+  }
 
   // Stop auto-select while a country is being displayed
   stopAutoSelect();
+  cancelIdleTimer();
 
   // Clear any existing auto-close timer
   if (autoCloseTimer !== null) {
@@ -349,6 +388,14 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
     globe.pauseRotation();
   }
 
+  // Instant feedback: show name from GeoJSON (already in memory) before any API call
+  const immediateData: CountryData = {
+    name: globe?.getCountryName(iso2) ?? iso2,
+    iso2,
+    iso3: '',
+  };
+  updateCallout(immediateData, null, isAutoSelect);
+
   // Fetch country data; fall back to a minimal offline record rather than silently failing
   const fetchedData = await getCountryData(iso2);
   const data: CountryData = fetchedData ?? {
@@ -360,29 +407,23 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
     console.warn(`Could not fetch data for ${iso2} — showing offline fallback`);
   }
 
-  // Fetch weather data for capital city
-  let weatherData: WeatherData | null = null;
-  if (data.capital) {
-    console.log(`Fetching weather for ${data.capital}...`);
-    try {
-      weatherData = await fetchWeatherData(data.capital);
-      console.log('Weather data received:', weatherData);
-    } catch (err) {
-      console.error('Weather fetch error:', err);
-    }
-  }
+  // Show partial callout immediately (no news yet)
+  updateCallout(data, null, isAutoSelect);
 
-  // Fetch news data for country
-  console.log(`Fetching news for ${iso2}...`);
+  // Fetch news
   const newsData = await fetchNewsData(iso2);
 
-  // Update UI
-  updateCallout(data, weatherData, newsData, isAutoSelect);
+  // Update UI with full data
+  updateCallout(data, newsData, isAutoSelect);
 
   // Trigger globe effects
   if (globe) {
     globe.highlightCountry(iso2);
-    await globe.animateCameraToCountry(iso2, 1000, clickedPosition ?? undefined);
+    await globe.animateCameraToCountry(iso2, 1000, clickedPosition ?? undefined, isAutoSelect);
+  }
+
+  if (isAutoSelect) {
+    showCalloutLine(iso2);
   }
 
   // If auto-selected, set timer to close callout after 10 seconds
@@ -393,14 +434,13 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
   }
 }
 
-function updateCallout(data: CountryData, weather: WeatherData | null = null, news: NewsResponse | null = null, isAutoSelect: boolean = false) {
+function updateCallout(data: CountryData, news: NewsResponse | null = null, isAutoSelect: boolean = false) {
   const callout = document.getElementById('callout-container');
   const nameEl = document.getElementById('country-name');
   const statsSection = document.getElementById('stats-section');
-  const weatherSection = document.getElementById('weather-section');
   const newsSection = document.getElementById('news-section');
 
-  if (!callout || !nameEl || !statsSection || !weatherSection || !newsSection) {
+  if (!callout || !nameEl || !statsSection || !newsSection) {
     console.error('Callout elements not found');
     return;
   }
@@ -432,12 +472,12 @@ function updateCallout(data: CountryData, weather: WeatherData | null = null, ne
       <span class="stat-value">${formatCurrency(data.gdp)}</span>
     </div>
     <div class="stat-item">
-      <span class="stat-label">Capital:</span>
-      <span class="stat-value">${data.capital || 'N/A'}</span>
+      <span class="stat-label">GDP per capita:</span>
+      <span class="stat-value">${data.gdp !== undefined && data.population ? formatCurrency(data.gdp / data.population) : 'N/A'}</span>
     </div>
     <div class="stat-item">
-      <span class="stat-label">Region:</span>
-      <span class="stat-value">${data.region || 'N/A'}</span>
+      <span class="stat-label">Capital:</span>
+      <span class="stat-value">${data.capital || 'N/A'}</span>
     </div>
     <div class="stat-item">
       <span class="stat-label">Languages:</span>
@@ -449,42 +489,6 @@ function updateCallout(data: CountryData, weather: WeatherData | null = null, ne
     </div>
   `;
   statsSection.innerHTML = statsHTML;
-
-  // Build weather section HTML
-  let weatherHTML = '<h3 class="section-title">Weather</h3>';
-  if (weather) {
-    const iconUrl = weather.icon
-      ? `https://openweathermap.org/img/wn/${weather.icon}@2x.png`
-      : '';
-    weatherHTML += `
-      <div class="weather-section">
-        ${iconUrl ? `<img class="weather-icon" src="${iconUrl}" alt="${weather.conditions}" onerror="this.style.display='none'">` : ''}
-        <div class="stat-item">
-          <span class="stat-label">Location:</span>
-          <span class="stat-value">${data.capital || 'N/A'}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Temperature:</span>
-          <span class="stat-value">${temperatureUnit === 'C' ? Math.round((weather.temp - 32) * 5 / 9) : Math.round(weather.temp)}°${temperatureUnit}</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-label">Conditions:</span>
-          <span class="stat-value">${weather.conditions}</span>
-        </div>
-        <div class="stat-item weather-updated">
-          <span class="stat-label">Updated:</span>
-          <span class="stat-value">${formatTimestamp(weather.last_updated)}</span>
-        </div>
-      </div>
-    `;
-  } else {
-    weatherHTML += `
-      <div class="weather-section">
-        <p class="weather-unavailable">Weather data unavailable</p>
-      </div>
-    `;
-  }
-  weatherSection.innerHTML = weatherHTML;
 
   // Build news section HTML with feed type indicator
   const feedLabel = news?.feedType === 'country'
@@ -534,7 +538,7 @@ function updateCallout(data: CountryData, weather: WeatherData | null = null, ne
 
   // Select tab - random for auto-select, user's remembered choice for manual
   if (isAutoSelect) {
-    const tabs: ('stats' | 'weather' | 'news')[] = ['stats', 'weather', 'news'];
+    const tabs: ('stats' | 'news')[] = ['stats', 'news'];
     const randomTab = tabs[Math.floor(Math.random() * tabs.length)];
     switchTab(randomTab);
   } else {
@@ -545,7 +549,7 @@ function updateCallout(data: CountryData, weather: WeatherData | null = null, ne
   callout.classList.remove('hidden');
 }
 
-function switchTab(tabName: 'stats' | 'weather' | 'news', isUserAction: boolean = false) {
+function switchTab(tabName: 'stats' | 'news', isUserAction: boolean = false) {
   // Remember user's choice (but not auto-select's random choice)
   if (isUserAction) {
     userSelectedTab = tabName;
@@ -597,7 +601,41 @@ function stopAutoSelect() {
   }
 }
 
+function showCalloutLine(iso2: string) {
+  const svgLine = document.getElementById('callout-line') as SVGLineElement | null;
+  const svgDot  = document.getElementById('callout-dot')  as SVGCircleElement | null;
+  const callout = document.getElementById('callout-container');
+  if (!svgLine || !svgDot || !callout || !globe) return;
+
+  const countryPos = globe.getCountryScreenPosition(iso2);
+  if (!countryPos) { hideCalloutLine(); return; }
+
+  const rect = callout.getBoundingClientRect();
+  // Attach line to the left-centre of the callout box
+  const boxX = rect.left;
+  const boxY = rect.top + rect.height / 2;
+
+  svgLine.setAttribute('x1', String(countryPos.x));
+  svgLine.setAttribute('y1', String(countryPos.y));
+  svgLine.setAttribute('x2', String(boxX));
+  svgLine.setAttribute('y2', String(boxY));
+  svgLine.setAttribute('opacity', '0.85');
+
+  svgDot.setAttribute('cx', String(countryPos.x));
+  svgDot.setAttribute('cy', String(countryPos.y));
+  svgDot.setAttribute('opacity', '1');
+}
+
+function hideCalloutLine() {
+  const svgLine = document.getElementById('callout-line') as SVGLineElement | null;
+  const svgDot  = document.getElementById('callout-dot')  as SVGCircleElement | null;
+  if (svgLine) svgLine.setAttribute('opacity', '0');
+  if (svgDot)  svgDot.setAttribute('opacity', '0');
+}
+
 async function closeCallout() {
+  hideCalloutLine();
+
   // Clear auto-close timer if any
   if (autoCloseTimer !== null) {
     clearTimeout(autoCloseTimer);
@@ -615,8 +653,8 @@ async function closeCallout() {
   }
   selectedCountry = null;
 
-  // Resume auto-select timer
-  startAutoSelect();
+  // Resume auto-select after 5s idle
+  startIdleTimer();
 }
 
 function handleClose() {

@@ -9,6 +9,11 @@
   <body>
     <div id="app">
       <div id="globe-container"></div>
+      <!-- SVG overlay for auto-select callout line -->
+      <svg id="callout-line-svg" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5;" xmlns="http://www.w3.org/2000/svg">
+        <line id="callout-line" x1="0" y1="0" x2="0" y2="0" stroke="#e53935" stroke-width="1.5" opacity="0" stroke-dasharray="6 4"/>
+        <circle id="callout-dot" cx="0" cy="0" r="4" fill="#e53935" opacity="0"/>
+      </svg>
       <div id="loading-overlay">
         <div class="loading-spinner"></div>
         <p class="loading-text">Loading Earth Screensaver...</p>
@@ -26,12 +31,10 @@
         </div>
         <div class="tab-menu">
           <button class="tab-button active" data-tab="stats">Stats</button>
-          <button class="tab-button" data-tab="weather">Weather</button>
           <button class="tab-button" data-tab="news">News</button>
         </div>
         <div class="callout-content">
           <div id="stats-section" class="tab-section" data-section="stats"></div>
-          <div id="weather-section" class="tab-section hidden" data-section="weather"></div>
           <div id="news-section" class="tab-section hidden" data-section="news"></div>
         </div>
       </div>
@@ -44,23 +47,6 @@
             <button id="settings-close-btn" class="close-btn">&times;</button>
           </div>
           <div class="modal-body">
-            <div class="settings-section">
-              <h4 class="settings-section-title">Weather (OpenWeatherMap)</h4>
-              <div class="form-group">
-                <label for="weather-api-url">API Base URL</label>
-                <input type="text" id="weather-api-url"
-                       placeholder="https://api.openweathermap.org/data/2.5"
-                       value="https://api.openweathermap.org/data/2.5">
-              </div>
-              <div class="form-group">
-                <label for="weather-api-key">API Key</label>
-                <input type="password" id="weather-api-key"
-                       placeholder="Enter your OpenWeatherMap API key">
-              </div>
-              <p class="help-text">
-                Get a free API key at <a href="#" id="openweather-link">openweathermap.org/api</a>
-              </p>
-            </div>
             <div class="settings-section">
               <h4 class="settings-section-title">News (NewsAPI — optional)</h4>
               <div class="form-group">
@@ -84,13 +70,6 @@
                 <label for="auto-select-interval">Auto-Select Interval (seconds)</label>
                 <input type="number" id="auto-select-interval" min="5" max="120" step="5" value="20">
               </div>
-              <div class="form-group">
-                <label for="temperature-unit">Temperature Unit</label>
-                <select id="temperature-unit">
-                  <option value="F">Fahrenheit (°F)</option>
-                  <option value="C">Celsius (°C)</option>
-                </select>
-              </div>
             </div>
           </div>
           <div class="modal-footer">
@@ -100,6 +79,6 @@
         </div>
       </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/main.ts"></script>
   </body>
 </html>

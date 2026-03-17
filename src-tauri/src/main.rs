@@ -8,9 +8,6 @@ use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
-// Default OpenWeatherMap API base URL
-const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
-
 // Weather preferences structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct WeatherPreferences {
@@ -23,7 +20,7 @@ struct WeatherPreferences {
 impl Default for WeatherPreferences {
     fn default() -> Self {
         Self {
-            api_url: DEFAULT_WEATHER_API_URL.to_string(),
+            api_url: String::new(),
             api_key: String::new(),
             news_api_key: String::new(),
         }
@@ -35,7 +32,9 @@ impl Default for WeatherPreferences {
 struct GlobePreferences {
     rotation_speed: f64,
     auto_select_interval: u32,
-    temperature_unit: String,
+    // temperature_unit removed — weather feature is TODO: add as overlay
+    #[serde(default)]
+    temperature_unit: String,  // kept for backwards-compat with saved JSON; ignored by frontend
 }
 
 impl Default for GlobePreferences {
@@ -43,25 +42,9 @@ impl Default for GlobePreferences {
         Self {
             rotation_speed: 0.001,
             auto_select_interval: 20,
-            temperature_unit: "F".to_string(),
+            temperature_unit: String::new(),
         }
     }
-}
-
-// Weather data structure
-#[derive(Debug, Serialize, Deserialize, Clone)]
-struct WeatherData {
-    temp: f64,
-    temp_unit: String,
-    conditions: String,
-    icon: String,
-    last_updated: String,
-}
-
-// Weather cache structure
-#[derive(Debug, Serialize, Deserialize)]
-struct WeatherCache {
-    cities: HashMap<String, WeatherData>,
 }
 
 // Get globe preferences
@@ -129,6 +112,13 @@ struct NewsCache {
     fetched_at: HashMap<String, String>,  // country_code -> RFC3339 timestamp of when fetched
 }
 
+// Country data cache entry structure
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct CountryCacheEntry {
+    data: serde_json::Value,  // store as raw JSON — avoids tight coupling to CountryData shape
+    cached_at: u64,           // Unix timestamp seconds
+}
+
 // RSS feed list structure (matches rss-feeds.json)
 #[derive(Debug, Deserialize)]
 struct RssFeedList {
@@ -136,27 +126,16 @@ struct RssFeedList {
     countries: HashMap<String, Vec<String>>,
 }
 
-// OpenWeatherMap API response structures
-#[derive(Debug, Deserialize)]
-struct OpenWeatherResponse {
-    main: OpenWeatherMain,
-    weather: Vec<OpenWeatherCondition>,
-}
-
-#[derive(Debug, Deserialize)]
-struct OpenWeatherMain {
-    temp: f64,
-}
-
-#[derive(Debug, Deserialize)]
-struct OpenWeatherCondition {
-    main: String,
-    icon: String,
+// Scrape target entry (matches scrape-targets.json)
+#[derive(Debug, Deserialize, Clone)]
+struct ScrapeTarget {
+    url: String,
+    source: String,
 }
 
 // Load GeoJSON countries data
 #[tauri::command]
-fn load_countries_geojson(app: AppHandle) -> Result<String, String> {
+fn load_countries_geojson(_app: AppHandle) -> Result<String, String> {
     // In dev mode, read from project directory
     #[cfg(debug_assertions)]
     {
@@ -185,7 +164,7 @@ fn load_countries_geojson(app: AppHandle) -> Result<String, String> {
 }
 
 // Helper function to get cache directory path
-fn get_cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
+fn get_cache_dir(_app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(debug_assertions)]
     {
         let project_dir = std::env::current_dir()
@@ -220,7 +199,7 @@ fn get_cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 // Helper function to get config directory path
-fn get_config_dir(app: &AppHandle) -> Result<PathBuf, String> {
+fn get_config_dir(_app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(debug_assertions)]
     {
         let project_dir = std::env::current_dir()
@@ -290,140 +269,8 @@ async fn save_weather_preferences(app: AppHandle, prefs: WeatherPreferences) -> 
     Ok(())
 }
 
-// Fetch weather from OpenWeatherMap API
-#[tauri::command]
-async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData, String> {
-    // Load preferences to get API URL and key
-    let prefs = get_weather_preferences(app)?;
-
-    if prefs.api_key.trim().is_empty() {
-        return Err("No OpenWeatherMap API key configured. Add one in Settings.".to_string());
-    }
-
-    let url = format!(
-        "{}/weather?q={}&appid={}&units=imperial",
-        prefs.api_url, city_name, prefs.api_key
-    );
-
-    let client = reqwest::Client::new();
-    let response = client.get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("Failed to fetch weather: {}", e))?;
-
-    if !response.status().is_success() {
-        return Err(format!("Weather API returned error: {}", response.status()));
-    }
-
-    let weather_response: OpenWeatherResponse = response.json()
-        .await
-        .map_err(|e| format!("Failed to parse weather response: {}", e))?;
-
-    let weather = weather_response.weather.first()
-        .ok_or("No weather data in response")?;
-
-    Ok(WeatherData {
-        temp: weather_response.main.temp,
-        temp_unit: "F".to_string(),
-        conditions: weather.main.clone(),
-        icon: weather.icon.clone(),
-        last_updated: Utc::now().to_rfc3339(),
-    })
-}
-
-// Get weather from cache
-#[tauri::command]
-fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
-
-    if !cache_file.exists() {
-        return Ok(None);
-    }
-
-    let cache_content = fs::read_to_string(&cache_file)
-        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-
-    let cache: WeatherCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
-
-    if let Some(weather) = cache.cities.get(&city_name) {
-        // Check if cache is fresh (< 12 hours)
-        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&weather.last_updated)
-            .map_err(|e| format!("Failed to parse timestamp: {}", e))?
-            .into();
-
-        let age = Utc::now() - last_updated;
-        if age < Duration::hours(12) {
-            return Ok(Some(weather.clone()));
-        }
-    }
-
-    Ok(None)
-}
-
-// Get weather from cache, ignoring TTL (used as offline fallback)
-#[tauri::command]
-fn get_stale_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
-
-    if !cache_file.exists() {
-        return Ok(None);
-    }
-
-    let cache_content = fs::read_to_string(&cache_file)
-        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-
-    let cache: WeatherCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
-
-    Ok(cache.cities.get(&city_name).cloned())
-}
-
-// Update weather cache
-#[tauri::command]
-async fn update_weather_cache(
-    app: AppHandle,
-    city_name: String,
-    weather_data: WeatherData
-) -> Result<(), String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
-
-    // Load existing cache or create new one
-    let mut cache = if cache_file.exists() {
-        let cache_content = fs::read_to_string(&cache_file)
-            .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-        serde_json::from_str::<WeatherCache>(&cache_content)
-            .unwrap_or_else(|_| WeatherCache {
-                cities: std::collections::HashMap::new(),
-            })
-    } else {
-        WeatherCache {
-            cities: std::collections::HashMap::new(),
-        }
-    };
-
-    // Update cache with new weather data
-    cache.cities.insert(city_name, weather_data);
-
-    // Write atomically using temp file
-    let temp_file = cache_dir.join("weather-cache.json.tmp");
-    let cache_json = serde_json::to_string_pretty(&cache)
-        .map_err(|e| format!("Failed to serialize weather cache: {}", e))?;
-
-    fs::write(&temp_file, cache_json)
-        .map_err(|e| format!("Failed to write temp cache file: {}", e))?;
-
-    fs::rename(&temp_file, &cache_file)
-        .map_err(|e| format!("Failed to rename cache file: {}", e))?;
-
-    Ok(())
-}
-
 // Helper function to load RSS feeds list from JSON file
-fn load_rss_feeds_list(app: &AppHandle) -> Result<RssFeedList, String> {
+fn load_rss_feeds_list(_app: &AppHandle) -> Result<RssFeedList, String> {
     #[cfg(debug_assertions)]
     {
         let project_dir = std::env::current_dir()
@@ -451,6 +298,262 @@ fn load_rss_feeds_list(app: &AppHandle) -> Result<RssFeedList, String> {
         serde_json::from_str(&feeds_content)
             .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
     }
+}
+
+// Helper: load scrape targets from scrape-targets.json
+fn load_scrape_targets(_app: &AppHandle) -> Result<HashMap<String, Vec<ScrapeTarget>>, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let path = project_root.join("data/scrape-targets.json");
+
+        let content = fs::read_to_string(&path)
+            .map_err(|e| format!("Failed to read scrape-targets.json: {}", e))?;
+
+        serde_json::from_str(&content)
+            .map_err(|e| format!("Failed to parse scrape-targets.json: {}", e))
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let resource_path = _app.path_resolver()
+            .resolve_resource("data/scrape-targets.json")
+            .ok_or("Failed to resolve scrape-targets.json resource path")?;
+
+        let content = fs::read_to_string(resource_path)
+            .map_err(|e| format!("Failed to read scrape-targets.json: {}", e))?;
+
+        serde_json::from_str(&content)
+            .map_err(|e| format!("Failed to parse scrape-targets.json: {}", e))
+    }
+}
+
+/// Extract up to `limit` news headlines from raw HTML.
+///
+/// Two-stage approach:
+/// 1. JSON-LD `<script type="application/ld+json">` blocks — looks for
+///    `@type == "NewsArticle" | "Article"` items and reads `headline`,
+///    `url`, `author.name`, `datePublished`.
+/// 2. CSS selectors via the `scraper` crate — common article-listing
+///    patterns when no JSON-LD data was found.
+fn scrape_html_headlines(html: &str, source: &str, base_url: &str, limit: usize) -> Vec<NewsHeadline> {
+    let mut headlines: Vec<NewsHeadline> = Vec::new();
+
+    // --- Stage 1: JSON-LD structured data ---
+    // Scan for all <script type="application/ld+json"> blocks
+    let lower_html = html.to_lowercase();
+    let mut search_start = 0;
+    while let Some(tag_start) = lower_html[search_start..].find("<script") {
+        let abs_tag_start = search_start + tag_start;
+        let tag_head_end = match lower_html[abs_tag_start..].find('>') {
+            Some(i) => abs_tag_start + i + 1,
+            None => break,
+        };
+        let tag_head = &lower_html[abs_tag_start..tag_head_end];
+
+        if tag_head.contains("application/ld+json") {
+            let close_tag = "</script>";
+            if let Some(close_pos) = lower_html[tag_head_end..].find(close_tag) {
+                let json_text = &html[tag_head_end..tag_head_end + close_pos];
+                if let Ok(value) = serde_json::from_str::<serde_json::Value>(json_text) {
+                    // Handle both single object and @graph array
+                    let items: Vec<&serde_json::Value> = if let Some(graph) = value.get("@graph") {
+                        graph.as_array().map(|a| a.iter().collect()).unwrap_or_default()
+                    } else {
+                        vec![&value]
+                    };
+
+                    for item in items {
+                        let type_val = item.get("@type").and_then(|t| t.as_str()).unwrap_or("");
+                        if type_val == "NewsArticle" || type_val == "Article" {
+                            if let Some(headline_val) = item.get("headline").and_then(|h| h.as_str()) {
+                                let url = item.get("url")
+                                    .and_then(|u| u.as_str())
+                                    .unwrap_or("")
+                                    .to_string();
+                                let author = item.get("author")
+                                    .and_then(|a| {
+                                        // author can be object {"name": "..."} or string
+                                        a.get("name").and_then(|n| n.as_str())
+                                            .or_else(|| a.as_str())
+                                    })
+                                    .map(|s| s.to_string());
+                                let published = item.get("datePublished")
+                                    .and_then(|d| d.as_str())
+                                    .unwrap_or("")
+                                    .to_string();
+
+                                headlines.push(NewsHeadline {
+                                    headline: headline_val.to_string(),
+                                    url: resolve_url(&url, base_url),
+                                    source: source.to_string(),
+                                    author,
+                                    published,
+                                });
+
+                                if headlines.len() >= limit {
+                                    return headlines;
+                                }
+                            }
+                        }
+                    }
+                }
+                search_start = tag_head_end + close_pos + close_tag.len();
+            } else {
+                break;
+            }
+        } else {
+            search_start = tag_head_end;
+        }
+    }
+
+    if !headlines.is_empty() {
+        return headlines;
+    }
+
+    // --- Stage 2: CSS selector extraction ---
+    use scraper::{Html, Selector};
+
+    let document = Html::parse_document(html);
+
+    // Selectors tried in priority order for headline + link
+    let link_selectors = [
+        "article h2 a",
+        "article h3 a",
+        ".article-title a",
+        ".entry-title a",
+        ".story-title a",
+        "h2.title a",
+        "h3.title a",
+    ];
+
+    // Try each selector until we collect enough
+    'outer: for sel_str in &link_selectors {
+        let selector = match Selector::parse(sel_str) {
+            Ok(s) => s,
+            Err(_) => continue,
+        };
+
+        for element in document.select(&selector) {
+            let text = element.text().collect::<String>().trim().to_string();
+            if text.is_empty() {
+                continue;
+            }
+            let href = element.value().attr("href").unwrap_or("").to_string();
+
+            // Try to find a nearby <time> for publish date
+            let published = Utc::now().to_rfc3339();
+
+            headlines.push(NewsHeadline {
+                headline: text,
+                url: resolve_url(&href, base_url),
+                source: source.to_string(),
+                author: None,
+                published,
+            });
+
+            if headlines.len() >= limit {
+                break 'outer;
+            }
+        }
+
+        if !headlines.is_empty() {
+            break;
+        }
+    }
+
+    headlines
+}
+
+/// Resolve a potentially relative URL against a base URL.
+fn resolve_url(url: &str, base_url: &str) -> String {
+    if url.starts_with("http://") || url.starts_with("https://") {
+        return url.to_string();
+    }
+    if url.is_empty() {
+        return base_url.to_string();
+    }
+    // Strip trailing slash from base, then prepend
+    let base = base_url.trim_end_matches('/');
+    if url.starts_with('/') {
+        // Extract scheme + host from base
+        if let Some(host_end) = base.find("://").and_then(|i| {
+            let after = &base[i + 3..];
+            after.find('/').map(|j| i + 3 + j).or(Some(base.len()))
+        }) {
+            return format!("{}{}", &base[..host_end], url);
+        }
+    }
+    format!("{}/{}", base, url.trim_start_matches('/'))
+}
+
+// Fetch scraped headlines for countries whose RSS feeds are dead
+#[tauri::command]
+async fn fetch_scraped_headlines(app: AppHandle, country_code: String) -> Result<NewsResponse, String> {
+    let targets_map = load_scrape_targets(&app)?;
+
+    let targets = targets_map.get(&country_code.to_uppercase())
+        .cloned()
+        .ok_or_else(|| format!("No scrape targets configured for {}", country_code))?;
+
+    if targets.is_empty() {
+        return Err(format!("No scrape targets configured for {}", country_code));
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(8))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    // Fetch all targets in parallel
+    let fetch_tasks: Vec<_> = targets.iter().map(|target| {
+        let client = client.clone();
+        let target = target.clone();
+        async move {
+            match client.get(&target.url).send().await {
+                Ok(response) => {
+                    match response.text().await {
+                        Ok(html) => {
+                            let items = scrape_html_headlines(&html, &target.source, &target.url, 10);
+                            Ok(items)
+                        }
+                        Err(e) => {
+                            eprintln!("Failed to read scrape response from {}: {}", target.url, e);
+                            Err(e.to_string())
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Failed to fetch scrape target {}: {}", target.url, e);
+                    Err(e.to_string())
+                }
+            }
+        }
+    }).collect();
+
+    let results = futures::future::join_all(fetch_tasks).await;
+
+    let mut all_headlines: Vec<NewsHeadline> = Vec::new();
+    for result in results {
+        if let Ok(items) = result {
+            all_headlines.extend(items);
+        }
+    }
+
+    if all_headlines.is_empty() {
+        return Err(format!("HTML scraping returned no articles for {}", country_code));
+    }
+
+    all_headlines.truncate(10);
+
+    Ok(NewsResponse {
+        headlines: all_headlines,
+        feed_type: "country".to_string(),
+    })
 }
 
 // Fetch RSS feeds for a country or global
@@ -779,6 +882,69 @@ async fn update_news_cache(
     Ok(())
 }
 
+/// Return current time as Unix timestamp in seconds.
+fn current_unix_ts() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+// Get country data from file cache (returns None on miss or if entry is > 30 days old)
+#[tauri::command]
+async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("country-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read country cache: {}", e))?;
+
+    let cache: HashMap<String, CountryCacheEntry> = serde_json::from_str(&cache_content)
+        .unwrap_or_default();
+
+    if let Some(entry) = cache.get(&iso2.to_uppercase()) {
+        let age_secs = current_unix_ts().saturating_sub(entry.cached_at);
+        if age_secs < 30 * 24 * 3600 {
+            return Ok(Some(entry.data.clone()));
+        }
+    }
+
+    Ok(None)  // miss or expired
+}
+
+// Write country data to file cache
+#[tauri::command]
+async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value) -> Result<(), String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("country-cache.json");
+
+    let mut cache: HashMap<String, CountryCacheEntry> = if cache_file.exists() {
+        let content = fs::read_to_string(&cache_file)
+            .map_err(|e| format!("Failed to read country cache: {}", e))?;
+        serde_json::from_str(&content).unwrap_or_default()
+    } else {
+        HashMap::new()
+    };
+
+    cache.insert(iso2.to_uppercase(), CountryCacheEntry { data, cached_at: current_unix_ts() });
+
+    let temp_file = cache_dir.join("country-cache.json.tmp");
+    let cache_json = serde_json::to_string_pretty(&cache)
+        .map_err(|e| format!("Failed to serialize country cache: {}", e))?;
+
+    fs::write(&temp_file, cache_json)
+        .map_err(|e| format!("Failed to write temp country cache file: {}", e))?;
+
+    fs::rename(&temp_file, &cache_file)
+        .map_err(|e| format!("Failed to rename country cache file: {}", e))?;
+
+    Ok(())
+}
+
 /// Windows screensaver mode, detected from command-line args.
 #[derive(Debug, PartialEq)]
 enum ScreensaverMode {
@@ -846,10 +1012,6 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             load_countries_geojson,
-            fetch_weather,
-            get_weather_cache,
-            get_stale_weather_cache,
-            update_weather_cache,
             fetch_rss_feeds,
             fetch_newsapi,
             get_news_cache,
@@ -858,7 +1020,10 @@ fn main() {
             get_weather_preferences,
             save_weather_preferences,
             get_globe_preferences,
-            save_globe_preferences
+            save_globe_preferences,
+            get_country_cache,
+            set_country_cache,
+            fetch_scraped_headlines
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

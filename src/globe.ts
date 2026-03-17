@@ -49,14 +49,21 @@ export class Globe {
   private _dragStartX: number = 0;
   private _dragStartY: number = 0;
   private _dragLastX: number = 0;
+  private _dragLastY: number = 0;
   private _isDragging: boolean = false;
-  private readonly DRAG_THRESHOLD = 4;
+  private readonly MAX_TILT = Math.PI / 2;
+
+  public onInteractionStart: (() => void) | null = null;
+  public onInteractionEnd: (() => void) | null = null;
+  private readonly DRAG_THRESHOLD = 8;
   private readonly DRAG_SENSITIVITY = 0.005;
 
   // Zoom state
   private cameraDistance: number = 3;
-  private readonly MIN_ZOOM = 1.5;
+  private readonly MIN_ZOOM = 1.1;
   private readonly MAX_ZOOM = 5;
+  // Normalized geographic extent per country (0 = tiny, 1 = continental) — used for zoom-to distance
+  private countryNormalizedExtents: Map<string, number> = new Map();
 
   constructor(container: HTMLElement) {
     // Create scene
@@ -324,7 +331,7 @@ export class Globe {
 
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineBasicMaterial({
-      color: 0x00ffff,  // Bright cyan
+      color: 0x000000,  // Black
       linewidth: 2,     // Note: linewidth may not work in WebGL
       opacity: 1.0,     // Fully opaque
       transparent: false,
@@ -424,10 +431,16 @@ export class Globe {
           const centroid = this.calculateCentroid(coords[0]);
           this.countryCentroids.set(properties.ISO_A2, centroid);
 
+          // Store normalised extent for per-country zoom distance
+          const normalizedExtent = this.computeNormalizedExtent(coords[0]);
+          this.countryNormalizedExtents.set(properties.ISO_A2, normalizedExtent);
+
           // Create and position country label on globe surface
           const countryName = properties.NAME || properties.ISO_A2;
           this.countryNames.set(properties.ISO_A2, countryName);
           const label = this.createCountryLabel(countryName);
+          const geoScale = this.computeGeographicLabelScale(coords[0]);
+          label.scale.set(geoScale, geoScale, geoScale);
           const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
           label.position.copy(labelPos);
           // Orient flush with globe surface: -Z faces origin, text reads north-up
@@ -488,9 +501,15 @@ export class Globe {
           const centroid = this.calculateCentroid(coords[largestIdx][0]);
           this.countryCentroids.set(properties.ISO_A2, centroid);
 
+          // Store normalised extent for per-country zoom distance
+          const normalizedExtent = this.computeNormalizedExtent(coords[largestIdx][0]);
+          this.countryNormalizedExtents.set(properties.ISO_A2, normalizedExtent);
+
           const countryName = properties.NAME || properties.ISO_A2;
           this.countryNames.set(properties.ISO_A2, countryName);
           const label = this.createCountryLabel(countryName);
+          const geoScale = this.computeGeographicLabelScale(coords[largestIdx][0]);
+          label.scale.set(geoScale, geoScale, geoScale);
           const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
           label.position.copy(labelPos);
           // Orient flush with globe surface: -Z faces origin, text reads north-up
@@ -550,27 +569,41 @@ export class Globe {
     this._dragStartX = e.clientX;
     this._dragStartY = e.clientY;
     this._dragLastX = e.clientX;
+    this._dragLastY = e.clientY;
+    this.onInteractionStart?.();
   }
 
   private onMouseMove(e: MouseEvent): void {
     if (!this._mouseIsDown || this.isAnimating) return;
     const dx = e.clientX - this._dragLastX;
+    const dy = e.clientY - this._dragLastY;
     const totalMoved = Math.abs(e.clientX - this._dragStartX) + Math.abs(e.clientY - this._dragStartY);
     if (totalMoved > this.DRAG_THRESHOLD) {
       this._isDragging = true;
     }
     if (this._isDragging) {
-      const delta = dx * this.DRAG_SENSITIVITY;
-      this.globe.rotation.y += delta;
-      this.bordersGroup.rotation.y += delta;
-      this.countriesGroup.rotation.y += delta;
-      this.labelsGroup.rotation.y += delta;
+      const deltaX = dx * this.DRAG_SENSITIVITY;
+      const deltaY = dy * this.DRAG_SENSITIVITY;
+      this.globe.rotation.y += deltaX;
+      this.bordersGroup.rotation.y += deltaX;
+      this.countriesGroup.rotation.y += deltaX;
+      this.labelsGroup.rotation.y += deltaX;
+      const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
+      this.globe.rotation.x = newTilt;
+      this.bordersGroup.rotation.x = newTilt;
+      this.countriesGroup.rotation.x = newTilt;
+      this.labelsGroup.rotation.x = newTilt;
     }
     this._dragLastX = e.clientX;
+    this._dragLastY = e.clientY;
   }
 
   private onMouseUp(): void {
+    if (this._isDragging) {
+      this.isPaused = true;  // keep globe still after a drag; idle timer will resume it
+    }
     this._mouseIsDown = false;
+    this.onInteractionEnd?.();
   }
 
   private onWheel(e: WheelEvent): void {
@@ -588,27 +621,41 @@ export class Globe {
     this._dragStartX = e.touches[0].clientX;
     this._dragStartY = e.touches[0].clientY;
     this._dragLastX = e.touches[0].clientX;
+    this._dragLastY = e.touches[0].clientY;
+    this.onInteractionStart?.();
   }
 
   private onTouchMove(e: TouchEvent): void {
     if (e.touches.length !== 1 || !this._mouseIsDown || this.isAnimating) return;
     const dx = e.touches[0].clientX - this._dragLastX;
+    const dy = e.touches[0].clientY - this._dragLastY;
     const totalMoved = Math.abs(e.touches[0].clientX - this._dragStartX) + Math.abs(e.touches[0].clientY - this._dragStartY);
     if (totalMoved > this.DRAG_THRESHOLD) {
       this._isDragging = true;
     }
     if (this._isDragging) {
-      const delta = dx * this.DRAG_SENSITIVITY;
-      this.globe.rotation.y += delta;
-      this.bordersGroup.rotation.y += delta;
-      this.countriesGroup.rotation.y += delta;
-      this.labelsGroup.rotation.y += delta;
+      const deltaX = dx * this.DRAG_SENSITIVITY;
+      const deltaY = dy * this.DRAG_SENSITIVITY;
+      this.globe.rotation.y += deltaX;
+      this.bordersGroup.rotation.y += deltaX;
+      this.countriesGroup.rotation.y += deltaX;
+      this.labelsGroup.rotation.y += deltaX;
+      const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
+      this.globe.rotation.x = newTilt;
+      this.bordersGroup.rotation.x = newTilt;
+      this.countriesGroup.rotation.x = newTilt;
+      this.labelsGroup.rotation.x = newTilt;
     }
     this._dragLastX = e.touches[0].clientX;
+    this._dragLastY = e.touches[0].clientY;
   }
 
   private onTouchEnd(): void {
+    if (this._isDragging) {
+      this.isPaused = true;
+    }
     this._mouseIsDown = false;
+    this.onInteractionEnd?.();
   }
 
   public dispose(): void {
@@ -645,9 +692,6 @@ export class Globe {
     mouse.x = (x / window.innerWidth) * 2 - 1;
     mouse.y = -(y / window.innerHeight) * 2 + 1;
 
-    // Update world matrices to account for rotation
-    this.countriesGroup.updateMatrixWorld(true);
-
     // Update raycaster
     this.raycaster.setFromCamera(mouse, this.camera);
 
@@ -655,16 +699,22 @@ export class Globe {
     const intersects = this.raycaster.intersectObjects(this.countriesGroup.children, true);
 
     if (intersects.length > 0) {
-      // Only accept hits on the camera-facing hemisphere
+      // Accept the closest hit on the camera-facing hemisphere with a valid ISO code.
+      // Natural Earth uses ISO_A2 = "-99" for disputed territories (Siachen Glacier etc.)
+      // that overlay real countries — skip them so the underlying country is returned.
       const cameraDir = this.camera.position.clone().normalize();
-      const visibleHit = intersects.find(hit => hit.point.clone().normalize().dot(cameraDir) > 0);
+      const validHit = intersects.find(hit => {
+        if (hit.point.clone().normalize().dot(cameraDir) <= 0) return false;
+        const iso2 = (hit.object as THREE.Mesh).userData.iso2 as string;
+        return iso2 && iso2 !== '-99';
+      });
 
-      if (visibleHit) {
-        const mesh = visibleHit.object as THREE.Mesh;
+      if (validHit) {
+        const mesh = validHit.object as THREE.Mesh;
         const iso2 = mesh.userData.iso2 as string;
-        console.log(`Raycasting detected: ${iso2} at distance ${visibleHit.distance}`);
-        this.lastClickedPosition = visibleHit.point.clone();
-        return iso2 || null;
+        console.log(`Raycasting detected: ${iso2} at distance ${validHit.distance}`);
+        this.lastClickedPosition = validHit.point.clone();
+        return iso2;
       }
     }
 
@@ -674,6 +724,10 @@ export class Globe {
 
   public getLastClickedPosition(): THREE.Vector3 | null {
     return this.lastClickedPosition ? this.lastClickedPosition.clone() : null;
+  }
+
+  public getCountryName(iso2: string): string | null {
+    return this.countryNames.get(iso2) ?? null;
   }
 
   private highlightedCountryIso: string | null = null;
@@ -717,10 +771,16 @@ export class Globe {
     }
   }
 
-  public async animateCameraToCountry(iso2: string, duration: number = 1000, clickedPosition?: THREE.Vector3): Promise<void> {
+  public async animateCameraToCountry(iso2: string, duration: number = 1000, clickedPosition?: THREE.Vector3, keepDistance = false): Promise<void> {
     let targetPos: THREE.Vector3;
 
-    const distance = 2.5;
+    // Compute target distance based on country geographic size:
+    // tiny territories → 1.2, continental countries → 2.8
+    // When keepDistance is true (auto-select), keep current zoom level
+    const normalizedExtent = this.countryNormalizedExtents.get(iso2) ?? 0.5;
+    const distance = keepDistance
+      ? this.cameraDistance
+      : Math.max(this.MIN_ZOOM, 1.2 + 1.6 * normalizedExtent);
     this.cameraDistance = distance;
 
     if (clickedPosition) {
@@ -776,12 +836,77 @@ export class Globe {
     return Array.from(this.countryMeshMap.keys());
   }
 
+  /**
+   * Project a country's centroid onto the screen.
+   * Returns pixel coordinates {x, y} or null if the country is on the far side of the globe.
+   */
+  public getCountryScreenPosition(iso2: string): { x: number; y: number } | null {
+    const centroid = this.countryCentroids.get(iso2);
+    if (!centroid) return null;
+
+    // Base 3D position (unrotated globe)
+    const basePos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius);
+
+    // Apply the globe's current rotation so we get the world-space position
+    const rotMatrix = new THREE.Matrix4().makeRotationFromEuler(this.globe.rotation);
+    const worldPos = basePos.clone().applyMatrix4(rotMatrix);
+
+    // Reject points on the far side of the globe (behind it from camera's perspective)
+    const cameraDir = this.camera.position.clone().normalize();
+    if (worldPos.clone().normalize().dot(cameraDir) < 0.05) return null;
+
+    // Project world position → NDC → pixel coords
+    const ndc = worldPos.clone().project(this.camera);
+    return {
+      x: (ndc.x + 1) / 2 * window.innerWidth,
+      y: (-ndc.y + 1) / 2 * window.innerHeight,
+    };
+  }
+
+  // Compute the normalised geographic extent of a polygon ring (0 = tiny, 1 = continental).
+  // Uses log scale so Russia doesn't dwarf everything else.
+  private computeNormalizedExtent(ring: number[][]): number {
+    let minLon = Infinity, maxLon = -Infinity;
+    let minLat = Infinity, maxLat = -Infinity;
+    for (const coord of ring) {
+      if (coord[0] < minLon) minLon = coord[0];
+      if (coord[0] > maxLon) maxLon = coord[0];
+      if (coord[1] < minLat) minLat = coord[1];
+      if (coord[1] > maxLat) maxLat = coord[1];
+    }
+    const lonSpan = maxLon - minLon;
+    const latSpan = maxLat - minLat;
+    const extent = Math.sqrt(lonSpan * latSpan);
+    // log1p maps [0, ~90] → [0, ~4.5]; normalise against 90° reference
+    return Math.min(Math.log1p(extent) / Math.log1p(90), 1.0);
+  }
+
+  // Compute label scale from normalised extent.
+  // Larger countries get larger labels; micro-states get small ones.
+  // Big countries (high normalized) receive up to 25% extra size.
+  private computeGeographicLabelScale(ring: number[][]): number {
+    const normalized = this.computeNormalizedExtent(ring);
+    // Scale range: 0.25 (micro-states) → 1.25 (continental)
+    return (0.25 + 0.75 * normalized) * (1 + 0.25 * normalized);
+  }
+
   public pauseRotation(): void {
     this.isPaused = true;
   }
 
   public resumeRotation(): void {
     this.isPaused = false;
+  }
+
+  public resetTilt(duration: number = 1000): void {
+    const targets = [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup];
+    targets.forEach(obj => {
+      gsap.to(obj.rotation, {
+        x: 0,
+        duration: duration / 1000,
+        ease: 'power2.inOut',
+      });
+    });
   }
 
   public resetCamera(duration: number = 1500): Promise<void> {

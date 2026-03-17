@@ -64,7 +64,7 @@ main.ts                         │                   │
 1. **Tauri IPC (Inter-Process Communication)**:
    - Frontend calls Rust backend via `invoke('command_name', args)`
    - Backend exposes commands with `#[tauri::command]` macro
-   - Currently used for loading GeoJSON; plan to expand for caching
+   - Used for GeoJSON loading, weather/news fetching, all file-based caching, and preferences
 
 2. **Three.js Scene Graph**:
    ```
@@ -86,17 +86,21 @@ main.ts                         │                   │
                     ↓
               Find intersected mesh with ISO2 code
                     ↓
-              selectCountry(iso2) in main.ts:119-141
+              selectCountry(iso2) in main.ts
+                    ↓
+              getCountryData(iso2)          ← sequential today; see TODO
+                    ↓
+              fetchWeatherData + fetchNewsData  ← sequential; see TODO
                     ↓
               ┌─────────────┬───────────────┐
               ↓             ↓               ↓
-         Fetch data    Highlight     Animate camera
-       (dataService)    country         to country
-                      (globe.ts)      (globe.ts)
+         updateCallout  Highlight     Animate camera
+          (main.ts)      country         to country
+                        (globe.ts)      (globe.ts)
    ```
 
 5. **Auto-Selection Timer**:
-   - 20-second interval (configurable in main.ts:9)
+   - Configurable interval (default 20s, saved to `data/config/globe-preferences.json`)
    - Randomly selects from available countries
    - Resets on user interaction to avoid interruption
 
@@ -161,8 +165,22 @@ earth-ss2/
 
 **Caching Strategy**:
 
-- In-memory Map cache for REST Countries / World Bank data (static data, fine to re-fetch on restart)
-- File-based persistent cache for weather (`data/cache/weather-cache.json`, 12-hour TTL) and news (`data/cache/news-cache.json`, 6-hour TTL) via Rust backend
+- **In-memory** `Map` cache for REST Countries / World Bank data and flag blob URLs — fast within a session, lost on restart (persistent file cache planned, see TODOs)
+- **File-based** persistent cache via Rust backend:
+  - `data/cache/weather-cache.json` — 12-hour TTL, keyed by city name
+  - `data/cache/news-cache.json` — 6-hour TTL, keyed by ISO2 country code
+- Stale-cache fallback: both weather and news commands have a `get_stale_*_cache` variant that ignores TTL for offline use
+
+**News Fetching (tiered)**:
+```
+fetchNewsData(countryCode)
+  1. In-memory cache hit → return immediately
+  2. File cache fresh (< 6h) → return cached
+  3. NewsAPI.org (if news_api_key set in preferences) → top 10 + bylines
+  4. RSS feeds (always available, no key) → top 10 by recency
+  5. Stale file cache (any age) → offline fallback
+  6. null → show "No news available"
+```
 
 ### Rust Backend (main.rs)
 
@@ -172,10 +190,14 @@ earth-ss2/
 - Returns entire GeoJSON as string (parsed in frontend)
 
 **Tauri Configuration (tauri.conf.json)**:
-- HTTP allowlist: Only permits REST Countries and World Bank API domains
-- FS allowlist: Allows reading from APPDATA and RESOURCE directories
+- HTTP allowlist: `https://**` catch-all (covers REST Countries, World Bank, OpenWeatherMap, NewsAPI, flagcdn.com)
+- FS allowlist: Allows reading/writing APPDATA and RESOURCE directories
 - Window config: Fullscreen, unresizable, no decorations (screensaver mode)
 - Bundle resources: Includes `data/**/*` in installer
+
+**Preferences files** (in `data/config/` dev / `%APPDATA%/earth-screensaver/config/` prod):
+- `preferences.json` — OpenWeatherMap API key + URL, NewsAPI key
+- `globe-preferences.json` — rotation speed, auto-select interval, temperature unit
 
 ## Common Development Patterns
 
@@ -208,26 +230,42 @@ earth-ss2/
    - Need to handle `/s`, `/c`, `/p <hwnd>` command-line args in `src-tauri/src/main.rs`
    - Post-build: rename `.exe` → `.scr` for Windows screensaver installation
 
+2. **Persistent country data cache**: REST Countries and World Bank data is re-fetched on every app restart — no file-based cache exists yet (implementation plan: `docs/plan-country-cache.md`)
+
+3. **Weather overlay (TODO)**: Weather feature was removed from the callout tabs. Add it back as a map overlay layer rather than a callout tab. All weather Tauri commands (`fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`) have been deleted; see git history to restore if needed.
+
 ### Completed (no longer TODO)
 
-- ✅ **Persistent caching**: Weather cached to `data/cache/weather-cache.json` (12h TTL), news to `data/cache/news-cache.json` (6h TTL) via Rust backend
-- ✅ **Weather integration**: OpenWeatherMap API with configurable API key and F/C toggle
-- ✅ **News/RSS integration**: 50+ country-specific and global RSS feeds, top 5 headlines per country
-- ✅ **User preferences UI**: Settings modal for API keys, rotation speed, auto-select interval, temperature unit
+- ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
+- ✅ **News/RSS integration**: 50+ country-specific RSS feeds + global fallback; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
+- ✅ **HTML scraping fallback**: `fetch_scraped_headlines` command scrapes homepages for countries with dead RSS feeds (13 countries covered in `data/scrape-targets.json`)
+- ✅ **NewsAPI.org optional key**: Settings modal input; app works without it (RSS is always-available base)
+- ✅ **Country flags**: Flag image shown next to country name in callout header; pre-loaded into blob URL cache via `window.fetch` in `dataService.ts`
+- ✅ **User preferences UI**: Settings modal for NewsAPI key, rotation speed, auto-select interval
 - ✅ **Multi-polygon country support**: All landmasses of archipelago nations (Indonesia, Philippines, etc.) are clickable
+- ✅ **E2E test suite**: 42 Playwright tests across 3 plans; run with `node tests/e2e.test.cjs` against `npm run vite`
+- ✅ **Per-country zoom**: Camera zooms to appropriate distance based on country size (tiny territories ~1.2, continental ~2.8); MIN_ZOOM reduced to 1.1
+- ✅ **Bigger labels for large countries**: Label scale applies up to 25% size boost for large countries via smooth curve
 
 ## Performance Considerations
 
 - **Target**: 60fps rotation, <400MB memory, <5% CPU idle, <3s startup
 - **Current bottlenecks**:
   - GeoJSON parsing on startup (150-200ms)
-  - API calls block UI thread (should move to background)
+  - `selectCountry` awaits REST Countries + World Bank sequentially, then weather, then news (4 serial round-trips on first select) — see TODO 2 and 3
 - **Optimization strategies**:
   - Use requestAnimationFrame for smooth animation
   - Pause rendering when window minimized (not yet implemented)
   - Simplify GeoJSON borders if needed (currently using Natural Earth 50m resolution)
 
 ## Testing the Application
+
+**Automated E2E tests**:
+```bash
+npm run vite          # terminal 1 — must be running on port 1420
+node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless, 42 tests
+```
+Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. Tests cover UI structure, interactions, and CSS — not live API data. See `tests/test_status.md` for full results.
 
 **Manual testing workflow**:
 1. Run `npm run dev`
@@ -242,11 +280,12 @@ earth-ss2/
 ## Data Sources
 
 - **Country Borders**: Natural Earth 50m (public domain)
-- **Country Stats**: REST Countries API (free, no API key)
+- **Country Stats**: REST Countries API (free, no API key) — `flagcdn.com` for flag images
 - **GDP Data**: World Bank Open Data API (free, CC BY 4.0)
-- **RSS Feeds**: Curated list in `data/rss-feeds.json` (not yet integrated)
+- **Weather**: OpenWeatherMap API (BYOK, free tier available)
+- **News**: RSS feeds in `data/rss-feeds.json` (50+ country-specific + global fallback feeds); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines
 
-All data sources are free and scalable. BYOK (Bring Your Own Key) planned for optional weather APIs.
+All data sources are free and scalable. BYOK for weather (OpenWeatherMap) and enhanced news (NewsAPI).
 
 ## Design Decisions
 

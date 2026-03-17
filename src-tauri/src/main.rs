@@ -133,7 +133,29 @@ struct ScrapeTarget {
     source: String,
 }
 
-// Load GeoJSON countries data
+#[tauri::command]
+fn load_cities_json(_app: AppHandle) -> Result<String, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let path = project_root.join("data/static/cities.json");
+        return fs::read_to_string(&path)
+            .map_err(|e| format!("Failed to read cities.json in dev mode: {} (path: {:?})", e, path));
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let resource_path = _app.path_resolver()
+            .resolve_resource("data/static/cities.json")
+            .ok_or("Failed to resolve cities.json resource path")?;
+        fs::read_to_string(resource_path)
+            .map_err(|e| format!("Failed to read cities.json: {}", e))
+    }
+}
+
 #[tauri::command]
 fn load_countries_geojson(_app: AppHandle) -> Result<String, String> {
     // In dev mode, read from project directory
@@ -1012,6 +1034,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             load_countries_geojson,
+            load_cities_json,
             fetch_rss_feeds,
             fetch_newsapi,
             get_news_cache,

@@ -1,5 +1,5 @@
 import './style.css';
-import { Globe } from './globe';
+import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/tauri';
 
 declare const window: Window & { __TAURI_IPC__?: unknown };
@@ -69,6 +69,23 @@ async function init() {
     console.log('GeoJSON parsed, features:', geojsonData.features?.length);
     await globe.loadCountryBorders(geojsonData);
     console.log('Country borders loaded successfully');
+
+    // Load cities
+    try {
+      let citiesData: CityEntry[];
+      if ('__TAURI_IPC__' in window) {
+        const citiesString = await invoke('load_cities_json') as string;
+        citiesData = JSON.parse(citiesString);
+      } else {
+        const res = await fetch('/data/static/cities.json');
+        if (!res.ok) throw new Error(`Failed to fetch cities: ${res.status}`);
+        citiesData = await res.json();
+      }
+      globe.loadCities(citiesData);
+      console.log('Cities loaded:', citiesData.length);
+    } catch (e) {
+      console.warn('Failed to load cities:', e);
+    }
 
     // Hide loading overlay
     const loadingOverlay = document.getElementById('loading-overlay');

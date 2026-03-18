@@ -8,6 +8,7 @@ interface GeoJSONFeature {
   properties: {
     NAME: string;
     ISO_A2: string;
+    ISO_A2_EH?: string;
     POP_EST: number;
   };
   geometry: {
@@ -19,6 +20,15 @@ interface GeoJSONFeature {
 interface GeoJSONData {
   type: string;
   features: GeoJSONFeature[];
+}
+
+export interface CityEntry {
+  name: string;
+  lat: number;
+  lon: number;
+  capital: boolean;
+  iso2: string;
+  pop: number;
 }
 
 export class Globe {
@@ -42,6 +52,7 @@ export class Globe {
   private countryLabels: Map<string, THREE.Mesh> = new Map();
   private countryNames: Map<string, string> = new Map();
   private labelsGroup: THREE.Group;
+  private citiesGroup: THREE.Group;
   private lastClickedPosition: THREE.Vector3 | null = null;
 
   // Drag-to-spin state
@@ -96,6 +107,10 @@ export class Globe {
     // Initialize labels group for country name labels
     this.labelsGroup = new THREE.Group();
     this.scene.add(this.labelsGroup);
+
+    // Initialize cities group for city markers and labels
+    this.citiesGroup = new THREE.Group();
+    this.scene.add(this.citiesGroup);
 
     // Initialize raycaster for click detection
     this.raycaster = new THREE.Raycaster();
@@ -400,7 +415,15 @@ export class Globe {
     let meshesAdded = 0;
 
     for (const feature of geojsonData.features) {
-      const { geometry, properties } = feature;
+      const { geometry } = feature;
+      // Some countries (e.g. France) have ISO_A2 = "-99" in Natural Earth;
+      // ISO_A2_EH is the correct code in those cases.
+      const properties = {
+        ...feature.properties,
+        ISO_A2: feature.properties.ISO_A2 === '-99'
+          ? (feature.properties.ISO_A2_EH ?? '-99')
+          : feature.properties.ISO_A2,
+      };
 
       if (geometry.type === 'Polygon') {
         // Simple polygon - array of rings
@@ -554,6 +577,7 @@ export class Globe {
       this.bordersGroup.rotation.y += this.rotationSpeed;
       this.countriesGroup.rotation.y += this.rotationSpeed;
       this.labelsGroup.rotation.y += this.rotationSpeed;
+      this.citiesGroup.rotation.y += this.rotationSpeed;
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -588,11 +612,13 @@ export class Globe {
       this.bordersGroup.rotation.y += deltaX;
       this.countriesGroup.rotation.y += deltaX;
       this.labelsGroup.rotation.y += deltaX;
+      this.citiesGroup.rotation.y += deltaX;
       const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
       this.globe.rotation.x = newTilt;
       this.bordersGroup.rotation.x = newTilt;
       this.countriesGroup.rotation.x = newTilt;
       this.labelsGroup.rotation.x = newTilt;
+      this.citiesGroup.rotation.x = newTilt;
     }
     this._dragLastX = e.clientX;
     this._dragLastY = e.clientY;
@@ -640,11 +666,13 @@ export class Globe {
       this.bordersGroup.rotation.y += deltaX;
       this.countriesGroup.rotation.y += deltaX;
       this.labelsGroup.rotation.y += deltaX;
+      this.citiesGroup.rotation.y += deltaX;
       const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
       this.globe.rotation.x = newTilt;
       this.bordersGroup.rotation.x = newTilt;
       this.countriesGroup.rotation.x = newTilt;
       this.labelsGroup.rotation.x = newTilt;
+      this.citiesGroup.rotation.x = newTilt;
     }
     this._dragLastX = e.touches[0].clientX;
     this._dragLastY = e.touches[0].clientY;
@@ -719,6 +747,28 @@ export class Globe {
     }
 
     console.log('No country detected at click position');
+    return null;
+  }
+
+  public getCityAtPoint(x: number, y: number): { name: string; lat: number; lon: number; iso2: string } | null {
+    if (this.isAnimating || this._isDragging) return null;
+
+    const mouse = new THREE.Vector2(
+      (x / window.innerWidth) * 2 - 1,
+      -(y / window.innerHeight) * 2 + 1
+    );
+    this.raycaster.setFromCamera(mouse, this.camera);
+
+    const intersects = this.raycaster.intersectObjects(this.citiesGroup.children, true);
+    const cameraDir = this.camera.position.clone().normalize();
+    const hit = intersects.find(i =>
+      i.point.clone().normalize().dot(cameraDir) > 0 && i.object.userData.isCity
+    );
+
+    if (hit) {
+      const { cityName, cityLat, cityLon, cityIso2 } = hit.object.userData;
+      return { name: cityName, lat: cityLat, lon: cityLon, iso2: cityIso2 };
+    }
     return null;
   }
 
@@ -890,6 +940,77 @@ export class Globe {
     return (0.25 + 0.75 * normalized) * (1 + 0.25 * normalized);
   }
 
+  private computeCityLabelScale(pop: number, isCapital: boolean): number {
+    const norm = Math.min(1, Math.log(Math.max(pop, 50000)) / Math.log(20_000_000));
+    return isCapital ? 0.35 + 0.55 * norm : 0.22 + 0.38 * norm;
+  }
+
+  private createCityLabel(name: string, isCapital: boolean): THREE.Mesh {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, 256, 64);
+    const fontSize = isCapital ? 18 : 15;
+    ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillText(name, 129, 33);
+    ctx.fillStyle = '#FFD700';
+    ctx.fillText(name, 128, 32);
+    const texture = new THREE.CanvasTexture(canvas);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+    return new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.0625), material);
+  }
+
+  public loadCities(cities: CityEntry[]): void {
+    this.citiesGroup.clear();
+
+    for (const city of cities) {
+      const scale = this.computeCityLabelScale(city.pop, city.capital) * 0.75;
+      const markerSize = city.capital ? 0.014 * 0.20 : 0.009 * 0.50;
+
+      // Marker — flat against the globe surface
+      const markerGeom = city.capital
+        ? new THREE.PlaneGeometry(markerSize, markerSize)
+        : new THREE.CircleGeometry(markerSize / 2, 8);
+      const markerMat = new THREE.MeshBasicMaterial({ color: 0xFFD700, side: THREE.DoubleSide, depthWrite: false });
+      const marker = new THREE.Mesh(markerGeom, markerMat);
+      const markerPos = this.latLonToVector3(city.lat, city.lon, this.globeRadius + 0.015);
+      marker.position.copy(markerPos);
+      marker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), markerPos.clone().normalize());
+      marker.userData.isCity = true;
+      marker.userData.cityName = city.name;
+      marker.userData.cityLat = city.lat;
+      marker.userData.cityLon = city.lon;
+      marker.userData.cityIso2 = city.iso2;
+      this.citiesGroup.add(marker);
+
+      // Label — same flush-surface orientation as country labels
+      const label = this.createCityLabel(city.name, city.capital);
+      label.scale.set(scale, scale, scale);
+      const labelPos = this.latLonToVector3(city.lat, city.lon, this.globeRadius + 0.015);
+      label.position.copy(labelPos);
+      const northTarget = this.latLonToVector3(city.lat + 0.5, city.lon, this.globeRadius);
+      label.up.copy(northTarget.clone().sub(labelPos).normalize());
+      label.lookAt(new THREE.Vector3(0, 0, 0));
+      label.rotateY(Math.PI);
+      label.userData.isCity = true;
+      label.userData.cityName = city.name;
+      label.userData.cityLat = city.lat;
+      label.userData.cityLon = city.lon;
+      label.userData.cityIso2 = city.iso2;
+      this.citiesGroup.add(label);
+    }
+  }
+
   public pauseRotation(): void {
     this.isPaused = true;
   }
@@ -899,7 +1020,7 @@ export class Globe {
   }
 
   public resetTilt(duration: number = 1000): void {
-    const targets = [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup];
+    const targets = [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup, this.citiesGroup];
     targets.forEach(obj => {
       gsap.to(obj.rotation, {
         x: 0,

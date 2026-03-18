@@ -202,6 +202,10 @@ body {
   color: #333;
 }
 
+.tab-button.hidden {
+  display: none;
+}
+
 .tab-button.active {
   color: #1a1a1a;
   background-color: #e8f4f8;
@@ -240,23 +244,96 @@ body {
   margin-top: 4px;
 }
 
-/* Weather Section Specific Styles */
-.weather-section {
+/* Weather Section — dark card theme */
+.weather-dark-card {
+  background: linear-gradient(145deg, #0d1b2a 0%, #1a2e4a 100%);
+  border-radius: 12px;
+  padding: 16px;
+  color: #fff;
+}
+
+.weather-current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.weather-current-icon {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.weather-temp-large {
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+  color: #fff;
+}
+
+.weather-conditions-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 4px;
+}
+
+.weather-forecast {
+  display: flex;
+  gap: 6px;
+}
+
+.forecast-day {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 8px 4px;
 }
 
-.weather-unavailable {
+.forecast-day-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.55);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.forecast-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.forecast-hi {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.forecast-lo {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.weather-updated-dark {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.35);
+  text-align: right;
+  margin-top: 10px;
+}
+
+.weather-unavailable-dark {
   text-align: center;
-  color: #999;
+  color: rgba(255, 255, 255, 0.5);
   font-style: italic;
-  padding: 16px;
-}
-
-.weather-updated {
-  font-size: 12px;
-  opacity: 0.7;
+  padding: 24px 16px;
+  background: linear-gradient(145deg, #0d1b2a 0%, #1a2e4a 100%);
+  border-radius: 12px;
 }
 
 /* News Section Specific Styles */
@@ -558,9 +635,4 @@ input[type="range"] {
   font-style: italic;
 }
 
-.weather-icon {
-  display: block;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 8px;
-}
+/* .weather-icon removed — replaced by .weather-current-icon in dark card */

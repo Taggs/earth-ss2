@@ -1,122 +1,4 @@
 {
-  "MX": {
-    "data": {
-      "name": "Mexico",
-      "iso2": "MX",
-      "iso3": "MEX",
-      "population": 130575786,
-      "gdp": 1798317581487,
-      "capital": "Mexico City",
-      "languages": [
-        "Spanish"
-      ],
-      "currencies": [
-        "MXN"
-      ],
-      "flag": "https://flagcdn.com/mx.svg",
-      "region": "Americas",
-      "area": 1964375
-    },
-    "cached_at": 1773658775
-  },
-  "TZ": {
-    "data": {
-      "name": "Tanzania",
-      "iso2": "TZ",
-      "iso3": "TZA",
-      "population": 68153004,
-      "gdp": 79030935627,
-      "capital": "Dodoma",
-      "languages": [
-        "English",
-        "Swahili"
-      ],
-      "currencies": [
-        "TZS"
-      ],
-      "flag": "https://flagcdn.com/tz.svg",
-      "region": "Africa",
-      "area": 947303
-    },
-    "cached_at": 1773659255
-  },
-  "HM": {
-    "data": {
-      "name": "Heard Island and McDonald Islands",
-      "iso2": "HM",
-      "iso3": "HMD",
-      "population": 0,
-      "capital": "",
-      "languages": [
-        "English"
-      ],
-      "currencies": [],
-      "flag": "https://flagcdn.com/hm.svg",
-      "region": "Antarctic",
-      "area": 412
-    },
-    "cached_at": 1773658275
-  },
-  "SH": {
-    "data": {
-      "name": "Saint Helena, Ascension and Tristan da Cunha",
-      "iso2": "SH",
-      "iso3": "SHN",
-      "population": 5651,
-      "capital": "Jamestown",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "GBP",
-        "SHP"
-      ],
-      "flag": "https://flagcdn.com/sh.svg",
-      "region": "Africa",
-      "area": 394
-    },
-    "cached_at": 1773659303
-  },
-  "BR": {
-    "data": {
-      "name": "Brazil",
-      "iso2": "BR",
-      "iso3": "BRA",
-      "population": 213421037,
-      "gdp": 2191131869706,
-      "capital": "Brasília",
-      "languages": [
-        "Portuguese"
-      ],
-      "currencies": [
-        "BRL"
-      ],
-      "flag": "https://flagcdn.com/br.svg",
-      "region": "Americas",
-      "area": 8515767
-    },
-    "cached_at": 1773790089
-  },
-  "GB": {
-    "data": {
-      "name": "United Kingdom",
-      "iso2": "GB",
-      "iso3": "GBR",
-      "population": 69281437,
-      "gdp": 3420796653789,
-      "capital": "London",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "GBP"
-      ],
-      "flag": "https://flagcdn.com/gb.svg",
-      "region": "Europe",
-      "area": 244376
-    },
-    "cached_at": 1773658836
-  },
   "CZ": {
     "data": {
       "name": "Czechia",
@@ -138,109 +20,6 @@
     },
     "cached_at": 1773785977
   },
-  "DK": {
-    "data": {
-      "name": "Denmark",
-      "iso2": "DK",
-      "iso3": "DNK",
-      "population": 6011488,
-      "gdp": 404651706118,
-      "capital": "Copenhagen",
-      "languages": [
-        "Danish"
-      ],
-      "currencies": [
-        "DKK"
-      ],
-      "flag": "https://flagcdn.com/dk.svg",
-      "region": "Europe",
-      "area": 43094
-    },
-    "cached_at": 1773786413
-  },
-  "CA": {
-    "data": {
-      "name": "Canada",
-      "iso2": "CA",
-      "iso3": "CAN",
-      "population": 41651653,
-      "gdp": 2173339670064,
-      "capital": "Ottawa",
-      "languages": [
-        "English",
-        "French"
-      ],
-      "currencies": [
-        "CAD"
-      ],
-      "flag": "https://flagcdn.com/ca.svg",
-      "region": "Americas",
-      "area": 9984670
-    },
-    "cached_at": 1773658804
-  },
-  "PG": {
-    "data": {
-      "name": "Papua New Guinea",
-      "iso2": "PG",
-      "iso3": "PNG",
-      "population": 11781559,
-      "gdp": 30816367067,
-      "capital": "Port Moresby",
-      "languages": [
-        "English",
-        "Hiri Motu",
-        "Tok Pisin"
-      ],
-      "currencies": [
-        "PGK"
-      ],
-      "flag": "https://flagcdn.com/pg.svg",
-      "region": "Oceania",
-      "area": 462840
-    },
-    "cached_at": 1773764607
-  },
-  "LI": {
-    "data": {
-      "name": "Liechtenstein",
-      "iso2": "LI",
-      "iso3": "LIE",
-      "population": 40900,
-      "gdp": 8239379403,
-      "capital": "Vaduz",
-      "languages": [
-        "German"
-      ],
-      "currencies": [
-        "CHF"
-      ],
-      "flag": "https://flagcdn.com/li.svg",
-      "region": "Europe",
-      "area": 160
-    },
-    "cached_at": 1773786451
-  },
-  "AU": {
-    "data": {
-      "name": "Australia",
-      "iso2": "AU",
-      "iso3": "AUS",
-      "population": 27536874,
-      "gdp": 1734451264656,
-      "capital": "Canberra",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "AUD"
-      ],
-      "flag": "https://flagcdn.com/au.svg",
-      "region": "Oceania",
-      "area": 7692024
-    },
-    "cached_at": 1773658340
-  },
   "IS": {
     "data": {
       "name": "Iceland",
@@ -261,312 +40,25 @@
     },
     "cached_at": 1773660266
   },
-  "BB": {
+  "MX": {
     "data": {
-      "name": "Barbados",
-      "iso2": "BB",
-      "iso3": "BRB",
-      "population": 267800,
-      "gdp": 7223250000,
-      "capital": "Bridgetown",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "BBD"
-      ],
-      "flag": "https://flagcdn.com/bb.svg",
-      "region": "Americas",
-      "area": 430
-    },
-    "cached_at": 1773659298
-  },
-  "VE": {
-    "data": {
-      "name": "Venezuela",
-      "iso2": "VE",
-      "iso3": "VEN",
-      "population": 28517000,
-      "gdp": 102376526556,
-      "capital": "Caracas",
+      "name": "Mexico",
+      "iso2": "MX",
+      "iso3": "MEX",
+      "population": 130575786,
+      "gdp": 1798317581487,
+      "capital": "Mexico City",
       "languages": [
         "Spanish"
       ],
       "currencies": [
-        "VES"
+        "MXN"
       ],
-      "flag": "https://flagcdn.com/ve.svg",
+      "flag": "https://flagcdn.com/mx.svg",
       "region": "Americas",
-      "area": 916445
+      "area": 1964375
     },
-    "cached_at": 1773779560
-  },
-  "GL": {
-    "data": {
-      "name": "Greenland",
-      "iso2": "GL",
-      "iso3": "GRL",
-      "population": 56542,
-      "gdp": 3326543974,
-      "capital": "Nuuk",
-      "languages": [
-        "Greenlandic"
-      ],
-      "currencies": [
-        "DKK"
-      ],
-      "flag": "https://flagcdn.com/gl.svg",
-      "region": "Americas",
-      "area": 2166086
-    },
-    "cached_at": 1773660268
-  },
-  "RU": {
-    "data": {
-      "name": "Russia",
-      "iso2": "RU",
-      "iso3": "RUS",
-      "population": 146028325,
-      "gdp": 2071505725031,
-      "capital": "Moscow",
-      "languages": [
-        "Russian"
-      ],
-      "currencies": [
-        "RUB"
-      ],
-      "flag": "https://flagcdn.com/ru.svg",
-      "region": "Europe",
-      "area": 17098246
-    },
-    "cached_at": 1773660310
-  },
-  "CG": {
-    "data": {
-      "name": "Republic of the Congo",
-      "iso2": "CG",
-      "iso3": "COG",
-      "population": 6142180,
-      "gdp": 15321055823,
-      "capital": "Brazzaville",
-      "languages": [
-        "French",
-        "Kikongo",
-        "Lingala"
-      ],
-      "currencies": [
-        "XAF"
-      ],
-      "flag": "https://flagcdn.com/cg.svg",
-      "region": "Africa",
-      "area": 342000
-    },
-    "cached_at": 1773658251
-  },
-  "GR": {
-    "data": {
-      "name": "Greece",
-      "iso2": "GR",
-      "iso3": "GRC",
-      "population": 10400720,
-      "gdp": 242946187738,
-      "capital": "Athens",
-      "languages": [
-        "Greek"
-      ],
-      "currencies": [
-        "EUR"
-      ],
-      "flag": "https://flagcdn.com/gr.svg",
-      "region": "Europe",
-      "area": 131990
-    },
-    "cached_at": 1773785998
-  },
-  "IN": {
-    "data": {
-      "name": "India",
-      "iso2": "IN",
-      "iso3": "IND",
-      "population": 1417492000,
-      "gdp": 3638489096034,
-      "capital": "New Delhi",
-      "languages": [
-        "English",
-        "Hindi",
-        "Tamil"
-      ],
-      "currencies": [
-        "INR"
-      ],
-      "flag": "https://flagcdn.com/in.svg",
-      "region": "Asia",
-      "area": 3287263
-    },
-    "cached_at": 1773779672
-  },
-  "CN": {
-    "data": {
-      "name": "China",
-      "iso2": "CN",
-      "iso3": "CHN",
-      "population": 1408280000,
-      "gdp": 18270356654533,
-      "capital": "Beijing",
-      "languages": [
-        "Chinese"
-      ],
-      "currencies": [
-        "CNY"
-      ],
-      "flag": "https://flagcdn.com/cn.svg",
-      "region": "Asia",
-      "area": 9706961
-    },
-    "cached_at": 1773660294
-  },
-  "PT": {
-    "data": {
-      "name": "Portugal",
-      "iso2": "PT",
-      "iso3": "PRT",
-      "population": 10749635,
-      "gdp": 292323800949,
-      "capital": "Lisbon",
-      "languages": [
-        "Portuguese"
-      ],
-      "currencies": [
-        "EUR"
-      ],
-      "flag": "https://flagcdn.com/pt.svg",
-      "region": "Europe",
-      "area": 92090
-    },
-    "cached_at": 1773785923
-  },
-  "WS": {
-    "data": {
-      "name": "Samoa",
-      "iso2": "WS",
-      "iso3": "WSM",
-      "population": 205557,
-      "capital": "Apia",
-      "languages": [
-        "English",
-        "Samoan"
-      ],
-      "currencies": [
-        "WST"
-      ],
-      "flag": "https://flagcdn.com/ws.svg",
-      "region": "Oceania",
-      "area": 2842
-    },
-    "cached_at": 1773658981
-  },
-  "IT": {
-    "data": {
-      "name": "Italy",
-      "iso2": "IT",
-      "iso3": "ITA",
-      "population": 58927633,
-      "gdp": 2316727999333,
-      "capital": "Rome",
-      "languages": [
-        "Italian",
-        "Catalan"
-      ],
-      "currencies": [
-        "EUR"
-      ],
-      "flag": "https://flagcdn.com/it.svg",
-      "region": "Europe",
-      "area": 301336
-    },
-    "cached_at": 1773785980
-  },
-  "TT": {
-    "data": {
-      "name": "Trinidad and Tobago",
-      "iso2": "TT",
-      "iso3": "TTO",
-      "population": 1367764,
-      "gdp": 25036993423,
-      "capital": "Port of Spain",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "TTD"
-      ],
-      "flag": "https://flagcdn.com/tt.svg",
-      "region": "Americas",
-      "area": 5130
-    },
-    "cached_at": 1773783042
-  },
-  "US": {
-    "data": {
-      "name": "United States",
-      "iso2": "US",
-      "iso3": "USA",
-      "population": 340110988,
-      "gdp": 27292170793214,
-      "capital": "Washington, D.C.",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "USD"
-      ],
-      "flag": "https://flagcdn.com/us.svg",
-      "region": "Americas",
-      "area": 9525067
-    },
-    "cached_at": 1773658791
-  },
-  "LU": {
-    "data": {
-      "name": "Luxembourg",
-      "iso2": "LU",
-      "iso3": "LUX",
-      "population": 681973,
-      "gdp": 88788881539,
-      "capital": "Luxembourg",
-      "languages": [
-        "German",
-        "French",
-        "Luxembourgish"
-      ],
-      "currencies": [
-        "EUR"
-      ],
-      "flag": "https://flagcdn.com/lu.svg",
-      "region": "Europe",
-      "area": 2586
-    },
-    "cached_at": 1773785953
-  },
-  "ID": {
-    "data": {
-      "name": "Indonesia",
-      "iso2": "ID",
-      "iso3": "IDN",
-      "population": 284438782,
-      "gdp": 1371169301564,
-      "capital": "Jakarta",
-      "languages": [
-        "Indonesian"
-      ],
-      "currencies": [
-        "IDR"
-      ],
-      "flag": "https://flagcdn.com/id.svg",
-      "region": "Asia",
-      "area": 1904569
-    },
-    "cached_at": 1773658958
+    "cached_at": 1773658775
   },
   "CO": {
     "data": {
@@ -588,66 +80,46 @@
     },
     "cached_at": 1773783028
   },
-  "PH": {
+  "AE": {
     "data": {
-      "name": "Philippines",
-      "iso2": "PH",
-      "iso3": "PHL",
-      "population": 114123600,
-      "gdp": 437055627244,
-      "capital": "Manila",
+      "name": "United Arab Emirates",
+      "iso2": "AE",
+      "iso3": "ARE",
+      "population": 11294243,
+      "gdp": 522622191967,
+      "capital": "Abu Dhabi",
       "languages": [
-        "English",
-        "Filipino"
+        "Arabic"
       ],
       "currencies": [
-        "PHP"
+        "AED"
       ],
-      "flag": "https://flagcdn.com/ph.svg",
+      "flag": "https://flagcdn.com/ae.svg",
       "region": "Asia",
-      "area": 342353
+      "area": 83600
     },
-    "cached_at": 1773764616
+    "cached_at": 1773658298
   },
-  "ML": {
+  "LK": {
     "data": {
-      "name": "Mali",
-      "iso2": "ML",
-      "iso3": "MLI",
-      "population": 22395489,
-      "gdp": 24813860599,
-      "capital": "Bamako",
+      "name": "Sri Lanka",
+      "iso2": "LK",
+      "iso3": "LKA",
+      "population": 21763170,
+      "gdp": 83716142582,
+      "capital": "Sri Jayawardenepura Kotte",
       "languages": [
-        "French"
+        "Sinhala",
+        "Tamil"
       ],
       "currencies": [
-        "XOF"
+        "LKR"
       ],
-      "flag": "https://flagcdn.com/ml.svg",
-      "region": "Africa",
-      "area": 1240192
+      "flag": "https://flagcdn.com/lk.svg",
+      "region": "Asia",
+      "area": 65610
     },
-    "cached_at": 1773790122
-  },
-  "DM": {
-    "data": {
-      "name": "Dominica",
-      "iso2": "DM",
-      "iso3": "DMA",
-      "population": 67408,
-      "gdp": 659311111,
-      "capital": "Roseau",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "XCD"
-      ],
-      "flag": "https://flagcdn.com/dm.svg",
-      "region": "Americas",
-      "area": 751
-    },
-    "cached_at": 1773658227
+    "cached_at": 1773779624
   },
   "DZ": {
     "data": {
@@ -669,45 +141,25 @@
     },
     "cached_at": 1773785889
   },
-  "NF": {
+  "GL": {
     "data": {
-      "name": "Norfolk Island",
-      "iso2": "NF",
-      "iso3": "NFK",
-      "population": 2188,
-      "capital": "Kingston",
+      "name": "Greenland",
+      "iso2": "GL",
+      "iso3": "GRL",
+      "population": 56542,
+      "gdp": 3326543974,
+      "capital": "Nuuk",
       "languages": [
-        "English",
-        "Norfuk"
+        "Greenlandic"
       ],
       "currencies": [
-        "AUD"
+        "DKK"
       ],
-      "flag": "https://flagcdn.com/nf.svg",
-      "region": "Oceania",
-      "area": 36
+      "flag": "https://flagcdn.com/gl.svg",
+      "region": "Americas",
+      "area": 2166086
     },
-    "cached_at": 1773658322
-  },
-  "SK": {
-    "data": {
-      "name": "Slovakia",
-      "iso2": "SK",
-      "iso3": "SVK",
-      "population": 5413813,
-      "gdp": 133578518424,
-      "capital": "Bratislava",
-      "languages": [
-        "Slovak"
-      ],
-      "currencies": [
-        "EUR"
-      ],
-      "flag": "https://flagcdn.com/sk.svg",
-      "region": "Europe",
-      "area": 49037
-    },
-    "cached_at": 1773785974
+    "cached_at": 1773660268
   },
   "BE": {
     "data": {
@@ -731,66 +183,205 @@
     },
     "cached_at": 1773785946
   },
-  "BS": {
+  "JP": {
     "data": {
-      "name": "Bahamas",
-      "iso2": "BS",
-      "iso3": "BHS",
-      "population": 398165,
-      "gdp": 15271300000,
-      "capital": "Nassau",
+      "name": "Japan",
+      "iso2": "JP",
+      "iso3": "JPN",
+      "population": 123210000,
+      "gdp": 4213167237906,
+      "capital": "Tokyo",
+      "languages": [
+        "Japanese"
+      ],
+      "currencies": [
+        "JPY"
+      ],
+      "flag": "https://flagcdn.com/jp.svg",
+      "region": "Asia",
+      "area": 377930
+    },
+    "cached_at": 1773764626
+  },
+  "DK": {
+    "data": {
+      "name": "Denmark",
+      "iso2": "DK",
+      "iso3": "DNK",
+      "population": 6011488,
+      "gdp": 404651706118,
+      "capital": "Copenhagen",
+      "languages": [
+        "Danish"
+      ],
+      "currencies": [
+        "DKK"
+      ],
+      "flag": "https://flagcdn.com/dk.svg",
+      "region": "Europe",
+      "area": 43094
+    },
+    "cached_at": 1773786413
+  },
+  "PL": {
+    "data": {
+      "name": "Poland",
+      "iso2": "PL",
+      "iso3": "POL",
+      "population": 37392000,
+      "gdp": 812451193396,
+      "capital": "Warsaw",
+      "languages": [
+        "Polish"
+      ],
+      "currencies": [
+        "PLN"
+      ],
+      "flag": "https://flagcdn.com/pl.svg",
+      "region": "Europe",
+      "area": 312679
+    },
+    "cached_at": 1773785969
+  },
+  "CH": {
+    "data": {
+      "name": "Switzerland",
+      "iso2": "CH",
+      "iso3": "CHE",
+      "population": 9082848,
+      "gdp": 894424821645,
+      "capital": "Bern",
+      "languages": [
+        "French",
+        "Swiss German",
+        "Italian",
+        "Romansh"
+      ],
+      "currencies": [
+        "CHF"
+      ],
+      "flag": "https://flagcdn.com/ch.svg",
+      "region": "Europe",
+      "area": 41284
+    },
+    "cached_at": 1773785935
+  },
+  "HM": {
+    "data": {
+      "name": "Heard Island and McDonald Islands",
+      "iso2": "HM",
+      "iso3": "HMD",
+      "population": 0,
+      "capital": "",
+      "languages": [
+        "English"
+      ],
+      "currencies": [],
+      "flag": "https://flagcdn.com/hm.svg",
+      "region": "Antarctic",
+      "area": 412
+    },
+    "cached_at": 1773658275
+  },
+  "CU": {
+    "data": {
+      "name": "Cuba",
+      "iso2": "CU",
+      "iso3": "CUB",
+      "population": 9748007,
+      "capital": "Havana",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "CUC",
+        "CUP"
+      ],
+      "flag": "https://flagcdn.com/cu.svg",
+      "region": "Americas",
+      "area": 109884
+    },
+    "cached_at": 1773789971
+  },
+  "AX": {
+    "data": {
+      "name": "Åland Islands",
+      "iso2": "AX",
+      "iso3": "ALA",
+      "population": 30654,
+      "capital": "Mariehamn",
+      "languages": [
+        "Swedish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/ax.svg",
+      "region": "Europe",
+      "area": 1580
+    },
+    "cached_at": 1773786490
+  },
+  "LI": {
+    "data": {
+      "name": "Liechtenstein",
+      "iso2": "LI",
+      "iso3": "LIE",
+      "population": 40900,
+      "gdp": 8239379403,
+      "capital": "Vaduz",
+      "languages": [
+        "German"
+      ],
+      "currencies": [
+        "CHF"
+      ],
+      "flag": "https://flagcdn.com/li.svg",
+      "region": "Europe",
+      "area": 160
+    },
+    "cached_at": 1773786451
+  },
+  "IE": {
+    "data": {
+      "name": "Ireland",
+      "iso2": "IE",
+      "iso3": "IRL",
+      "population": 5458600,
+      "gdp": 567372737459,
+      "capital": "Dublin",
+      "languages": [
+        "English",
+        "Irish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/ie.svg",
+      "region": "Europe",
+      "area": 70273
+    },
+    "cached_at": 1773792174
+  },
+  "AU": {
+    "data": {
+      "name": "Australia",
+      "iso2": "AU",
+      "iso3": "AUS",
+      "population": 27536874,
+      "gdp": 1734451264656,
+      "capital": "Canberra",
       "languages": [
         "English"
       ],
       "currencies": [
-        "BSD",
-        "USD"
+        "AUD"
       ],
-      "flag": "https://flagcdn.com/bs.svg",
-      "region": "Americas",
-      "area": 13943
+      "flag": "https://flagcdn.com/au.svg",
+      "region": "Oceania",
+      "area": 7692024
     },
-    "cached_at": 1773783077
-  },
-  "TC": {
-    "data": {
-      "name": "Turks and Caicos Islands",
-      "iso2": "TC",
-      "iso3": "TCA",
-      "population": 50828,
-      "gdp": 1638653000,
-      "capital": "Cockburn Town",
-      "languages": [
-        "English"
-      ],
-      "currencies": [
-        "USD"
-      ],
-      "flag": "https://flagcdn.com/tc.svg",
-      "region": "Americas",
-      "area": 948
-    },
-    "cached_at": 1773783163
-  },
-  "MR": {
-    "data": {
-      "name": "Mauritania",
-      "iso2": "MR",
-      "iso3": "MRT",
-      "population": 4927532,
-      "gdp": 10726838461,
-      "capital": "Nouakchott",
-      "languages": [
-        "Arabic"
-      ],
-      "currencies": [
-        "MRU"
-      ],
-      "flag": "https://flagcdn.com/mr.svg",
-      "region": "Africa",
-      "area": 1030700
-    },
-    "cached_at": 1773658897
+    "cached_at": 1773658340
   },
   "DE": {
     "data": {
@@ -833,48 +424,25 @@
     },
     "cached_at": 1773779677
   },
-  "CU": {
+  "SH": {
     "data": {
-      "name": "Cuba",
-      "iso2": "CU",
-      "iso3": "CUB",
-      "population": 9748007,
-      "capital": "Havana",
+      "name": "Saint Helena, Ascension and Tristan da Cunha",
+      "iso2": "SH",
+      "iso3": "SHN",
+      "population": 5651,
+      "capital": "Jamestown",
       "languages": [
-        "Spanish"
+        "English"
       ],
       "currencies": [
-        "CUC",
-        "CUP"
+        "GBP",
+        "SHP"
       ],
-      "flag": "https://flagcdn.com/cu.svg",
-      "region": "Americas",
-      "area": 109884
+      "flag": "https://flagcdn.com/sh.svg",
+      "region": "Africa",
+      "area": 394
     },
-    "cached_at": 1773789971
-  },
-  "CH": {
-    "data": {
-      "name": "Switzerland",
-      "iso2": "CH",
-      "iso3": "CHE",
-      "population": 9082848,
-      "gdp": 894424821645,
-      "capital": "Bern",
-      "languages": [
-        "French",
-        "Swiss German",
-        "Italian",
-        "Romansh"
-      ],
-      "currencies": [
-        "CHF"
-      ],
-      "flag": "https://flagcdn.com/ch.svg",
-      "region": "Europe",
-      "area": 41284
-    },
-    "cached_at": 1773785935
+    "cached_at": 1773659303
   },
   "SE": {
     "data": {
@@ -896,24 +464,356 @@
     },
     "cached_at": 1773785965
   },
-  "AX": {
+  "KZ": {
     "data": {
-      "name": "Åland Islands",
-      "iso2": "AX",
-      "iso3": "ALA",
-      "population": 30654,
-      "capital": "Mariehamn",
+      "name": "Kazakhstan",
+      "iso2": "KZ",
+      "iso3": "KAZ",
+      "population": 20426568,
+      "gdp": 261840101060,
+      "capital": "Astana",
       "languages": [
-        "Swedish"
+        "Kazakh",
+        "Russian"
+      ],
+      "currencies": [
+        "KZT"
+      ],
+      "flag": "https://flagcdn.com/kz.svg",
+      "region": "Asia",
+      "area": 2724900
+    },
+    "cached_at": 1773789726
+  },
+  "IT": {
+    "data": {
+      "name": "Italy",
+      "iso2": "IT",
+      "iso3": "ITA",
+      "population": 58927633,
+      "gdp": 2316727999333,
+      "capital": "Rome",
+      "languages": [
+        "Italian",
+        "Catalan"
       ],
       "currencies": [
         "EUR"
       ],
-      "flag": "https://flagcdn.com/ax.svg",
+      "flag": "https://flagcdn.com/it.svg",
       "region": "Europe",
-      "area": 1580
+      "area": 301336
     },
-    "cached_at": 1773786490
+    "cached_at": 1773785980
+  },
+  "MR": {
+    "data": {
+      "name": "Mauritania",
+      "iso2": "MR",
+      "iso3": "MRT",
+      "population": 4927532,
+      "gdp": 10726838461,
+      "capital": "Nouakchott",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "MRU"
+      ],
+      "flag": "https://flagcdn.com/mr.svg",
+      "region": "Africa",
+      "area": 1030700
+    },
+    "cached_at": 1773658897
+  },
+  "RU": {
+    "data": {
+      "name": "Russia",
+      "iso2": "RU",
+      "iso3": "RUS",
+      "population": 146028325,
+      "gdp": 2071505725031,
+      "capital": "Moscow",
+      "languages": [
+        "Russian"
+      ],
+      "currencies": [
+        "RUB"
+      ],
+      "flag": "https://flagcdn.com/ru.svg",
+      "region": "Europe",
+      "area": 17098246
+    },
+    "cached_at": 1773660310
+  },
+  "ML": {
+    "data": {
+      "name": "Mali",
+      "iso2": "ML",
+      "iso3": "MLI",
+      "population": 22395489,
+      "gdp": 24813860599,
+      "capital": "Bamako",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "flag": "https://flagcdn.com/ml.svg",
+      "region": "Africa",
+      "area": 1240192
+    },
+    "cached_at": 1773790122
+  },
+  "AT": {
+    "data": {
+      "name": "Austria",
+      "iso2": "AT",
+      "iso3": "AUT",
+      "population": 9200931,
+      "gdp": 516670509629,
+      "capital": "Vienna",
+      "languages": [
+        "German"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/at.svg",
+      "region": "Europe",
+      "area": 83871
+    },
+    "cached_at": 1773785985
+  },
+  "TC": {
+    "data": {
+      "name": "Turks and Caicos Islands",
+      "iso2": "TC",
+      "iso3": "TCA",
+      "population": 50828,
+      "gdp": 1638653000,
+      "capital": "Cockburn Town",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "flag": "https://flagcdn.com/tc.svg",
+      "region": "Americas",
+      "area": 948
+    },
+    "cached_at": 1773783163
+  },
+  "CN": {
+    "data": {
+      "name": "China",
+      "iso2": "CN",
+      "iso3": "CHN",
+      "population": 1408280000,
+      "gdp": 18270356654533,
+      "capital": "Beijing",
+      "languages": [
+        "Chinese"
+      ],
+      "currencies": [
+        "CNY"
+      ],
+      "flag": "https://flagcdn.com/cn.svg",
+      "region": "Asia",
+      "area": 9706961
+    },
+    "cached_at": 1773660294
+  },
+  "PH": {
+    "data": {
+      "name": "Philippines",
+      "iso2": "PH",
+      "iso3": "PHL",
+      "population": 114123600,
+      "gdp": 437055627244,
+      "capital": "Manila",
+      "languages": [
+        "English",
+        "Filipino"
+      ],
+      "currencies": [
+        "PHP"
+      ],
+      "flag": "https://flagcdn.com/ph.svg",
+      "region": "Asia",
+      "area": 342353
+    },
+    "cached_at": 1773764616
+  },
+  "VC": {
+    "data": {
+      "name": "Saint Vincent and the Grenadines",
+      "iso2": "VC",
+      "iso3": "VCT",
+      "population": 110872,
+      "gdp": 1072237037,
+      "capital": "Kingstown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "flag": "https://flagcdn.com/vc.svg",
+      "region": "Americas",
+      "area": 389
+    },
+    "cached_at": 1773792564
+  },
+  "CA": {
+    "data": {
+      "name": "Canada",
+      "iso2": "CA",
+      "iso3": "CAN",
+      "population": 41651653,
+      "gdp": 2173339670064,
+      "capital": "Ottawa",
+      "languages": [
+        "English",
+        "French"
+      ],
+      "currencies": [
+        "CAD"
+      ],
+      "flag": "https://flagcdn.com/ca.svg",
+      "region": "Americas",
+      "area": 9984670
+    },
+    "cached_at": 1773658804
+  },
+  "ID": {
+    "data": {
+      "name": "Indonesia",
+      "iso2": "ID",
+      "iso3": "IDN",
+      "population": 284438782,
+      "gdp": 1371169301564,
+      "capital": "Jakarta",
+      "languages": [
+        "Indonesian"
+      ],
+      "currencies": [
+        "IDR"
+      ],
+      "flag": "https://flagcdn.com/id.svg",
+      "region": "Asia",
+      "area": 1904569
+    },
+    "cached_at": 1773658958
+  },
+  "IN": {
+    "data": {
+      "name": "India",
+      "iso2": "IN",
+      "iso3": "IND",
+      "population": 1417492000,
+      "gdp": 3638489096034,
+      "capital": "New Delhi",
+      "languages": [
+        "English",
+        "Hindi",
+        "Tamil"
+      ],
+      "currencies": [
+        "INR"
+      ],
+      "flag": "https://flagcdn.com/in.svg",
+      "region": "Asia",
+      "area": 3287263
+    },
+    "cached_at": 1773779672
+  },
+  "BS": {
+    "data": {
+      "name": "Bahamas",
+      "iso2": "BS",
+      "iso3": "BHS",
+      "population": 398165,
+      "gdp": 15271300000,
+      "capital": "Nassau",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "BSD",
+        "USD"
+      ],
+      "flag": "https://flagcdn.com/bs.svg",
+      "region": "Americas",
+      "area": 13943
+    },
+    "cached_at": 1773783077
+  },
+  "PG": {
+    "data": {
+      "name": "Papua New Guinea",
+      "iso2": "PG",
+      "iso3": "PNG",
+      "population": 11781559,
+      "gdp": 30816367067,
+      "capital": "Port Moresby",
+      "languages": [
+        "English",
+        "Hiri Motu",
+        "Tok Pisin"
+      ],
+      "currencies": [
+        "PGK"
+      ],
+      "flag": "https://flagcdn.com/pg.svg",
+      "region": "Oceania",
+      "area": 462840
+    },
+    "cached_at": 1773764607
+  },
+  "PS": {
+    "data": {
+      "name": "Palestine",
+      "iso2": "PS",
+      "iso3": "PSE",
+      "population": 5483450,
+      "gdp": 17847900000,
+      "capital": "Ramallah",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "EGP",
+        "ILS",
+        "JOD"
+      ],
+      "flag": "https://flagcdn.com/ps.svg",
+      "region": "Asia",
+      "area": 6220
+    },
+    "cached_at": 1773786038
+  },
+  "NL": {
+    "data": {
+      "name": "Netherlands",
+      "iso2": "NL",
+      "iso3": "NLD",
+      "population": 18100436,
+      "gdp": 1135475867551,
+      "capital": "Amsterdam",
+      "languages": [
+        "Dutch"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/nl.svg",
+      "region": "Europe",
+      "area": 41865
+    },
+    "cached_at": 1773792083
   },
   "ES": {
     "data": {
@@ -938,148 +838,369 @@
     },
     "cached_at": 1773785871
   },
-  "LK": {
+  "US": {
     "data": {
-      "name": "Sri Lanka",
-      "iso2": "LK",
-      "iso3": "LKA",
-      "population": 21763170,
-      "gdp": 83716142582,
-      "capital": "Sri Jayawardenepura Kotte",
+      "name": "United States",
+      "iso2": "US",
+      "iso3": "USA",
+      "population": 340110988,
+      "gdp": 27292170793214,
+      "capital": "Washington, D.C.",
       "languages": [
-        "Sinhala",
-        "Tamil"
+        "English"
       ],
       "currencies": [
-        "LKR"
+        "USD"
       ],
-      "flag": "https://flagcdn.com/lk.svg",
-      "region": "Asia",
-      "area": 65610
+      "flag": "https://flagcdn.com/us.svg",
+      "region": "Americas",
+      "area": 9525067
     },
-    "cached_at": 1773779624
+    "cached_at": 1773658791
   },
-  "PL": {
+  "BR": {
     "data": {
-      "name": "Poland",
-      "iso2": "PL",
-      "iso3": "POL",
-      "population": 37392000,
-      "gdp": 812451193396,
-      "capital": "Warsaw",
+      "name": "Brazil",
+      "iso2": "BR",
+      "iso3": "BRA",
+      "population": 213421037,
+      "gdp": 2191131869706,
+      "capital": "Brasília",
       "languages": [
-        "Polish"
+        "Portuguese"
       ],
       "currencies": [
-        "PLN"
+        "BRL"
       ],
-      "flag": "https://flagcdn.com/pl.svg",
-      "region": "Europe",
-      "area": 312679
+      "flag": "https://flagcdn.com/br.svg",
+      "region": "Americas",
+      "area": 8515767
     },
-    "cached_at": 1773785969
+    "cached_at": 1773790089
   },
-  "KZ": {
+  "TZ": {
     "data": {
-      "name": "Kazakhstan",
-      "iso2": "KZ",
-      "iso3": "KAZ",
-      "population": 20426568,
-      "gdp": 261840101060,
-      "capital": "Astana",
+      "name": "Tanzania",
+      "iso2": "TZ",
+      "iso3": "TZA",
+      "population": 68153004,
+      "gdp": 79030935627,
+      "capital": "Dodoma",
       "languages": [
-        "Kazakh",
-        "Russian"
+        "English",
+        "Swahili"
       ],
       "currencies": [
-        "KZT"
+        "TZS"
       ],
-      "flag": "https://flagcdn.com/kz.svg",
-      "region": "Asia",
-      "area": 2724900
+      "flag": "https://flagcdn.com/tz.svg",
+      "region": "Africa",
+      "area": 947303
     },
-    "cached_at": 1773789726
+    "cached_at": 1773659255
   },
-  "PS": {
+  "NF": {
     "data": {
-      "name": "Palestine",
-      "iso2": "PS",
-      "iso3": "PSE",
-      "population": 5483450,
-      "gdp": 17847900000,
-      "capital": "Ramallah",
+      "name": "Norfolk Island",
+      "iso2": "NF",
+      "iso3": "NFK",
+      "population": 2188,
+      "capital": "Kingston",
       "languages": [
-        "Arabic"
+        "English",
+        "Norfuk"
       ],
       "currencies": [
-        "EGP",
-        "ILS",
-        "JOD"
+        "AUD"
       ],
-      "flag": "https://flagcdn.com/ps.svg",
-      "region": "Asia",
-      "area": 6220
+      "flag": "https://flagcdn.com/nf.svg",
+      "region": "Oceania",
+      "area": 36
     },
-    "cached_at": 1773786038
+    "cached_at": 1773658322
   },
-  "JP": {
+  "CG": {
     "data": {
-      "name": "Japan",
-      "iso2": "JP",
-      "iso3": "JPN",
-      "population": 123210000,
-      "gdp": 4213167237906,
-      "capital": "Tokyo",
+      "name": "Republic of the Congo",
+      "iso2": "CG",
+      "iso3": "COG",
+      "population": 6142180,
+      "gdp": 15321055823,
+      "capital": "Brazzaville",
       "languages": [
-        "Japanese"
+        "French",
+        "Kikongo",
+        "Lingala"
       ],
       "currencies": [
-        "JPY"
+        "XAF"
       ],
-      "flag": "https://flagcdn.com/jp.svg",
-      "region": "Asia",
-      "area": 377930
+      "flag": "https://flagcdn.com/cg.svg",
+      "region": "Africa",
+      "area": 342000
     },
-    "cached_at": 1773764626
+    "cached_at": 1773658251
   },
-  "AT": {
+  "EC": {
     "data": {
-      "name": "Austria",
-      "iso2": "AT",
-      "iso3": "AUT",
-      "population": 9200931,
-      "gdp": 516670509629,
-      "capital": "Vienna",
+      "name": "Ecuador",
+      "iso2": "EC",
+      "iso3": "ECU",
+      "population": 18103660,
+      "gdp": 121147057000,
+      "capital": "Quito",
       "languages": [
-        "German"
+        "Spanish"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "flag": "https://flagcdn.com/ec.svg",
+      "region": "Americas",
+      "area": 276841
+    },
+    "cached_at": 1773792531
+  },
+  "LU": {
+    "data": {
+      "name": "Luxembourg",
+      "iso2": "LU",
+      "iso3": "LUX",
+      "population": 681973,
+      "gdp": 88788881539,
+      "capital": "Luxembourg",
+      "languages": [
+        "German",
+        "French",
+        "Luxembourgish"
       ],
       "currencies": [
         "EUR"
       ],
-      "flag": "https://flagcdn.com/at.svg",
+      "flag": "https://flagcdn.com/lu.svg",
       "region": "Europe",
-      "area": 83871
+      "area": 2586
     },
-    "cached_at": 1773785985
+    "cached_at": 1773785953
   },
-  "AE": {
+  "TT": {
     "data": {
-      "name": "United Arab Emirates",
-      "iso2": "AE",
-      "iso3": "ARE",
-      "population": 11294243,
-      "gdp": 522622191967,
-      "capital": "Abu Dhabi",
+      "name": "Trinidad and Tobago",
+      "iso2": "TT",
+      "iso3": "TTO",
+      "population": 1367764,
+      "gdp": 25036993423,
+      "capital": "Port of Spain",
       "languages": [
-        "Arabic"
+        "English"
       ],
       "currencies": [
-        "AED"
+        "TTD"
       ],
-      "flag": "https://flagcdn.com/ae.svg",
-      "region": "Asia",
-      "area": 83600
+      "flag": "https://flagcdn.com/tt.svg",
+      "region": "Americas",
+      "area": 5130
     },
-    "cached_at": 1773658298
+    "cached_at": 1773783042
+  },
+  "GY": {
+    "data": {
+      "name": "Guyana",
+      "iso2": "GY",
+      "iso3": "GUY",
+      "population": 772975,
+      "gdp": 16918503597,
+      "capital": "Georgetown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GYD"
+      ],
+      "flag": "https://flagcdn.com/gy.svg",
+      "region": "Americas",
+      "area": 214969
+    },
+    "cached_at": 1773792576
+  },
+  "GR": {
+    "data": {
+      "name": "Greece",
+      "iso2": "GR",
+      "iso3": "GRC",
+      "population": 10400720,
+      "gdp": 242946187738,
+      "capital": "Athens",
+      "languages": [
+        "Greek"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/gr.svg",
+      "region": "Europe",
+      "area": 131990
+    },
+    "cached_at": 1773785998
+  },
+  "SK": {
+    "data": {
+      "name": "Slovakia",
+      "iso2": "SK",
+      "iso3": "SVK",
+      "population": 5413813,
+      "gdp": 133578518424,
+      "capital": "Bratislava",
+      "languages": [
+        "Slovak"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/sk.svg",
+      "region": "Europe",
+      "area": 49037
+    },
+    "cached_at": 1773785974
+  },
+  "BB": {
+    "data": {
+      "name": "Barbados",
+      "iso2": "BB",
+      "iso3": "BRB",
+      "population": 267800,
+      "gdp": 7223250000,
+      "capital": "Bridgetown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "BBD"
+      ],
+      "flag": "https://flagcdn.com/bb.svg",
+      "region": "Americas",
+      "area": 430
+    },
+    "cached_at": 1773659298
+  },
+  "VE": {
+    "data": {
+      "name": "Venezuela",
+      "iso2": "VE",
+      "iso3": "VEN",
+      "population": 28517000,
+      "gdp": 102376526556,
+      "capital": "Caracas",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "VES"
+      ],
+      "flag": "https://flagcdn.com/ve.svg",
+      "region": "Americas",
+      "area": 916445
+    },
+    "cached_at": 1773779560
+  },
+  "FR": {
+    "data": {
+      "name": "France",
+      "iso2": "FR",
+      "iso3": "FRA",
+      "population": 66351959,
+      "gdp": 3056250648138,
+      "capital": "Paris",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/fr.svg",
+      "region": "Europe",
+      "area": 543908
+    },
+    "cached_at": 1773792163
+  },
+  "DM": {
+    "data": {
+      "name": "Dominica",
+      "iso2": "DM",
+      "iso3": "DMA",
+      "population": 67408,
+      "gdp": 659311111,
+      "capital": "Roseau",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "flag": "https://flagcdn.com/dm.svg",
+      "region": "Americas",
+      "area": 751
+    },
+    "cached_at": 1773658227
+  },
+  "PT": {
+    "data": {
+      "name": "Portugal",
+      "iso2": "PT",
+      "iso3": "PRT",
+      "population": 10749635,
+      "gdp": 292323800949,
+      "capital": "Lisbon",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "flag": "https://flagcdn.com/pt.svg",
+      "region": "Europe",
+      "area": 92090
+    },
+    "cached_at": 1773785923
+  },
+  "WS": {
+    "data": {
+      "name": "Samoa",
+      "iso2": "WS",
+      "iso3": "WSM",
+      "population": 205557,
+      "capital": "Apia",
+      "languages": [
+        "English",
+        "Samoan"
+      ],
+      "currencies": [
+        "WST"
+      ],
+      "flag": "https://flagcdn.com/ws.svg",
+      "region": "Oceania",
+      "area": 2842
+    },
+    "cached_at": 1773658981
+  },
+  "GB": {
+    "data": {
+      "name": "United Kingdom",
+      "iso2": "GB",
+      "iso3": "GBR",
+      "population": 69281437,
+      "gdp": 3420796653789,
+      "capital": "London",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GBP"
+      ],
+      "flag": "https://flagcdn.com/gb.svg",
+      "region": "Europe",
+      "area": 244376
+    },
+    "cached_at": 1773658836
   }
 }

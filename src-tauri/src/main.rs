@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
+const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
+
 // Weather preferences structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct WeatherPreferences {
@@ -20,11 +22,42 @@ struct WeatherPreferences {
 impl Default for WeatherPreferences {
     fn default() -> Self {
         Self {
-            api_url: String::new(),
+            api_url: DEFAULT_WEATHER_API_URL.to_string(),
             api_key: String::new(),
             news_api_key: String::new(),
         }
     }
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct WeatherData {
+    temp: f64,
+    temp_unit: String,
+    conditions: String,
+    icon: String,
+    last_updated: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct WeatherCache {
+    cities: HashMap<String, WeatherData>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenWeatherResponse {
+    main: OpenWeatherMain,
+    weather: Vec<OpenWeatherCondition>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenWeatherMain {
+    temp: f64,
+}
+
+#[derive(Debug, Deserialize)]
+struct OpenWeatherCondition {
+    main: String,
+    icon: String,
 }
 
 // Globe behavior preferences structure
@@ -967,6 +1000,252 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
     Ok(())
 }
 
+// Helper: write weather data to file cache
+async fn write_weather_cache_file(app: &AppHandle, city_name: &str, weather_data: &WeatherData) -> Result<(), String> {
+    let cache_dir = get_cache_dir(app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    let mut cache = if cache_file.exists() {
+        let content = fs::read_to_string(&cache_file)
+            .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+        serde_json::from_str::<WeatherCache>(&content)
+            .unwrap_or_else(|_| WeatherCache { cities: HashMap::new() })
+    } else {
+        WeatherCache { cities: HashMap::new() }
+    };
+
+    cache.cities.insert(city_name.to_string(), weather_data.clone());
+
+    let temp_file = cache_dir.join("weather-cache.json.tmp");
+    let cache_json = serde_json::to_string_pretty(&cache)
+        .map_err(|e| format!("Failed to serialize weather cache: {}", e))?;
+
+    fs::write(&temp_file, cache_json)
+        .map_err(|e| format!("Failed to write temp weather cache file: {}", e))?;
+
+    fs::rename(&temp_file, &cache_file)
+        .map_err(|e| format!("Failed to rename weather cache file: {}", e))?;
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData, String> {
+    let prefs = get_weather_preferences(app.clone())?;
+
+    if prefs.api_key.trim().is_empty() {
+        return Err("No OpenWeatherMap API key configured".to_string());
+    }
+
+    let api_url = if prefs.api_url.trim().is_empty() {
+        DEFAULT_WEATHER_API_URL.to_string()
+    } else {
+        prefs.api_url.clone()
+    };
+
+    let url = format!(
+        "{}/weather?q={}&units=imperial&appid={}",
+        api_url, city_name, prefs.api_key
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client.get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Weather API request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Weather API returned error: {}", response.status()));
+    }
+
+    let owm: OpenWeatherResponse = response.json()
+        .await
+        .map_err(|e| format!("Failed to parse weather response: {}", e))?;
+
+    let condition = owm.weather.first()
+        .ok_or("No weather conditions in response")?;
+
+    let weather_data = WeatherData {
+        temp: owm.main.temp,
+        temp_unit: "F".to_string(),
+        conditions: condition.main.clone(),
+        icon: condition.icon.clone(),
+        last_updated: Utc::now().to_rfc3339(),
+    };
+
+    Ok(weather_data)
+}
+
+#[tauri::command]
+fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+
+    let cache: WeatherCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+
+    if let Some(data) = cache.cities.get(&city_name) {
+        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&data.last_updated)
+            .map_err(|e| format!("Failed to parse cache timestamp: {}", e))?
+            .into();
+
+        let age = Utc::now() - last_updated;
+        if age < Duration::hours(12) {
+            return Ok(Some(data.clone()));
+        }
+    }
+
+    Ok(None)
+}
+
+#[tauri::command]
+fn get_stale_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+    let cache_dir = get_cache_dir(&app)?;
+    let cache_file = cache_dir.join("weather-cache.json");
+
+    if !cache_file.exists() {
+        return Ok(None);
+    }
+
+    let cache_content = fs::read_to_string(&cache_file)
+        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
+
+    let cache: WeatherCache = serde_json::from_str(&cache_content)
+        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+
+    Ok(cache.cities.get(&city_name).cloned())
+}
+
+#[tauri::command]
+async fn update_weather_cache(app: AppHandle, city_name: String, weather_data: WeatherData) -> Result<(), String> {
+    write_weather_cache_file(&app, &city_name, &weather_data).await
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+struct ForecastEntry {
+    date: String,
+    temp_high: f64,
+    temp_low: f64,
+    conditions: String,
+    icon: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct OWMForecastResponse {
+    list: Vec<OWMForecastItem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OWMForecastItem {
+    main: OWMForecastMain,
+    weather: Vec<OpenWeatherCondition>,
+    dt_txt: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct OWMForecastMain {
+    temp_min: f64,
+    temp_max: f64,
+}
+
+#[tauri::command]
+async fn fetch_forecast(app: AppHandle, city_name: String) -> Result<Vec<ForecastEntry>, String> {
+    let prefs = get_weather_preferences(app)?;
+
+    if prefs.api_key.trim().is_empty() {
+        return Err("No OpenWeatherMap API key configured".to_string());
+    }
+
+    let api_url = if prefs.api_url.trim().is_empty() {
+        DEFAULT_WEATHER_API_URL.to_string()
+    } else {
+        prefs.api_url.clone()
+    };
+
+    let url = format!(
+        "{}/forecast?q={}&units=imperial&cnt=40&appid={}",
+        api_url, city_name, prefs.api_key
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client.get(&url).send().await
+        .map_err(|e| format!("Forecast API request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Forecast API returned error: {}", response.status()));
+    }
+
+    let owm: OWMForecastResponse = response.json().await
+        .map_err(|e| format!("Failed to parse forecast response: {}", e))?;
+
+    // Group by date: track min/max temps and pick icon from the midday slot
+    let mut day_map: std::collections::BTreeMap<String, (f64, f64, String, String)> =
+        std::collections::BTreeMap::new();
+
+    for item in &owm.list {
+        let date_part = &item.dt_txt[..10]; // "2024-01-15"
+        let time_part = &item.dt_txt[11..16]; // "12:00"
+
+        let entry = day_map.entry(date_part.to_string()).or_insert((
+            item.main.temp_min,
+            item.main.temp_max,
+            item.weather.first().map(|w| w.main.clone()).unwrap_or_default(),
+            item.weather.first().map(|w| w.icon.clone()).unwrap_or_default(),
+        ));
+
+        if item.main.temp_min < entry.0 { entry.0 = item.main.temp_min; }
+        if item.main.temp_max > entry.1 { entry.1 = item.main.temp_max; }
+
+        // Prefer midday icon/conditions for each day
+        if time_part == "12:00" {
+            if let Some(w) = item.weather.first() {
+                entry.2 = w.main.clone();
+                entry.3 = w.icon.clone();
+            }
+        }
+    }
+
+    let today = Utc::now().format("%Y-%m-%d").to_string();
+
+    let entries: Vec<ForecastEntry> = day_map.iter()
+        .filter(|(date, _)| date.as_str() != today.as_str())
+        .take(5)
+        .map(|(date, (temp_min, temp_max, conditions, icon))| {
+            let day_name = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+                .map(|d| d.format("%a").to_string())
+                .unwrap_or_else(|_| date.clone());
+            ForecastEntry {
+                date: day_name,
+                temp_high: *temp_max,
+                temp_low: *temp_min,
+                conditions: conditions.clone(),
+                icon: icon.clone(),
+            }
+        })
+        .collect();
+
+    if entries.is_empty() {
+        return Err("No forecast data available".to_string());
+    }
+
+    Ok(entries)
+}
+
 /// Windows screensaver mode, detected from command-line args.
 #[derive(Debug, PartialEq)]
 enum ScreensaverMode {
@@ -1046,7 +1325,12 @@ fn main() {
             save_globe_preferences,
             get_country_cache,
             set_country_cache,
-            fetch_scraped_headlines
+            fetch_scraped_headlines,
+            fetch_weather,
+            get_weather_cache,
+            get_stale_weather_cache,
+            update_weather_cache,
+            fetch_forecast
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

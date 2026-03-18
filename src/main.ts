@@ -4,13 +4,14 @@ import { invoke } from '@tauri-apps/api/tauri';
 
 declare const window: Window & { __TAURI_IPC__?: unknown };
 import { open } from '@tauri-apps/api/shell';
-import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
+import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
 
 let globe: Globe | null = null;
 let selectedCountry: string | null = null;
 let autoSelectTimer: number | null = null;
 let userSelectedTab: 'stats' | 'news' = 'stats';  // Remember user's tab preference
 let currentAutoSelectInterval = 20000;  // ms; updated when preferences are loaded/saved
+let temperatureUnit: string = 'F';
 
 // Click history — last 50 user-clicked countries, newest first
 const MAX_HISTORY = 50;
@@ -155,7 +156,7 @@ async function init() {
     button.addEventListener('click', () => {
       const tabName = button.getAttribute('data-tab');
       if (tabName) {
-        switchTab(tabName as 'stats' | 'news', true);  // true = user action
+        switchTab(tabName as 'stats' | 'news' | 'weather', true);  // true = user action
       }
     });
   });
@@ -185,6 +186,7 @@ async function init() {
   try {
     const savedGlobePrefs = await invoke<GlobePreferences>('get_globe_preferences');
     globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
+    if (savedGlobePrefs.temperature_unit) temperatureUnit = savedGlobePrefs.temperature_unit;
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
   } catch (error) {
@@ -203,6 +205,7 @@ interface WeatherPreferences {
 interface GlobePreferences {
   rotation_speed: number;
   auto_select_interval: number;
+  temperature_unit?: string;
 }
 
 // Set up settings modal handlers
@@ -213,7 +216,10 @@ async function setupSettingsModal() {
   const settingsSaveBtn = document.getElementById('settings-save-btn');
   const settingsCancelBtn = document.getElementById('settings-cancel-btn');
   const newsapiLink = document.getElementById('newsapi-link');
+  const openweatherLink = document.getElementById('openweather-link');
   const newsApiKeyInput = document.getElementById('news-api-key') as HTMLInputElement;
+  const weatherApiKeyInput = document.getElementById('weather-api-key') as HTMLInputElement;
+  const temperatureUnitSelect = document.getElementById('temperature-unit') as HTMLSelectElement;
   const rotationSpeedInput = document.getElementById('rotation-speed') as HTMLInputElement;
   const rotationSpeedValue = document.getElementById('rotation-speed-value') as HTMLSpanElement;
   const autoSelectIntervalInput = document.getElementById('auto-select-interval') as HTMLInputElement;
@@ -235,6 +241,7 @@ async function setupSettingsModal() {
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
+      if (weatherApiKeyInput) weatherApiKeyInput.value = prefs.api_key || '';
     } catch (error) {
       console.error('Failed to load preferences:', error);
     }
@@ -245,6 +252,7 @@ async function setupSettingsModal() {
         if (rotationSpeedValue) rotationSpeedValue.textContent = String(globePrefs.rotation_speed);
       }
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
+      if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
@@ -270,21 +278,24 @@ async function setupSettingsModal() {
   settingsSaveBtn.addEventListener('click', async () => {
     const prefs: WeatherPreferences = {
       api_url: 'https://api.openweathermap.org/data/2.5',
-      api_key: '',
+      api_key: weatherApiKeyInput?.value || '',
       news_api_key: newsApiKeyInput?.value || '',
     };
 
     try {
       await invoke('save_weather_preferences', { prefs });
 
+      const selectedUnit = temperatureUnitSelect?.value || 'F';
       const globePrefs: GlobePreferences = {
         rotation_speed: parseFloat(rotationSpeedInput?.value ?? '0.001'),
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
+        temperature_unit: selectedUnit,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
       globe?.setRotationSpeed(globePrefs.rotation_speed);
+      temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
         startAutoSelect(globePrefs.auto_select_interval * 1000);
@@ -304,6 +315,18 @@ async function setupSettingsModal() {
       e.preventDefault();
       try {
         await open('https://newsapi.org');
+      } catch (error) {
+        console.error('Failed to open URL:', error);
+      }
+    });
+  }
+
+  // Open OpenWeatherMap link in browser
+  if (openweatherLink) {
+    openweatherLink.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        await open('https://openweathermap.org/api');
       } catch (error) {
         console.error('Failed to open URL:', error);
       }
@@ -351,6 +374,13 @@ async function testAPIIntegration() {
 function handleGlobeClick(event: MouseEvent) {
   if (!globe) return;
 
+  const city = globe.getCityAtPoint(event.clientX, event.clientY);
+  if (city) {
+    console.log(`Clicked city: ${city.name} (${city.iso2})`);
+    selectCity(city);
+    return;
+  }
+
   const iso2 = globe.getCountryAtPoint(event.clientX, event.clientY);
   if (iso2) {
     console.log(`Clicked country: ${iso2}`);
@@ -361,6 +391,147 @@ function handleGlobeClick(event: MouseEvent) {
 
 let autoCloseTimer: number | null = null;
 let idleTimer: number | null = null;
+
+function setTabMode(mode: 'country' | 'city') {
+  const statsBtn = document.getElementById('stats-tab-btn');
+  const weatherBtn = document.getElementById('weather-tab-btn');
+  if (mode === 'country') {
+    statsBtn?.classList.remove('hidden');
+    weatherBtn?.classList.add('hidden');
+    switchTab('stats');
+  } else {
+    statsBtn?.classList.add('hidden');
+    weatherBtn?.classList.remove('hidden');
+    switchTab('weather');
+  }
+}
+
+function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEntry[] | null = null): void {
+  const section = document.getElementById('weather-section');
+  if (!section) return;
+
+  if (!weather) {
+    section.innerHTML = '<p class="weather-unavailable-dark">Add an OpenWeatherMap API key in Settings to see weather.</p>';
+    return;
+  }
+
+  const toDisplay = (f: number) => temperatureUnit === 'C'
+    ? Math.round((f - 32) * 5 / 9)
+    : Math.round(f);
+  const unit = temperatureUnit;
+  const iconUrl = `https://openweathermap.org/img/wn/${weather.icon}@2x.png`;
+
+  const forecastHTML = forecast && forecast.length > 0
+    ? `<div class="weather-forecast">
+        ${forecast.map(day => `
+          <div class="forecast-day">
+            <span class="forecast-day-name">${day.date}</span>
+            <img class="forecast-icon" src="https://openweathermap.org/img/wn/${day.icon}.png" alt="${day.conditions}">
+            <div class="forecast-temps">
+              <span class="forecast-hi">${toDisplay(day.temp_high)}°</span>
+              <span class="forecast-lo">${toDisplay(day.temp_low)}°</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>`
+    : '';
+
+  section.innerHTML = `
+    <div class="weather-dark-card">
+      <div class="weather-current">
+        <img class="weather-current-icon" src="${iconUrl}" alt="${weather.conditions}">
+        <div>
+          <div class="weather-temp-large">${toDisplay(weather.temp)}°${unit}</div>
+          <div class="weather-conditions-label">${weather.conditions}</div>
+        </div>
+      </div>
+      ${forecastHTML}
+      <div class="weather-updated-dark">Updated ${formatTimestamp(weather.last_updated)}</div>
+    </div>
+  `;
+}
+
+async function selectCity(city: { name: string; lat: number; lon: number; iso2: string }) {
+  console.log(`Selecting city: ${city.name} (${city.iso2})`);
+  hideCalloutLine();
+  stopAutoSelect();
+  cancelIdleTimer();
+
+  if (autoCloseTimer !== null) {
+    clearTimeout(autoCloseTimer);
+    autoCloseTimer = null;
+  }
+
+  globe?.pauseRotation();
+
+  // Show callout immediately with city name + country flag
+  const callout = document.getElementById('callout-container');
+  const nameEl = document.getElementById('country-name');
+  if (callout && nameEl) {
+    nameEl.textContent = city.name;
+    callout.classList.remove('hidden');
+  }
+
+  // Set flag from country data (best-effort, non-blocking)
+  const flagEl = document.getElementById('country-flag') as HTMLImageElement | null;
+  if (flagEl) {
+    const countryData = await getCountryData(city.iso2).catch(() => null);
+    if (countryData?.flag) {
+      flagEl.src = getCachedFlagUrl(city.iso2, countryData.flag);
+      flagEl.alt = `${countryData.name} flag`;
+      flagEl.style.display = '';
+    } else {
+      flagEl.style.display = 'none';
+    }
+  }
+
+  setTabMode('city');
+
+  // Fetch weather, forecast, and news in parallel
+  const [weather, forecast, news] = await Promise.all([
+    fetchWeatherData(city.name),
+    fetchForecastData(city.name),
+    fetchNewsData(city.iso2),
+  ]);
+
+  renderWeatherSection(weather, forecast);
+
+  // Render news into news section
+  const newsSection = document.getElementById('news-section');
+  if (newsSection) {
+    const feedLabel = news?.feedType === 'country' ? `News (${city.name} region)` : 'News (World)';
+    let newsHTML = `<h3 class="section-title">${feedLabel}</h3>`;
+    if (news && news.headlines.length > 0) {
+      newsHTML += '<div class="news-section">';
+      news.headlines.slice(0, 10).forEach(headline => {
+        const byline = headline.author ? `<span class="news-byline">${headline.author}</span>` : '';
+        newsHTML += `
+          <div class="news-item" data-url="${headline.url}">
+            <a href="#" class="news-headline">${headline.headline}</a>
+            ${byline}
+            <div class="news-meta">
+              <span class="news-source">${headline.source}</span>
+              <span class="news-time">${formatTimestamp(headline.published)}</span>
+            </div>
+          </div>
+        `;
+      });
+      newsHTML += '</div>';
+      newsSection.innerHTML = newsHTML;
+      newsSection.querySelectorAll('.news-item').forEach(item => {
+        const url = item.getAttribute('data-url');
+        if (url) {
+          item.addEventListener('click', async (e) => {
+            e.preventDefault();
+            try { await open(url); } catch (err) { console.error('Failed to open URL:', err); }
+          });
+        }
+      });
+    } else {
+      newsSection.innerHTML = newsHTML + '<p class="news-unavailable">No news available</p>';
+    }
+  }
+}
 
 function cancelIdleTimer() {
   if (idleTimer !== null) {
@@ -383,6 +554,7 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
   console.log(`Selecting country: ${iso2} (auto: ${isAutoSelect})`);
   selectedCountry = iso2;
   hideCalloutLine();
+  setTabMode('country');
 
   // Record user-initiated clicks in history
   if (!isAutoSelect) {
@@ -566,9 +738,9 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
   callout.classList.remove('hidden');
 }
 
-function switchTab(tabName: 'stats' | 'news', isUserAction: boolean = false) {
-  // Remember user's choice (but not auto-select's random choice)
-  if (isUserAction) {
+function switchTab(tabName: 'stats' | 'news' | 'weather', isUserAction: boolean = false) {
+  // Remember user's choice for country tabs (but not auto-select's random choice or city tabs)
+  if (isUserAction && (tabName === 'stats' || tabName === 'news')) {
     userSelectedTab = tabName;
   }
 

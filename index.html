@@ -30,11 +30,13 @@
           </div>
         </div>
         <div class="tab-menu">
-          <button class="tab-button active" data-tab="stats">Stats</button>
+          <button id="stats-tab-btn" class="tab-button active" data-tab="stats">Stats</button>
+          <button id="weather-tab-btn" class="tab-button hidden" data-tab="weather">Weather</button>
           <button class="tab-button" data-tab="news">News</button>
         </div>
         <div class="callout-content">
           <div id="stats-section" class="tab-section" data-section="stats"></div>
+          <div id="weather-section" class="tab-section hidden" data-section="weather"></div>
           <div id="news-section" class="tab-section hidden" data-section="news"></div>
         </div>
       </div>
@@ -58,6 +60,21 @@
                 Free at <a href="#" id="newsapi-link">newsapi.org</a> (100 req/day).
                 Without a key, RSS feeds are used.
               </p>
+            </div>
+            <div class="settings-section">
+              <h4 class="settings-section-title">Weather (OpenWeatherMap — optional)</h4>
+              <div class="form-group">
+                <label for="weather-api-key">API Key</label>
+                <input type="password" id="weather-api-key" placeholder="Enter OpenWeatherMap API key">
+              </div>
+              <div class="form-group">
+                <label for="temperature-unit">Temperature Unit</label>
+                <select id="temperature-unit">
+                  <option value="F">Fahrenheit (°F)</option>
+                  <option value="C">Celsius (°C)</option>
+                </select>
+              </div>
+              <p class="help-text">Free at <a href="#" id="openweather-link">openweathermap.org/api</a> (1000 req/day).</p>
             </div>
             <div class="settings-section">
               <h4 class="settings-section-title">Globe Behavior</h4>

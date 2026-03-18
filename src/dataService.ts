@@ -29,9 +29,26 @@ export interface NewsResponse {
   feedType: 'country' | 'global';
 }
 
+export interface WeatherData {
+  temp: number;
+  temp_unit: string;
+  conditions: string;
+  icon: string;
+  last_updated: string;
+}
+
+export interface ForecastEntry {
+  date: string;
+  temp_high: number;
+  temp_low: number;
+  conditions: string;
+  icon: string;
+}
+
 // Cache for country data to avoid repeated API calls
 const countryDataCache = new Map<string, CountryData>();
 const newsDataCache = new Map<string, NewsResponse>();
+const weatherDataCache = new Map<string, WeatherData>();
 
 // Flag image blob URL cache (iso2 → object URL)
 const flagBlobCache = new Map<string, string>();
@@ -248,6 +265,62 @@ export function formatTimestamp(isoString: string): string {
     return date.toLocaleDateString();
   } catch {
     return 'Unknown';
+  }
+}
+
+/**
+ * Fetch weather data for a city.
+ * Tiered: in-memory cache → file cache (< 12h) → OWM API → stale cache
+ */
+export async function fetchWeatherData(cityName: string): Promise<WeatherData | null> {
+  // 1. In-memory cache
+  if (weatherDataCache.has(cityName)) {
+    return weatherDataCache.get(cityName)!;
+  }
+
+  try {
+    // 2. File cache (fresh < 12h)
+    const cached = await invoke<WeatherData | null>('get_weather_cache', { cityName });
+    if (cached) {
+      weatherDataCache.set(cityName, cached);
+      return cached;
+    }
+
+    // 3. Fresh fetch from OWM
+    try {
+      const fresh = await invoke<WeatherData>('fetch_weather', { cityName });
+      weatherDataCache.set(cityName, fresh);
+      await invoke('update_weather_cache', { cityName, weatherData: fresh });
+      return fresh;
+    } catch (fetchError) {
+      console.warn(`OWM fetch failed for ${cityName}, trying stale cache:`, fetchError);
+    }
+
+    // 4. Stale cache (offline fallback)
+    const stale = await invoke<WeatherData | null>('get_stale_weather_cache', { cityName });
+    if (stale) {
+      weatherDataCache.set(cityName, stale);
+      return stale;
+    }
+
+    return null;
+  } catch (error) {
+    console.error(`Error fetching weather for ${cityName}:`, error);
+    return null;
+  }
+}
+
+const forecastCache = new Map<string, ForecastEntry[]>();
+
+export async function fetchForecastData(cityName: string): Promise<ForecastEntry[] | null> {
+  if (forecastCache.has(cityName)) return forecastCache.get(cityName)!;
+  try {
+    const forecast = await invoke<ForecastEntry[]>('fetch_forecast', { cityName });
+    forecastCache.set(cityName, forecast);
+    return forecast;
+  } catch (error) {
+    console.warn(`Forecast fetch failed for ${cityName}:`, error);
+    return null;
   }
 }
 

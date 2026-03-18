@@ -750,6 +750,28 @@ export class Globe {
     return null;
   }
 
+  public getCityAtPoint(x: number, y: number): { name: string; lat: number; lon: number; iso2: string } | null {
+    if (this.isAnimating || this._isDragging) return null;
+
+    const mouse = new THREE.Vector2(
+      (x / window.innerWidth) * 2 - 1,
+      -(y / window.innerHeight) * 2 + 1
+    );
+    this.raycaster.setFromCamera(mouse, this.camera);
+
+    const intersects = this.raycaster.intersectObjects(this.citiesGroup.children, true);
+    const cameraDir = this.camera.position.clone().normalize();
+    const hit = intersects.find(i =>
+      i.point.clone().normalize().dot(cameraDir) > 0 && i.object.userData.isCity
+    );
+
+    if (hit) {
+      const { cityName, cityLat, cityLon, cityIso2 } = hit.object.userData;
+      return { name: cityName, lat: cityLat, lon: cityLon, iso2: cityIso2 };
+    }
+    return null;
+  }
+
   public getLastClickedPosition(): THREE.Vector3 | null {
     return this.lastClickedPosition ? this.lastClickedPosition.clone() : null;
   }
@@ -964,6 +986,11 @@ export class Globe {
       const markerPos = this.latLonToVector3(city.lat, city.lon, this.globeRadius + 0.015);
       marker.position.copy(markerPos);
       marker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), markerPos.clone().normalize());
+      marker.userData.isCity = true;
+      marker.userData.cityName = city.name;
+      marker.userData.cityLat = city.lat;
+      marker.userData.cityLon = city.lon;
+      marker.userData.cityIso2 = city.iso2;
       this.citiesGroup.add(marker);
 
       // Label — same flush-surface orientation as country labels
@@ -975,6 +1002,11 @@ export class Globe {
       label.up.copy(northTarget.clone().sub(labelPos).normalize());
       label.lookAt(new THREE.Vector3(0, 0, 0));
       label.rotateY(Math.PI);
+      label.userData.isCity = true;
+      label.userData.cityName = city.name;
+      label.userData.cityLat = city.lat;
+      label.userData.cityLon = city.lon;
+      label.userData.cityIso2 = city.iso2;
       this.citiesGroup.add(label);
     }
   }

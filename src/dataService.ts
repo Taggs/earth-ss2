@@ -93,7 +93,7 @@ export async function fetchRestCountriesData(iso2Code: string): Promise<Partial<
       return {};
     }
 
-    const data = response.data as any[];
+    const data = await response.json() as any[];
     if (!data || data.length === 0) return {};
 
     const country = data[0];
@@ -134,7 +134,7 @@ export async function fetchWorldBankGDP(iso3Code: string): Promise<number | unde
       return undefined;
     }
 
-    const data = response.data as any;
+    const data = await response.json() as any;
 
     // World Bank returns [metadata, data]
     if (data && Array.isArray(data) && data.length > 1 && data[1]?.length > 0) {

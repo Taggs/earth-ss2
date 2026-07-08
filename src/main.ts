@@ -2,7 +2,7 @@ import './style.css';
 import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/core';
 
-declare const window: Window & { __TAURI_IPC__?: unknown };
+declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
 
@@ -56,7 +56,7 @@ async function init() {
   try {
     console.log('Loading country borders...');
     let geojsonData: any;
-    if ('__TAURI_IPC__' in window) {
+    if ('__TAURI_INTERNALS__' in window) {
       const geojsonString = await invoke('load_countries_geojson') as string;
       console.log('GeoJSON received via Tauri, length:', geojsonString.length);
       geojsonData = JSON.parse(geojsonString);
@@ -74,7 +74,7 @@ async function init() {
     // Load cities
     try {
       let citiesData: CityEntry[];
-      if ('__TAURI_IPC__' in window) {
+      if ('__TAURI_INTERNALS__' in window) {
         const citiesString = await invoke('load_cities_json') as string;
         citiesData = JSON.parse(citiesString);
       } else {

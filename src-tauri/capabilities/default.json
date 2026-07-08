@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core, shell-open, and scoped HTTP access for the main window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "shell:allow-open",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://restcountries.com/v3.1/**" },
+        { "url": "https://api.worldbank.org/v2/**" },
+        { "url": "https://api.openweathermap.org/**" }
+      ]
+    }
+  ]
+}

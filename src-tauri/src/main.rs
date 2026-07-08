@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
+use tauri::path::BaseDirectory;
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
@@ -181,9 +182,9 @@ fn load_cities_json(_app: AppHandle) -> Result<String, String> {
 
     #[cfg(not(debug_assertions))]
     {
-        let resource_path = _app.path_resolver()
-            .resolve_resource("data/static/cities.json")
-            .ok_or("Failed to resolve cities.json resource path")?;
+        let resource_path = _app.path()
+            .resolve("data/static/cities.json", BaseDirectory::Resource)
+            .map_err(|e| format!("Failed to resolve cities.json resource path: {}", e))?;
         fs::read_to_string(resource_path)
             .map_err(|e| format!("Failed to read cities.json: {}", e))
     }
@@ -209,9 +210,9 @@ fn load_countries_geojson(_app: AppHandle) -> Result<String, String> {
     // In production, use bundled resources
     #[cfg(not(debug_assertions))]
     {
-        let resource_path = app.path_resolver()
-            .resolve_resource("data/static/countries.geojson")
-            .ok_or("Failed to resolve resource path")?;
+        let resource_path = _app.path()
+            .resolve("data/static/countries.geojson", BaseDirectory::Resource)
+            .map_err(|e| format!("Failed to resolve resource path: {}", e))?;
 
         fs::read_to_string(resource_path)
             .map_err(|e| format!("Failed to read GeoJSON file: {}", e))
@@ -239,9 +240,9 @@ fn get_cache_dir(_app: &AppHandle) -> Result<PathBuf, String> {
 
     #[cfg(not(debug_assertions))]
     {
-        let app_data_dir = app.path_resolver()
+        let app_data_dir = _app.path()
             .app_data_dir()
-            .ok_or("Failed to get app data directory")?;
+            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
         let cache_dir = app_data_dir.join("cache");
 
         if !cache_dir.exists() {
@@ -273,9 +274,9 @@ fn get_config_dir(_app: &AppHandle) -> Result<PathBuf, String> {
 
     #[cfg(not(debug_assertions))]
     {
-        let app_data_dir = app.path_resolver()
+        let app_data_dir = _app.path()
             .app_data_dir()
-            .ok_or("Failed to get app data directory")?;
+            .map_err(|e| format!("Failed to get app data directory: {}", e))?;
         let config_dir = app_data_dir.join("config");
 
         if !config_dir.exists() {
@@ -343,9 +344,9 @@ fn load_rss_feeds_list(_app: &AppHandle) -> Result<RssFeedList, String> {
 
     #[cfg(not(debug_assertions))]
     {
-        let resource_path = app.path_resolver()
-            .resolve_resource("data/rss-feeds.json")
-            .ok_or("Failed to resolve RSS feeds resource path")?;
+        let resource_path = _app.path()
+            .resolve("data/rss-feeds.json", BaseDirectory::Resource)
+            .map_err(|e| format!("Failed to resolve RSS feeds resource path: {}", e))?;
 
         let feeds_content = fs::read_to_string(resource_path)
             .map_err(|e| format!("Failed to read RSS feeds file: {}", e))?;
@@ -374,9 +375,9 @@ fn load_scrape_targets(_app: &AppHandle) -> Result<HashMap<String, Vec<ScrapeTar
 
     #[cfg(not(debug_assertions))]
     {
-        let resource_path = _app.path_resolver()
-            .resolve_resource("data/scrape-targets.json")
-            .ok_or("Failed to resolve scrape-targets.json resource path")?;
+        let resource_path = _app.path()
+            .resolve("data/scrape-targets.json", BaseDirectory::Resource)
+            .map_err(|e| format!("Failed to resolve scrape-targets.json resource path: {}", e))?;
 
         let content = fs::read_to_string(resource_path)
             .map_err(|e| format!("Failed to read scrape-targets.json: {}", e))?;
@@ -1300,11 +1301,10 @@ fn main() {
     });
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .setup(move |app| {
-            if let Some(window) = app.get_window("main") {
+            if let Some(window) = app.get_webview_window("main") {
                 if configure_flag {
                     let _ = window.eval("window.__SCREENSAVER_CONFIGURE__ = true; window.dispatchEvent(new Event('screensaver-configure'));");
                 }

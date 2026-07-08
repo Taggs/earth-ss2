@@ -1,9 +1,9 @@
 import './style.css';
 import { Globe, CityEntry } from './globe';
-import { invoke } from '@tauri-apps/api/tauri';
+import { invoke } from '@tauri-apps/api/core';
 
 declare const window: Window & { __TAURI_IPC__?: unknown };
-import { open } from '@tauri-apps/api/shell';
+import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
 
 let globe: Globe | null = null;

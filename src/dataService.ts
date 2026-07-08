@@ -1,6 +1,6 @@
 // Data service for fetching country information from APIs
-import { fetch } from '@tauri-apps/api/http';
-import { invoke } from '@tauri-apps/api/tauri';
+import { fetch } from '@tauri-apps/plugin-http';
+import { invoke } from '@tauri-apps/api/core';
 
 export interface CountryData {
   name: string;

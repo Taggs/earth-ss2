@@ -1300,6 +1300,9 @@ fn main() {
     });
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_http::init())
         .setup(move |app| {
             if let Some(window) = app.get_window("main") {
                 if configure_flag {

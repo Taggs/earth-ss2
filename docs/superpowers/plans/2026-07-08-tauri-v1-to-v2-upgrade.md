@@ -684,3 +684,17 @@ git commit -m "chore: complete Tauri v1->v2 migration; verified build, launch, a
 1. **Keep `tauri-plugin-http`, or switch the two JS fetches to `window.fetch`?** This plan keeps the http plugin (faithful, lowest behavioral risk). Both REST Countries and World Bank send permissive CORS headers, so `window.fetch` would work from `tauri://localhost` and let us drop the http plugin + its capability entry entirely. Chosen: keep plugin-http. Confirm or request the simpler window.fetch route.
 2. **`shell` plugin vs. the newer `opener` plugin.** Tauri v2 introduced `tauri-plugin-opener` as the preferred way to open external URLs; `@tauri-apps/plugin-shell`'s `open()` still works and is used here. If `tauri migrate` (Task 2) rewrote the imports to `@tauri-apps/plugin-opener` instead, adapt Task 6's shell import to `import { open } from '@tauri-apps/plugin-opener'` and Task 5's permission to `opener:default` / `opener:allow-open-url`. This plan assumes plugin-shell.
 3. **HTTP capability scope breadth.** The plan preserves v1's `https://**` catch-all. If you prefer least-privilege, narrow `allow` to just `restcountries.com` and `api.worldbank.org` (the only hosts the JS fetch touches) and delete the catch-all.
+
+---
+
+## Execution Log — Blockers & Adjustments
+
+Recorded live during subagent-driven execution on branch `feat/tauri-v2-upgrade`.
+
+### Task 1 (complete, commit 216b221) — BLOCKER: E2E baseline is not "42 passed"
+The plan's Goal and Task 7 assume a 42/42 passing E2E baseline. **That baseline does not exist on the current v1 tree.** Actual baseline, reproduced deterministically across two runs:
+- Dev `cargo check`: **PASS** (clean, no warnings).
+- `node tests/e2e.test.cjs`: **11 passed, 1 failed, then the process aborts at test 12 of 42.** T1.3a fails (`#weather-api-url: missing`) and T1.7a throws an unhandled Playwright timeout clicking `[data-tab="weather"]` (element is `hidden`), which kills the run before Plans 2 & 3 (28 tests) execute.
+- Root cause: the weather tab was removed from the callout earlier (see CLAUDE.md "Known Limitations & TODOs"), but `tests/e2e.test.cjs` / `tests/test_status.md` were never updated. **Pre-existing, unrelated to the v2 migration.**
+
+**Adjustment to the regression gate (supersedes "42 passed" everywhere in this plan):** The migration's E2E path runs browser-only (no Tauri IPC), so the v2 changes cannot affect it. The gate for Tasks 6 and 7 is therefore: **E2E produces the SAME result as this baseline (11 passed / 1 failed / abort at T1.7a) — i.e. no *new* failures — plus a clean dev AND release `cargo check`/build.** Repairing the stale E2E suite is out of scope for this migration.

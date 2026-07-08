@@ -1,0 +1,33 @@
+Tauri v1 -> v2 migration: v1 regression baseline
+Recorded: 2026-07-08
+
+## Dev cargo check (src-tauri)
+`cd src-tauri && cargo check` -> Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 01s
+Result: PASS (no errors, no warnings)
+
+## E2E suite (tests/e2e.test.cjs against `npm run vite` on localhost:1420)
+Playwright chromium was not installed locally; ran `npx playwright install chromium` once, then re-ran the suite.
+
+Exact tally printed at the end of the run (reproduced identically across two consecutive runs):
+
+    SUMMARY  [PASS] 11 passed   [FAIL] 1 failed
+
+The suite does NOT complete all 42 tests. It runs Plan 1 (Settings UI + Weather features) up
+through test T1.6, fails T1.3a ("#weather-api-url: missing"), then throws an unhandled
+Playwright timeout error while attempting T1.7a (clicking `[data-tab="weather"]`, which
+resolves to a `hidden` element and never becomes visible/clickable). That uncaught exception
+aborts the run before Plans 2 and 3 (28 more tests) ever execute.
+
+Root cause (pre-existing, not introduced by this task): `tests/test_status.md` and the test
+file assume a Weather tab in the callout. Per CLAUDE.md's "Known Limitations & TODOs", the
+weather feature was already removed from the callout tabs (all weather Tauri commands were
+deleted) before this baseline was recorded, and the E2E suite was never updated to match. This
+is a pre-existing v1 defect in the test suite / app pairing, not a migration regression.
+
+Baseline tally for the migration regression gate (Task 7 comparison target):
+    11 passed, 1 failed, suite aborts after T1.3a/T1.7a (only 12 of 42 tests execute)
+
+KNOWN v1 DEFECTS (do not treat as migration regressions):
+- `npm run build` is broken on v1 (recursive beforeBuildCommand). Repaired in Task 4.
+- Release cargo build is broken on v1 (_app/app mismatch). Repaired in Task 3.
+Baseline gate for the migration = E2E pass count above + dev `cargo check`.

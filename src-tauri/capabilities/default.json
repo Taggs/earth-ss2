@@ -10,7 +10,6 @@
     {
       "identifier": "http:default",
       "allow": [
-        { "url": "https://restcountries.com/v3.1/**" },
         { "url": "https://api.worldbank.org/v2/**" },
         { "url": "https://api.openweathermap.org/**" }
       ]

@@ -1,6 +1,14 @@
 // Data service for fetching country information from APIs
 import { fetch } from '@tauri-apps/plugin-http';
 import { invoke } from '@tauri-apps/api/core';
+import {
+  CountriesMetaFile,
+  CountryMeta,
+  flagUrlForIso2,
+  parseWorldBankIndicator,
+} from './countryLogic';
+
+export { flagUrlForIso2 } from './countryLogic';
 
 export interface CountryData {
   name: string;
@@ -80,137 +88,142 @@ export function getCachedFlagUrl(iso2: string, fallback: string): string {
   return flagBlobCache.get(iso2) ?? fallback;
 }
 
+// Bundled country metadata (ISO2 → CountryMeta), loaded once from the Rust backend.
+let countryMetaMap: Map<string, CountryMeta> | null = null;
+let countryMetaPromise: Promise<Map<string, CountryMeta>> | null = null;
+
 /**
- * Fetch country data from REST Countries API
+ * Load bundled country metadata (name, iso3, capital, languages, currencies, area)
+ * from data/static/countries-meta.json via the Rust backend. Cached after first load.
  */
-export async function fetchRestCountriesData(iso2Code: string): Promise<Partial<CountryData>> {
-  try {
-    const response = await fetch(`https://restcountries.com/v3.1/alpha/${iso2Code}`, {
-      method: 'GET',
-    });
-    if (!response.ok) {
-      console.warn(`REST Countries API failed for ${iso2Code}: ${response.status}`);
-      return {};
+export async function loadCountryMeta(): Promise<Map<string, CountryMeta>> {
+  if (countryMetaMap) return countryMetaMap;
+  if (countryMetaPromise) return countryMetaPromise;
+
+  countryMetaPromise = (async () => {
+    const raw = await invoke<string>('load_countries_meta');
+    const parsed = JSON.parse(raw) as CountriesMetaFile;
+    const map = new Map<string, CountryMeta>();
+    for (const [iso2, meta] of Object.entries(parsed.countries)) {
+      map.set(iso2.toUpperCase(), meta);
     }
+    countryMetaMap = map;
+    return map;
+  })();
 
-    const data = await response.json() as any[];
-    if (!data || data.length === 0) return {};
-
-    const country = data[0];
-
-    return {
-      name: country.name?.common || '',
-      iso3: country.cca3 || '',
-      population: country.population,
-      capital: country.capital?.[0] || '',
-      languages: country.languages ? Object.values(country.languages) : [],
-      currencies: country.currencies ? Object.keys(country.currencies) : [],
-      flag: country.flags?.svg || country.flags?.png || '',
-      region: country.region || '',
-      area: country.area,
-    };
+  try {
+    return await countryMetaPromise;
   } catch (error) {
-    console.error(`Error fetching REST Countries data for ${iso2Code}:`, error);
-    return {};
+    countryMetaPromise = null; // allow retry on next call
+    throw error;
   }
 }
 
 /**
- * Fetch GDP data from World Bank API
- * Note: World Bank API uses 3-letter ISO codes
+ * Fetch a single most-recent World Bank indicator value by ISO3 code.
+ * World Bank uses 3-letter ISO codes and returns [metadata, dataPoints].
  */
-export async function fetchWorldBankGDP(iso3Code: string): Promise<number | undefined> {
+async function fetchWorldBankIndicator(iso3Code: string, indicator: string): Promise<number | undefined> {
   try {
-    // Get most recent year's GDP data
     const response = await fetch(
-      `https://api.worldbank.org/v2/country/${iso3Code}/indicator/NY.GDP.MKTP.CD?format=json&per_page=1&date=2020:2023`,
+      `https://api.worldbank.org/v2/country/${iso3Code}/indicator/${indicator}?format=json&per_page=5&date=2019:2024`,
       {
         method: 'GET',
       }
     );
 
     if (!response.ok) {
-      console.warn(`World Bank API failed for ${iso3Code}: ${response.status}`);
+      console.warn(`World Bank API failed for ${iso3Code}/${indicator}: ${response.status}`);
       return undefined;
     }
 
-    const data = await response.json() as any;
-
-    // World Bank returns [metadata, data]
-    if (data && Array.isArray(data) && data.length > 1 && data[1]?.length > 0) {
-      const gdpValue = data[1][0]?.value;
-      return gdpValue ? Math.round(gdpValue) : undefined;
-    }
-
-    return undefined;
+    return parseWorldBankIndicator(await response.json());
   } catch (error) {
-    console.error(`Error fetching World Bank GDP for ${iso3Code}:`, error);
+    console.error(`Error fetching World Bank ${indicator} for ${iso3Code}:`, error);
     return undefined;
   }
 }
 
 /**
- * Get complete country data by ISO2 code
- * Combines REST Countries and World Bank data
+ * Fetch GDP (current US$) from the World Bank API.
+ */
+export async function fetchWorldBankGDP(iso3Code: string): Promise<number | undefined> {
+  return fetchWorldBankIndicator(iso3Code, 'NY.GDP.MKTP.CD');
+}
+
+/**
+ * Fetch total population from the World Bank API.
+ */
+export async function fetchWorldBankPopulation(iso3Code: string): Promise<number | undefined> {
+  return fetchWorldBankIndicator(iso3Code, 'SP.POP.TOTL');
+}
+
+/**
+ * Get complete country data by ISO2 code.
+ * Composes bundled metadata (name, iso3, capital, languages, currencies, area)
+ * with live World Bank GDP + population. Bundled metadata alone is enough to
+ * populate a record; the live World Bank stats degrade to undefined when offline.
  */
 export async function getCountryData(iso2Code: string): Promise<CountryData | null> {
+  const iso2 = iso2Code.toUpperCase();
+
   // 1. In-memory cache
-  if (countryDataCache.has(iso2Code)) {
-    return countryDataCache.get(iso2Code)!;
+  if (countryDataCache.has(iso2)) {
+    return countryDataCache.get(iso2)!;
   }
 
   // 2. File cache (via Tauri, < 30 days TTL)
   try {
-    const cached = await invoke<CountryData | null>('get_country_cache', { iso2: iso2Code });
+    const cached = await invoke<CountryData | null>('get_country_cache', { iso2 });
     if (cached) {
-      countryDataCache.set(iso2Code, cached);
+      countryDataCache.set(iso2, cached);
       return cached;
     }
   } catch { /* non-Tauri env — silently skip */ }
 
-  // 3. Network fetch (REST Countries + World Bank)
+  // 3. Bundled metadata (name/capital/languages/etc.) + live World Bank stats
   try {
-    // Fetch REST Countries data (includes population)
-    const restData = await fetchRestCountriesData(iso2Code);
-
-    if (!restData.name) {
-      return null; // Country not found
+    const meta = (await loadCountryMeta()).get(iso2);
+    if (!meta || !meta.name) {
+      return null; // Not in the bundled dataset
     }
 
-    // Fetch World Bank GDP if we have ISO3 code
     let gdp: number | undefined;
-    if (restData.iso3) {
-      gdp = await fetchWorldBankGDP(restData.iso3);
+    let population: number | undefined;
+    if (meta.iso3) {
+      [gdp, population] = await Promise.all([
+        fetchWorldBankGDP(meta.iso3),
+        fetchWorldBankPopulation(meta.iso3),
+      ]);
     }
+
+    const flag = flagUrlForIso2(iso2);
 
     const countryData: CountryData = {
-      name: restData.name,
-      iso2: iso2Code.toUpperCase(),
-      iso3: restData.iso3 || '',
-      population: restData.population,
+      name: meta.name,
+      iso2,
+      iso3: meta.iso3 || '',
+      population,
       gdp,
-      capital: restData.capital,
-      languages: restData.languages,
-      currencies: restData.currencies,
-      flag: restData.flag,
-      region: restData.region,
-      area: restData.area,
+      capital: meta.capital,
+      languages: meta.languages,
+      currencies: meta.currencies,
+      flag,
+      area: meta.area,
     };
 
     // Cache in memory
-    countryDataCache.set(iso2Code, countryData);
+    countryDataCache.set(iso2, countryData);
 
     // Write-behind to file cache (fire and forget)
-    invoke('set_country_cache', { iso2: iso2Code, data: countryData }).catch(() => {});
+    invoke('set_country_cache', { iso2, data: countryData }).catch(() => {});
 
     // Fire-and-forget flag pre-load so it's ready by the time the callout renders
-    if (countryData.flag) {
-      preloadFlagImage(iso2Code, countryData.flag);
-    }
+    preloadFlagImage(iso2, flag);
 
     return countryData;
   } catch (error) {
-    console.error(`Error getting country data for ${iso2Code}:`, error);
+    console.error(`Error getting country data for ${iso2}:`, error);
     return null;
   }
 }

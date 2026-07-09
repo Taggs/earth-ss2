@@ -5,7 +5,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
-import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl } from './dataService';
+import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
+import { resolveCountryName } from './countryLogic';
 
 let globe: Globe | null = null;
 let selectedCountry: string | null = null;
@@ -473,17 +474,16 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
     callout.classList.remove('hidden');
   }
 
-  // Set flag from country data (best-effort, non-blocking)
+  // Set flag from the ISO2 code (derivable without any fetch); hide if it fails
   const flagEl = document.getElementById('country-flag') as HTMLImageElement | null;
-  if (flagEl) {
-    const countryData = await getCountryData(city.iso2).catch(() => null);
-    if (countryData?.flag) {
-      flagEl.src = getCachedFlagUrl(city.iso2, countryData.flag);
-      flagEl.alt = `${countryData.name} flag`;
-      flagEl.style.display = '';
-    } else {
-      flagEl.style.display = 'none';
-    }
+  if (flagEl && city.iso2) {
+    const flagUrl = flagUrlForIso2(city.iso2);
+    flagEl.onerror = () => { flagEl.style.display = 'none'; };
+    flagEl.src = getCachedFlagUrl(city.iso2, flagUrl);
+    flagEl.alt = `${city.name} flag`;
+    flagEl.style.display = '';
+  } else if (flagEl) {
+    flagEl.style.display = 'none';
   }
 
   setTabMode('city');
@@ -579,18 +579,20 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
   }
 
   // Instant feedback: show name from GeoJSON (already in memory) before any API call
+  const geoName = globe?.getCountryName(iso2) ?? null;
   const immediateData: CountryData = {
-    name: globe?.getCountryName(iso2) ?? iso2,
+    name: resolveCountryName(null, geoName, iso2),
     iso2,
     iso3: '',
   };
   updateCallout(immediateData, null, isAutoSelect);
 
-  // Fetch country data; fall back to a minimal offline record rather than silently failing
+  // Fetch country data; fall back to the GeoJSON name (never the ISO2 code) so the
+  // header keeps a human-readable name and its flag even when stats are unavailable
   const fetchedData = await getCountryData(iso2);
   const data: CountryData = fetchedData ?? {
-    name: iso2,
-    iso2: iso2,
+    name: resolveCountryName(null, geoName, iso2),
+    iso2,
     iso3: '',
   };
   if (!fetchedData) {
@@ -638,11 +640,15 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
   // Set country name
   nameEl.textContent = data.name;
 
-  // Set country flag (use pre-loaded blob URL if ready, else fall back to remote URL)
+  // Set country flag. The URL is derivable from the ISO2 code alone, so the flag
+  // renders even when country stats are unavailable. Hide it (never show broken)
+  // if the image fails to load.
   const flagEl = document.getElementById('country-flag') as HTMLImageElement | null;
   if (flagEl) {
-    if (data.flag) {
-      flagEl.src = getCachedFlagUrl(data.iso2, data.flag);
+    if (data.iso2) {
+      const flagUrl = data.flag || flagUrlForIso2(data.iso2);
+      flagEl.onerror = () => { flagEl.style.display = 'none'; };
+      flagEl.src = getCachedFlagUrl(data.iso2, flagUrl);
       flagEl.alt = `${data.name} flag`;
       flagEl.style.display = '';
     } else {

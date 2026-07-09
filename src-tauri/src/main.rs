@@ -192,6 +192,29 @@ fn load_cities_json(_app: AppHandle) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn load_countries_meta(_app: AppHandle) -> Result<String, String> {
+    #[cfg(debug_assertions)]
+    {
+        let project_dir = std::env::current_dir()
+            .map_err(|e| format!("Failed to get current directory: {}", e))?;
+        let project_root = project_dir.parent()
+            .ok_or("Failed to get parent directory")?;
+        let path = project_root.join("data/static/countries-meta.json");
+        return fs::read_to_string(&path)
+            .map_err(|e| format!("Failed to read countries-meta.json in dev mode: {} (path: {:?})", e, path));
+    }
+
+    #[cfg(not(debug_assertions))]
+    {
+        let resource_path = _app.path()
+            .resolve("data/static/countries-meta.json", BaseDirectory::Resource)
+            .map_err(|e| format!("Failed to resolve countries-meta.json resource path: {}", e))?;
+        fs::read_to_string(resource_path)
+            .map_err(|e| format!("Failed to read countries-meta.json: {}", e))
+    }
+}
+
+#[tauri::command]
 fn load_countries_geojson(_app: AppHandle) -> Result<String, String> {
     // In dev mode, read from project directory
     #[cfg(debug_assertions)]
@@ -951,7 +974,7 @@ fn current_unix_ts() -> u64 {
 #[tauri::command]
 async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
     let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("country-cache.json");
+    let cache_file = cache_dir.join("country-cache-v2.json");
 
     if !cache_file.exists() {
         return Ok(None);
@@ -977,7 +1000,7 @@ async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_
 #[tauri::command]
 async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("country-cache.json");
+    let cache_file = cache_dir.join("country-cache-v2.json");
 
     let mut cache: HashMap<String, CountryCacheEntry> = if cache_file.exists() {
         let content = fs::read_to_string(&cache_file)
@@ -989,7 +1012,7 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
 
     cache.insert(iso2.to_uppercase(), CountryCacheEntry { data, cached_at: current_unix_ts() });
 
-    let temp_file = cache_dir.join("country-cache.json.tmp");
+    let temp_file = cache_dir.join("country-cache-v2.json.tmp");
     let cache_json = serde_json::to_string_pretty(&cache)
         .map_err(|e| format!("Failed to serialize country cache: {}", e))?;
 
@@ -1317,6 +1340,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             load_countries_geojson,
+            load_countries_meta,
             load_cities_json,
             fetch_rss_feeds,
             fetch_newsapi,

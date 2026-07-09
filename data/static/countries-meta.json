@@ -1,0 +1,3445 @@
+{
+  "_meta": {
+    "source": "https://github.com/mledoze/countries",
+    "license": "ODbL-1.0",
+    "attribution": "Country metadata © mledoze/countries contributors, licensed under the Open Database License (ODbL) v1.0.",
+    "generated": "2026-07-09T15:01:53.463Z",
+    "schemaVersion": 2,
+    "count": 250,
+    "note": "Population is not part of the upstream dataset; it is fetched at runtime from the World Bank API (SP.POP.TOTL)."
+  },
+  "countries": {
+    "AW": {
+      "iso2": "AW",
+      "iso3": "ABW",
+      "name": "Aruba",
+      "capital": "Oranjestad",
+      "languages": [
+        "Dutch",
+        "Papiamento"
+      ],
+      "currencies": [
+        "AWG"
+      ],
+      "area": 180
+    },
+    "AF": {
+      "iso2": "AF",
+      "iso3": "AFG",
+      "name": "Afghanistan",
+      "capital": "Kabul",
+      "languages": [
+        "Dari",
+        "Pashto",
+        "Turkmen"
+      ],
+      "currencies": [
+        "AFN"
+      ],
+      "area": 652230
+    },
+    "AO": {
+      "iso2": "AO",
+      "iso3": "AGO",
+      "name": "Angola",
+      "capital": "Luanda",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "AOA"
+      ],
+      "area": 1246700
+    },
+    "AI": {
+      "iso2": "AI",
+      "iso3": "AIA",
+      "name": "Anguilla",
+      "capital": "The Valley",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 91
+    },
+    "AX": {
+      "iso2": "AX",
+      "iso3": "ALA",
+      "name": "Åland Islands",
+      "capital": "Mariehamn",
+      "languages": [
+        "Swedish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 1580
+    },
+    "AL": {
+      "iso2": "AL",
+      "iso3": "ALB",
+      "name": "Albania",
+      "capital": "Tirana",
+      "languages": [
+        "Albanian"
+      ],
+      "currencies": [
+        "ALL"
+      ],
+      "area": 28748
+    },
+    "AD": {
+      "iso2": "AD",
+      "iso3": "AND",
+      "name": "Andorra",
+      "capital": "Andorra la Vella",
+      "languages": [
+        "Catalan"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 468
+    },
+    "AE": {
+      "iso2": "AE",
+      "iso3": "ARE",
+      "name": "United Arab Emirates",
+      "capital": "Abu Dhabi",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "AED"
+      ],
+      "area": 83600
+    },
+    "AR": {
+      "iso2": "AR",
+      "iso3": "ARG",
+      "name": "Argentina",
+      "capital": "Buenos Aires",
+      "languages": [
+        "Guaraní",
+        "Spanish"
+      ],
+      "currencies": [
+        "ARS"
+      ],
+      "area": 2780400
+    },
+    "AM": {
+      "iso2": "AM",
+      "iso3": "ARM",
+      "name": "Armenia",
+      "capital": "Yerevan",
+      "languages": [
+        "Armenian"
+      ],
+      "currencies": [
+        "AMD"
+      ],
+      "area": 29743
+    },
+    "AS": {
+      "iso2": "AS",
+      "iso3": "ASM",
+      "name": "American Samoa",
+      "capital": "Pago Pago",
+      "languages": [
+        "English",
+        "Samoan"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 199
+    },
+    "AQ": {
+      "iso2": "AQ",
+      "iso3": "ATA",
+      "name": "Antarctica",
+      "capital": "",
+      "languages": [],
+      "currencies": [],
+      "area": 14000000
+    },
+    "TF": {
+      "iso2": "TF",
+      "iso3": "ATF",
+      "name": "French Southern and Antarctic Lands",
+      "capital": "Port-aux-Français",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 7747
+    },
+    "AG": {
+      "iso2": "AG",
+      "iso3": "ATG",
+      "name": "Antigua and Barbuda",
+      "capital": "Saint John's",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 442
+    },
+    "AU": {
+      "iso2": "AU",
+      "iso3": "AUS",
+      "name": "Australia",
+      "capital": "Canberra",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "AUD"
+      ],
+      "area": 7692024
+    },
+    "AT": {
+      "iso2": "AT",
+      "iso3": "AUT",
+      "name": "Austria",
+      "capital": "Vienna",
+      "languages": [
+        "Austro-Bavarian German"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 83871
+    },
+    "AZ": {
+      "iso2": "AZ",
+      "iso3": "AZE",
+      "name": "Azerbaijan",
+      "capital": "Baku",
+      "languages": [
+        "Azerbaijani",
+        "Russian"
+      ],
+      "currencies": [
+        "AZN"
+      ],
+      "area": 86600
+    },
+    "BI": {
+      "iso2": "BI",
+      "iso3": "BDI",
+      "name": "Burundi",
+      "capital": "Gitega",
+      "languages": [
+        "French",
+        "Kirundi"
+      ],
+      "currencies": [
+        "BIF"
+      ],
+      "area": 27834
+    },
+    "BE": {
+      "iso2": "BE",
+      "iso3": "BEL",
+      "name": "Belgium",
+      "capital": "Brussels",
+      "languages": [
+        "German",
+        "French",
+        "Dutch"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 30528
+    },
+    "BJ": {
+      "iso2": "BJ",
+      "iso3": "BEN",
+      "name": "Benin",
+      "capital": "Porto-Novo",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 112622
+    },
+    "BF": {
+      "iso2": "BF",
+      "iso3": "BFA",
+      "name": "Burkina Faso",
+      "capital": "Ouagadougou",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 272967
+    },
+    "BD": {
+      "iso2": "BD",
+      "iso3": "BGD",
+      "name": "Bangladesh",
+      "capital": "Dhaka",
+      "languages": [
+        "Bengali"
+      ],
+      "currencies": [
+        "BDT"
+      ],
+      "area": 147570
+    },
+    "BG": {
+      "iso2": "BG",
+      "iso3": "BGR",
+      "name": "Bulgaria",
+      "capital": "Sofia",
+      "languages": [
+        "Bulgarian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 110879
+    },
+    "BH": {
+      "iso2": "BH",
+      "iso3": "BHR",
+      "name": "Bahrain",
+      "capital": "Manama",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "BHD"
+      ],
+      "area": 765
+    },
+    "BS": {
+      "iso2": "BS",
+      "iso3": "BHS",
+      "name": "Bahamas",
+      "capital": "Nassau",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "BSD",
+        "USD"
+      ],
+      "area": 13943
+    },
+    "BA": {
+      "iso2": "BA",
+      "iso3": "BIH",
+      "name": "Bosnia and Herzegovina",
+      "capital": "Sarajevo",
+      "languages": [
+        "Bosnian",
+        "Croatian",
+        "Serbian"
+      ],
+      "currencies": [
+        "BAM"
+      ],
+      "area": 51209
+    },
+    "BL": {
+      "iso2": "BL",
+      "iso3": "BLM",
+      "name": "Saint Barthélemy",
+      "capital": "Gustavia",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 21
+    },
+    "SH": {
+      "iso2": "SH",
+      "iso3": "SHN",
+      "name": "Saint Helena, Ascension and Tristan da Cunha",
+      "capital": "Jamestown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GBP",
+        "SHP"
+      ],
+      "area": 394
+    },
+    "BY": {
+      "iso2": "BY",
+      "iso3": "BLR",
+      "name": "Belarus",
+      "capital": "Minsk",
+      "languages": [
+        "Belarusian",
+        "Russian"
+      ],
+      "currencies": [
+        "BYN"
+      ],
+      "area": 207600
+    },
+    "BZ": {
+      "iso2": "BZ",
+      "iso3": "BLZ",
+      "name": "Belize",
+      "capital": "Belmopan",
+      "languages": [
+        "Belizean Creole",
+        "English",
+        "Spanish"
+      ],
+      "currencies": [
+        "BZD"
+      ],
+      "area": 22966
+    },
+    "BM": {
+      "iso2": "BM",
+      "iso3": "BMU",
+      "name": "Bermuda",
+      "capital": "Hamilton",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "BMD"
+      ],
+      "area": 54
+    },
+    "BO": {
+      "iso2": "BO",
+      "iso3": "BOL",
+      "name": "Bolivia",
+      "capital": "Sucre",
+      "languages": [
+        "Aymara",
+        "Guaraní",
+        "Quechua",
+        "Spanish"
+      ],
+      "currencies": [
+        "BOB"
+      ],
+      "area": 1098581
+    },
+    "BQ": {
+      "iso2": "BQ",
+      "iso3": "BES",
+      "name": "Caribbean Netherlands",
+      "capital": "Kralendijk",
+      "languages": [
+        "English",
+        "Dutch",
+        "Papiamento"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 328
+    },
+    "BR": {
+      "iso2": "BR",
+      "iso3": "BRA",
+      "name": "Brazil",
+      "capital": "Brasília",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "BRL"
+      ],
+      "area": 8515767
+    },
+    "BB": {
+      "iso2": "BB",
+      "iso3": "BRB",
+      "name": "Barbados",
+      "capital": "Bridgetown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "BBD"
+      ],
+      "area": 430
+    },
+    "BN": {
+      "iso2": "BN",
+      "iso3": "BRN",
+      "name": "Brunei",
+      "capital": "Bandar Seri Begawan",
+      "languages": [
+        "Malay"
+      ],
+      "currencies": [
+        "BND",
+        "SGD"
+      ],
+      "area": 5765
+    },
+    "BT": {
+      "iso2": "BT",
+      "iso3": "BTN",
+      "name": "Bhutan",
+      "capital": "Thimphu",
+      "languages": [
+        "Dzongkha"
+      ],
+      "currencies": [
+        "BTN",
+        "INR"
+      ],
+      "area": 38394
+    },
+    "BV": {
+      "iso2": "BV",
+      "iso3": "BVT",
+      "name": "Bouvet Island",
+      "capital": "",
+      "languages": [
+        "Norwegian"
+      ],
+      "currencies": [],
+      "area": 49
+    },
+    "BW": {
+      "iso2": "BW",
+      "iso3": "BWA",
+      "name": "Botswana",
+      "capital": "Gaborone",
+      "languages": [
+        "English",
+        "Tswana"
+      ],
+      "currencies": [
+        "BWP"
+      ],
+      "area": 582000
+    },
+    "CF": {
+      "iso2": "CF",
+      "iso3": "CAF",
+      "name": "Central African Republic",
+      "capital": "Bangui",
+      "languages": [
+        "French",
+        "Sango"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 622984
+    },
+    "CA": {
+      "iso2": "CA",
+      "iso3": "CAN",
+      "name": "Canada",
+      "capital": "Ottawa",
+      "languages": [
+        "English",
+        "French"
+      ],
+      "currencies": [
+        "CAD"
+      ],
+      "area": 9984670
+    },
+    "CC": {
+      "iso2": "CC",
+      "iso3": "CCK",
+      "name": "Cocos (Keeling) Islands",
+      "capital": "West Island",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "AUD"
+      ],
+      "area": 14
+    },
+    "CH": {
+      "iso2": "CH",
+      "iso3": "CHE",
+      "name": "Switzerland",
+      "capital": "Bern",
+      "languages": [
+        "French",
+        "Swiss German",
+        "Italian",
+        "Romansh"
+      ],
+      "currencies": [
+        "CHF"
+      ],
+      "area": 41284
+    },
+    "CL": {
+      "iso2": "CL",
+      "iso3": "CHL",
+      "name": "Chile",
+      "capital": "Santiago",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "CLP"
+      ],
+      "area": 756102
+    },
+    "CN": {
+      "iso2": "CN",
+      "iso3": "CHN",
+      "name": "China",
+      "capital": "Beijing",
+      "languages": [
+        "Chinese"
+      ],
+      "currencies": [
+        "CNY"
+      ],
+      "area": 9706961
+    },
+    "CI": {
+      "iso2": "CI",
+      "iso3": "CIV",
+      "name": "Ivory Coast",
+      "capital": "Yamoussoukro",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 322463
+    },
+    "CM": {
+      "iso2": "CM",
+      "iso3": "CMR",
+      "name": "Cameroon",
+      "capital": "Yaoundé",
+      "languages": [
+        "English",
+        "French"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 475442
+    },
+    "CD": {
+      "iso2": "CD",
+      "iso3": "COD",
+      "name": "DR Congo",
+      "capital": "Kinshasa",
+      "languages": [
+        "French",
+        "Kikongo",
+        "Lingala",
+        "Tshiluba",
+        "Swahili"
+      ],
+      "currencies": [
+        "CDF"
+      ],
+      "area": 2344858
+    },
+    "CG": {
+      "iso2": "CG",
+      "iso3": "COG",
+      "name": "Congo",
+      "capital": "Brazzaville",
+      "languages": [
+        "French",
+        "Kikongo",
+        "Lingala"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 342000
+    },
+    "CK": {
+      "iso2": "CK",
+      "iso3": "COK",
+      "name": "Cook Islands",
+      "capital": "Avarua",
+      "languages": [
+        "English",
+        "Cook Islands Māori"
+      ],
+      "currencies": [
+        "CKD",
+        "NZD"
+      ],
+      "area": 236
+    },
+    "CO": {
+      "iso2": "CO",
+      "iso3": "COL",
+      "name": "Colombia",
+      "capital": "Bogotá",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "COP"
+      ],
+      "area": 1141748
+    },
+    "KM": {
+      "iso2": "KM",
+      "iso3": "COM",
+      "name": "Comoros",
+      "capital": "Moroni",
+      "languages": [
+        "Arabic",
+        "French",
+        "Comorian"
+      ],
+      "currencies": [
+        "KMF"
+      ],
+      "area": 1862
+    },
+    "CV": {
+      "iso2": "CV",
+      "iso3": "CPV",
+      "name": "Cape Verde",
+      "capital": "Praia",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "CVE"
+      ],
+      "area": 4033
+    },
+    "CR": {
+      "iso2": "CR",
+      "iso3": "CRI",
+      "name": "Costa Rica",
+      "capital": "San José",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "CRC"
+      ],
+      "area": 51100
+    },
+    "CU": {
+      "iso2": "CU",
+      "iso3": "CUB",
+      "name": "Cuba",
+      "capital": "Havana",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "CUC",
+        "CUP"
+      ],
+      "area": 109884
+    },
+    "CW": {
+      "iso2": "CW",
+      "iso3": "CUW",
+      "name": "Curaçao",
+      "capital": "Willemstad",
+      "languages": [
+        "English",
+        "Dutch",
+        "Papiamento"
+      ],
+      "currencies": [
+        "ANG"
+      ],
+      "area": 444
+    },
+    "CX": {
+      "iso2": "CX",
+      "iso3": "CXR",
+      "name": "Christmas Island",
+      "capital": "Flying Fish Cove",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "AUD"
+      ],
+      "area": 135
+    },
+    "KY": {
+      "iso2": "KY",
+      "iso3": "CYM",
+      "name": "Cayman Islands",
+      "capital": "George Town",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "KYD"
+      ],
+      "area": 264
+    },
+    "CY": {
+      "iso2": "CY",
+      "iso3": "CYP",
+      "name": "Cyprus",
+      "capital": "Nicosia",
+      "languages": [
+        "Greek",
+        "Turkish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 9251
+    },
+    "CZ": {
+      "iso2": "CZ",
+      "iso3": "CZE",
+      "name": "Czechia",
+      "capital": "Prague",
+      "languages": [
+        "Czech",
+        "Slovak"
+      ],
+      "currencies": [
+        "CZK"
+      ],
+      "area": 78865
+    },
+    "DE": {
+      "iso2": "DE",
+      "iso3": "DEU",
+      "name": "Germany",
+      "capital": "Berlin",
+      "languages": [
+        "German"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 357114
+    },
+    "DJ": {
+      "iso2": "DJ",
+      "iso3": "DJI",
+      "name": "Djibouti",
+      "capital": "Djibouti",
+      "languages": [
+        "Arabic",
+        "French"
+      ],
+      "currencies": [
+        "DJF"
+      ],
+      "area": 23200
+    },
+    "DM": {
+      "iso2": "DM",
+      "iso3": "DMA",
+      "name": "Dominica",
+      "capital": "Roseau",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 751
+    },
+    "DK": {
+      "iso2": "DK",
+      "iso3": "DNK",
+      "name": "Denmark",
+      "capital": "Copenhagen",
+      "languages": [
+        "Danish"
+      ],
+      "currencies": [
+        "DKK"
+      ],
+      "area": 43094
+    },
+    "DO": {
+      "iso2": "DO",
+      "iso3": "DOM",
+      "name": "Dominican Republic",
+      "capital": "Santo Domingo",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "DOP"
+      ],
+      "area": 48671
+    },
+    "DZ": {
+      "iso2": "DZ",
+      "iso3": "DZA",
+      "name": "Algeria",
+      "capital": "Algiers",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "DZD"
+      ],
+      "area": 2381741
+    },
+    "EC": {
+      "iso2": "EC",
+      "iso3": "ECU",
+      "name": "Ecuador",
+      "capital": "Quito",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 276841
+    },
+    "EG": {
+      "iso2": "EG",
+      "iso3": "EGY",
+      "name": "Egypt",
+      "capital": "Cairo",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "EGP"
+      ],
+      "area": 1002450
+    },
+    "ER": {
+      "iso2": "ER",
+      "iso3": "ERI",
+      "name": "Eritrea",
+      "capital": "Asmara",
+      "languages": [
+        "Arabic",
+        "English",
+        "Tigrinya"
+      ],
+      "currencies": [
+        "ERN"
+      ],
+      "area": 117600
+    },
+    "EH": {
+      "iso2": "EH",
+      "iso3": "ESH",
+      "name": "Western Sahara",
+      "capital": "El Aaiún",
+      "languages": [
+        "Berber",
+        "Hassaniya",
+        "Spanish"
+      ],
+      "currencies": [
+        "DZD",
+        "MAD",
+        "MRU"
+      ],
+      "area": 266000
+    },
+    "ES": {
+      "iso2": "ES",
+      "iso3": "ESP",
+      "name": "Spain",
+      "capital": "Madrid",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 505992
+    },
+    "EE": {
+      "iso2": "EE",
+      "iso3": "EST",
+      "name": "Estonia",
+      "capital": "Tallinn",
+      "languages": [
+        "Estonian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 45227
+    },
+    "ET": {
+      "iso2": "ET",
+      "iso3": "ETH",
+      "name": "Ethiopia",
+      "capital": "Addis Ababa",
+      "languages": [
+        "Amharic"
+      ],
+      "currencies": [
+        "ETB"
+      ],
+      "area": 1104300
+    },
+    "FI": {
+      "iso2": "FI",
+      "iso3": "FIN",
+      "name": "Finland",
+      "capital": "Helsinki",
+      "languages": [
+        "Finnish",
+        "Swedish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 338424
+    },
+    "FJ": {
+      "iso2": "FJ",
+      "iso3": "FJI",
+      "name": "Fiji",
+      "capital": "Suva",
+      "languages": [
+        "English",
+        "Fijian",
+        "Fiji Hindi"
+      ],
+      "currencies": [
+        "FJD"
+      ],
+      "area": 18272
+    },
+    "FK": {
+      "iso2": "FK",
+      "iso3": "FLK",
+      "name": "Falkland Islands",
+      "capital": "Stanley",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "FKP"
+      ],
+      "area": 12173
+    },
+    "FR": {
+      "iso2": "FR",
+      "iso3": "FRA",
+      "name": "France",
+      "capital": "Paris",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 551695
+    },
+    "FO": {
+      "iso2": "FO",
+      "iso3": "FRO",
+      "name": "Faroe Islands",
+      "capital": "Tórshavn",
+      "languages": [
+        "Danish",
+        "Faroese"
+      ],
+      "currencies": [
+        "DKK",
+        "FOK"
+      ],
+      "area": 1393
+    },
+    "FM": {
+      "iso2": "FM",
+      "iso3": "FSM",
+      "name": "Micronesia",
+      "capital": "Palikir",
+      "languages": [
+        "English"
+      ],
+      "currencies": [],
+      "area": 702
+    },
+    "GA": {
+      "iso2": "GA",
+      "iso3": "GAB",
+      "name": "Gabon",
+      "capital": "Libreville",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 267668
+    },
+    "GB": {
+      "iso2": "GB",
+      "iso3": "GBR",
+      "name": "United Kingdom",
+      "capital": "London",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GBP"
+      ],
+      "area": 242900
+    },
+    "GE": {
+      "iso2": "GE",
+      "iso3": "GEO",
+      "name": "Georgia",
+      "capital": "Tbilisi",
+      "languages": [
+        "Georgian"
+      ],
+      "currencies": [
+        "GEL"
+      ],
+      "area": 69700
+    },
+    "GG": {
+      "iso2": "GG",
+      "iso3": "GGY",
+      "name": "Guernsey",
+      "capital": "St. Peter Port",
+      "languages": [
+        "English",
+        "French",
+        "Guernésiais"
+      ],
+      "currencies": [
+        "GBP",
+        "GGP"
+      ],
+      "area": 78
+    },
+    "GH": {
+      "iso2": "GH",
+      "iso3": "GHA",
+      "name": "Ghana",
+      "capital": "Accra",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GHS"
+      ],
+      "area": 238533
+    },
+    "GI": {
+      "iso2": "GI",
+      "iso3": "GIB",
+      "name": "Gibraltar",
+      "capital": "Gibraltar",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GIP"
+      ],
+      "area": 6
+    },
+    "GN": {
+      "iso2": "GN",
+      "iso3": "GIN",
+      "name": "Guinea",
+      "capital": "Conakry",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "GNF"
+      ],
+      "area": 245857
+    },
+    "GP": {
+      "iso2": "GP",
+      "iso3": "GLP",
+      "name": "Guadeloupe",
+      "capital": "Basse-Terre",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 1628
+    },
+    "GM": {
+      "iso2": "GM",
+      "iso3": "GMB",
+      "name": "Gambia",
+      "capital": "Banjul",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GMD"
+      ],
+      "area": 10689
+    },
+    "GW": {
+      "iso2": "GW",
+      "iso3": "GNB",
+      "name": "Guinea-Bissau",
+      "capital": "Bissau",
+      "languages": [
+        "Portuguese",
+        "Upper Guinea Creole"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 36125
+    },
+    "GQ": {
+      "iso2": "GQ",
+      "iso3": "GNQ",
+      "name": "Equatorial Guinea",
+      "capital": "Malabo",
+      "languages": [
+        "French",
+        "Portuguese",
+        "Spanish"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 28051
+    },
+    "GR": {
+      "iso2": "GR",
+      "iso3": "GRC",
+      "name": "Greece",
+      "capital": "Athens",
+      "languages": [
+        "Greek"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 131990
+    },
+    "GD": {
+      "iso2": "GD",
+      "iso3": "GRD",
+      "name": "Grenada",
+      "capital": "St. George's",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 344
+    },
+    "GL": {
+      "iso2": "GL",
+      "iso3": "GRL",
+      "name": "Greenland",
+      "capital": "Nuuk",
+      "languages": [
+        "Greenlandic"
+      ],
+      "currencies": [
+        "DKK"
+      ],
+      "area": 2166086
+    },
+    "GT": {
+      "iso2": "GT",
+      "iso3": "GTM",
+      "name": "Guatemala",
+      "capital": "Guatemala City",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "GTQ"
+      ],
+      "area": 108889
+    },
+    "GF": {
+      "iso2": "GF",
+      "iso3": "GUF",
+      "name": "French Guiana",
+      "capital": "Cayenne",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 83534
+    },
+    "GU": {
+      "iso2": "GU",
+      "iso3": "GUM",
+      "name": "Guam",
+      "capital": "Hagåtña",
+      "languages": [
+        "Chamorro",
+        "English",
+        "Spanish"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 549
+    },
+    "GY": {
+      "iso2": "GY",
+      "iso3": "GUY",
+      "name": "Guyana",
+      "capital": "Georgetown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "GYD"
+      ],
+      "area": 214969
+    },
+    "HK": {
+      "iso2": "HK",
+      "iso3": "HKG",
+      "name": "Hong Kong",
+      "capital": "City of Victoria",
+      "languages": [
+        "English",
+        "Chinese"
+      ],
+      "currencies": [
+        "HKD"
+      ],
+      "area": 1104
+    },
+    "HM": {
+      "iso2": "HM",
+      "iso3": "HMD",
+      "name": "Heard Island and McDonald Islands",
+      "capital": "",
+      "languages": [
+        "English"
+      ],
+      "currencies": [],
+      "area": 412
+    },
+    "HN": {
+      "iso2": "HN",
+      "iso3": "HND",
+      "name": "Honduras",
+      "capital": "Tegucigalpa",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "HNL"
+      ],
+      "area": 112492
+    },
+    "HR": {
+      "iso2": "HR",
+      "iso3": "HRV",
+      "name": "Croatia",
+      "capital": "Zagreb",
+      "languages": [
+        "Croatian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 56594
+    },
+    "HT": {
+      "iso2": "HT",
+      "iso3": "HTI",
+      "name": "Haiti",
+      "capital": "Port-au-Prince",
+      "languages": [
+        "French",
+        "Haitian Creole"
+      ],
+      "currencies": [
+        "HTG"
+      ],
+      "area": 27750
+    },
+    "HU": {
+      "iso2": "HU",
+      "iso3": "HUN",
+      "name": "Hungary",
+      "capital": "Budapest",
+      "languages": [
+        "Hungarian"
+      ],
+      "currencies": [
+        "HUF"
+      ],
+      "area": 93028
+    },
+    "ID": {
+      "iso2": "ID",
+      "iso3": "IDN",
+      "name": "Indonesia",
+      "capital": "Jakarta",
+      "languages": [
+        "Indonesian"
+      ],
+      "currencies": [
+        "IDR"
+      ],
+      "area": 1904569
+    },
+    "IM": {
+      "iso2": "IM",
+      "iso3": "IMN",
+      "name": "Isle of Man",
+      "capital": "Douglas",
+      "languages": [
+        "English",
+        "Manx"
+      ],
+      "currencies": [
+        "GBP",
+        "IMP"
+      ],
+      "area": 572
+    },
+    "IN": {
+      "iso2": "IN",
+      "iso3": "IND",
+      "name": "India",
+      "capital": "New Delhi",
+      "languages": [
+        "English",
+        "Hindi",
+        "Tamil"
+      ],
+      "currencies": [
+        "INR"
+      ],
+      "area": 3287590
+    },
+    "IO": {
+      "iso2": "IO",
+      "iso3": "IOT",
+      "name": "British Indian Ocean Territory",
+      "capital": "Diego Garcia",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 60
+    },
+    "IE": {
+      "iso2": "IE",
+      "iso3": "IRL",
+      "name": "Ireland",
+      "capital": "Dublin",
+      "languages": [
+        "English",
+        "Irish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 70273
+    },
+    "IR": {
+      "iso2": "IR",
+      "iso3": "IRN",
+      "name": "Iran",
+      "capital": "Tehran",
+      "languages": [
+        "Persian (Farsi)"
+      ],
+      "currencies": [
+        "IRR"
+      ],
+      "area": 1648195
+    },
+    "IQ": {
+      "iso2": "IQ",
+      "iso3": "IRQ",
+      "name": "Iraq",
+      "capital": "Baghdad",
+      "languages": [
+        "Arabic",
+        "Aramaic",
+        "Sorani"
+      ],
+      "currencies": [
+        "IQD"
+      ],
+      "area": 438317
+    },
+    "IS": {
+      "iso2": "IS",
+      "iso3": "ISL",
+      "name": "Iceland",
+      "capital": "Reykjavik",
+      "languages": [
+        "Icelandic"
+      ],
+      "currencies": [
+        "ISK"
+      ],
+      "area": 103000
+    },
+    "IL": {
+      "iso2": "IL",
+      "iso3": "ISR",
+      "name": "Israel",
+      "capital": "Jerusalem",
+      "languages": [
+        "Arabic",
+        "Hebrew"
+      ],
+      "currencies": [
+        "ILS"
+      ],
+      "area": 20770
+    },
+    "IT": {
+      "iso2": "IT",
+      "iso3": "ITA",
+      "name": "Italy",
+      "capital": "Rome",
+      "languages": [
+        "Italian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 301336
+    },
+    "JM": {
+      "iso2": "JM",
+      "iso3": "JAM",
+      "name": "Jamaica",
+      "capital": "Kingston",
+      "languages": [
+        "English",
+        "Jamaican Patois"
+      ],
+      "currencies": [
+        "JMD"
+      ],
+      "area": 10991
+    },
+    "JE": {
+      "iso2": "JE",
+      "iso3": "JEY",
+      "name": "Jersey",
+      "capital": "Saint Helier",
+      "languages": [
+        "English",
+        "French",
+        "Jèrriais"
+      ],
+      "currencies": [
+        "GBP",
+        "JEP"
+      ],
+      "area": 116
+    },
+    "JO": {
+      "iso2": "JO",
+      "iso3": "JOR",
+      "name": "Jordan",
+      "capital": "Amman",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "JOD"
+      ],
+      "area": 89342
+    },
+    "JP": {
+      "iso2": "JP",
+      "iso3": "JPN",
+      "name": "Japan",
+      "capital": "Tokyo",
+      "languages": [
+        "Japanese"
+      ],
+      "currencies": [
+        "JPY"
+      ],
+      "area": 377930
+    },
+    "KZ": {
+      "iso2": "KZ",
+      "iso3": "KAZ",
+      "name": "Kazakhstan",
+      "capital": "Astana",
+      "languages": [
+        "Kazakh",
+        "Russian"
+      ],
+      "currencies": [
+        "KZT"
+      ],
+      "area": 2724900
+    },
+    "KE": {
+      "iso2": "KE",
+      "iso3": "KEN",
+      "name": "Kenya",
+      "capital": "Nairobi",
+      "languages": [
+        "English",
+        "Swahili"
+      ],
+      "currencies": [
+        "KES"
+      ],
+      "area": 580367
+    },
+    "KG": {
+      "iso2": "KG",
+      "iso3": "KGZ",
+      "name": "Kyrgyzstan",
+      "capital": "Bishkek",
+      "languages": [
+        "Kyrgyz",
+        "Russian"
+      ],
+      "currencies": [
+        "KGS"
+      ],
+      "area": 199951
+    },
+    "KH": {
+      "iso2": "KH",
+      "iso3": "KHM",
+      "name": "Cambodia",
+      "capital": "Phnom Penh",
+      "languages": [
+        "Khmer"
+      ],
+      "currencies": [
+        "KHR",
+        "USD"
+      ],
+      "area": 181035
+    },
+    "KI": {
+      "iso2": "KI",
+      "iso3": "KIR",
+      "name": "Kiribati",
+      "capital": "South Tarawa",
+      "languages": [
+        "English",
+        "Gilbertese"
+      ],
+      "currencies": [
+        "AUD",
+        "KID"
+      ],
+      "area": 811
+    },
+    "KN": {
+      "iso2": "KN",
+      "iso3": "KNA",
+      "name": "Saint Kitts and Nevis",
+      "capital": "Basseterre",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 261
+    },
+    "KR": {
+      "iso2": "KR",
+      "iso3": "KOR",
+      "name": "South Korea",
+      "capital": "Seoul",
+      "languages": [
+        "Korean"
+      ],
+      "currencies": [
+        "KRW"
+      ],
+      "area": 100210
+    },
+    "XK": {
+      "iso2": "XK",
+      "iso3": "UNK",
+      "name": "Kosovo",
+      "capital": "Pristina",
+      "languages": [
+        "Albanian",
+        "Serbian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 10908
+    },
+    "KW": {
+      "iso2": "KW",
+      "iso3": "KWT",
+      "name": "Kuwait",
+      "capital": "Kuwait City",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "KWD"
+      ],
+      "area": 17818
+    },
+    "LA": {
+      "iso2": "LA",
+      "iso3": "LAO",
+      "name": "Laos",
+      "capital": "Vientiane",
+      "languages": [
+        "Lao"
+      ],
+      "currencies": [
+        "LAK"
+      ],
+      "area": 236800
+    },
+    "LB": {
+      "iso2": "LB",
+      "iso3": "LBN",
+      "name": "Lebanon",
+      "capital": "Beirut",
+      "languages": [
+        "Arabic",
+        "French"
+      ],
+      "currencies": [
+        "LBP"
+      ],
+      "area": 10452
+    },
+    "LR": {
+      "iso2": "LR",
+      "iso3": "LBR",
+      "name": "Liberia",
+      "capital": "Monrovia",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "LRD"
+      ],
+      "area": 111369
+    },
+    "LY": {
+      "iso2": "LY",
+      "iso3": "LBY",
+      "name": "Libya",
+      "capital": "Tripoli",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "LYD"
+      ],
+      "area": 1759540
+    },
+    "LC": {
+      "iso2": "LC",
+      "iso3": "LCA",
+      "name": "Saint Lucia",
+      "capital": "Castries",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 616
+    },
+    "LI": {
+      "iso2": "LI",
+      "iso3": "LIE",
+      "name": "Liechtenstein",
+      "capital": "Vaduz",
+      "languages": [
+        "German"
+      ],
+      "currencies": [
+        "CHF"
+      ],
+      "area": 160
+    },
+    "LK": {
+      "iso2": "LK",
+      "iso3": "LKA",
+      "name": "Sri Lanka",
+      "capital": "Colombo",
+      "languages": [
+        "Sinhala",
+        "Tamil"
+      ],
+      "currencies": [
+        "LKR"
+      ],
+      "area": 65610
+    },
+    "LS": {
+      "iso2": "LS",
+      "iso3": "LSO",
+      "name": "Lesotho",
+      "capital": "Maseru",
+      "languages": [
+        "English",
+        "Sotho"
+      ],
+      "currencies": [
+        "LSL",
+        "ZAR"
+      ],
+      "area": 30355
+    },
+    "LT": {
+      "iso2": "LT",
+      "iso3": "LTU",
+      "name": "Lithuania",
+      "capital": "Vilnius",
+      "languages": [
+        "Lithuanian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 65300
+    },
+    "LU": {
+      "iso2": "LU",
+      "iso3": "LUX",
+      "name": "Luxembourg",
+      "capital": "Luxembourg",
+      "languages": [
+        "German",
+        "French",
+        "Luxembourgish"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 2586
+    },
+    "LV": {
+      "iso2": "LV",
+      "iso3": "LVA",
+      "name": "Latvia",
+      "capital": "Riga",
+      "languages": [
+        "Latvian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 64559
+    },
+    "MO": {
+      "iso2": "MO",
+      "iso3": "MAC",
+      "name": "Macau",
+      "capital": "",
+      "languages": [
+        "Portuguese",
+        "Chinese"
+      ],
+      "currencies": [
+        "MOP"
+      ],
+      "area": 30
+    },
+    "MF": {
+      "iso2": "MF",
+      "iso3": "MAF",
+      "name": "Saint Martin",
+      "capital": "Marigot",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 53
+    },
+    "MA": {
+      "iso2": "MA",
+      "iso3": "MAR",
+      "name": "Morocco",
+      "capital": "Rabat",
+      "languages": [
+        "Arabic",
+        "Berber"
+      ],
+      "currencies": [
+        "MAD"
+      ],
+      "area": 446550
+    },
+    "MC": {
+      "iso2": "MC",
+      "iso3": "MCO",
+      "name": "Monaco",
+      "capital": "Monaco",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 2.02
+    },
+    "MD": {
+      "iso2": "MD",
+      "iso3": "MDA",
+      "name": "Moldova",
+      "capital": "Chișinău",
+      "languages": [
+        "Moldavian"
+      ],
+      "currencies": [
+        "MDL"
+      ],
+      "area": 33846
+    },
+    "MG": {
+      "iso2": "MG",
+      "iso3": "MDG",
+      "name": "Madagascar",
+      "capital": "Antananarivo",
+      "languages": [
+        "French",
+        "Malagasy"
+      ],
+      "currencies": [
+        "MGA"
+      ],
+      "area": 587041
+    },
+    "MV": {
+      "iso2": "MV",
+      "iso3": "MDV",
+      "name": "Maldives",
+      "capital": "Malé",
+      "languages": [
+        "Maldivian"
+      ],
+      "currencies": [
+        "MVR"
+      ],
+      "area": 300
+    },
+    "MX": {
+      "iso2": "MX",
+      "iso3": "MEX",
+      "name": "Mexico",
+      "capital": "Mexico City",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "MXN"
+      ],
+      "area": 1964375
+    },
+    "MH": {
+      "iso2": "MH",
+      "iso3": "MHL",
+      "name": "Marshall Islands",
+      "capital": "Majuro",
+      "languages": [
+        "English",
+        "Marshallese"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 181
+    },
+    "MK": {
+      "iso2": "MK",
+      "iso3": "MKD",
+      "name": "North Macedonia",
+      "capital": "Skopje",
+      "languages": [
+        "Macedonian"
+      ],
+      "currencies": [
+        "MKD"
+      ],
+      "area": 25713
+    },
+    "ML": {
+      "iso2": "ML",
+      "iso3": "MLI",
+      "name": "Mali",
+      "capital": "Bamako",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 1240192
+    },
+    "MT": {
+      "iso2": "MT",
+      "iso3": "MLT",
+      "name": "Malta",
+      "capital": "Valletta",
+      "languages": [
+        "English",
+        "Maltese"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 316
+    },
+    "MM": {
+      "iso2": "MM",
+      "iso3": "MMR",
+      "name": "Myanmar",
+      "capital": "Naypyidaw",
+      "languages": [
+        "Burmese"
+      ],
+      "currencies": [
+        "MMK"
+      ],
+      "area": 676578
+    },
+    "ME": {
+      "iso2": "ME",
+      "iso3": "MNE",
+      "name": "Montenegro",
+      "capital": "Podgorica",
+      "languages": [
+        "Montenegrin"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 13812
+    },
+    "MN": {
+      "iso2": "MN",
+      "iso3": "MNG",
+      "name": "Mongolia",
+      "capital": "Ulan Bator",
+      "languages": [
+        "Mongolian"
+      ],
+      "currencies": [
+        "MNT"
+      ],
+      "area": 1564110
+    },
+    "MP": {
+      "iso2": "MP",
+      "iso3": "MNP",
+      "name": "Northern Mariana Islands",
+      "capital": "Saipan",
+      "languages": [
+        "Carolinian",
+        "Chamorro",
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 464
+    },
+    "MZ": {
+      "iso2": "MZ",
+      "iso3": "MOZ",
+      "name": "Mozambique",
+      "capital": "Maputo",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "MZN"
+      ],
+      "area": 801590
+    },
+    "MR": {
+      "iso2": "MR",
+      "iso3": "MRT",
+      "name": "Mauritania",
+      "capital": "Nouakchott",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "MRU"
+      ],
+      "area": 1030700
+    },
+    "MS": {
+      "iso2": "MS",
+      "iso3": "MSR",
+      "name": "Montserrat",
+      "capital": "Plymouth",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 102
+    },
+    "MQ": {
+      "iso2": "MQ",
+      "iso3": "MTQ",
+      "name": "Martinique",
+      "capital": "Fort-de-France",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 1128
+    },
+    "MU": {
+      "iso2": "MU",
+      "iso3": "MUS",
+      "name": "Mauritius",
+      "capital": "Port Louis",
+      "languages": [
+        "English",
+        "French",
+        "Mauritian Creole"
+      ],
+      "currencies": [
+        "MUR"
+      ],
+      "area": 2040
+    },
+    "MW": {
+      "iso2": "MW",
+      "iso3": "MWI",
+      "name": "Malawi",
+      "capital": "Lilongwe",
+      "languages": [
+        "English",
+        "Chewa"
+      ],
+      "currencies": [
+        "MWK"
+      ],
+      "area": 118484
+    },
+    "MY": {
+      "iso2": "MY",
+      "iso3": "MYS",
+      "name": "Malaysia",
+      "capital": "Kuala Lumpur",
+      "languages": [
+        "English",
+        "Malay"
+      ],
+      "currencies": [
+        "MYR"
+      ],
+      "area": 330803
+    },
+    "YT": {
+      "iso2": "YT",
+      "iso3": "MYT",
+      "name": "Mayotte",
+      "capital": "Mamoudzou",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 374
+    },
+    "NA": {
+      "iso2": "NA",
+      "iso3": "NAM",
+      "name": "Namibia",
+      "capital": "Windhoek",
+      "languages": [
+        "Afrikaans",
+        "German",
+        "English",
+        "Herero",
+        "Khoekhoe",
+        "Kwangali",
+        "Lozi",
+        "Ndonga",
+        "Tswana"
+      ],
+      "currencies": [
+        "NAD",
+        "ZAR"
+      ],
+      "area": 825615
+    },
+    "NC": {
+      "iso2": "NC",
+      "iso3": "NCL",
+      "name": "New Caledonia",
+      "capital": "Nouméa",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XPF"
+      ],
+      "area": 18575
+    },
+    "NE": {
+      "iso2": "NE",
+      "iso3": "NER",
+      "name": "Niger",
+      "capital": "Niamey",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 1267000
+    },
+    "NF": {
+      "iso2": "NF",
+      "iso3": "NFK",
+      "name": "Norfolk Island",
+      "capital": "Kingston",
+      "languages": [
+        "English",
+        "Norfuk"
+      ],
+      "currencies": [
+        "AUD"
+      ],
+      "area": 36
+    },
+    "NG": {
+      "iso2": "NG",
+      "iso3": "NGA",
+      "name": "Nigeria",
+      "capital": "Abuja",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "NGN"
+      ],
+      "area": 923768
+    },
+    "NI": {
+      "iso2": "NI",
+      "iso3": "NIC",
+      "name": "Nicaragua",
+      "capital": "Managua",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "NIO"
+      ],
+      "area": 130373
+    },
+    "NU": {
+      "iso2": "NU",
+      "iso3": "NIU",
+      "name": "Niue",
+      "capital": "Alofi",
+      "languages": [
+        "English",
+        "Niuean"
+      ],
+      "currencies": [
+        "NZD"
+      ],
+      "area": 260
+    },
+    "NL": {
+      "iso2": "NL",
+      "iso3": "NLD",
+      "name": "Netherlands",
+      "capital": "Amsterdam",
+      "languages": [
+        "Dutch"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 41850
+    },
+    "NO": {
+      "iso2": "NO",
+      "iso3": "NOR",
+      "name": "Norway",
+      "capital": "Oslo",
+      "languages": [
+        "Norwegian Nynorsk",
+        "Norwegian Bokmål",
+        "Sami"
+      ],
+      "currencies": [
+        "NOK"
+      ],
+      "area": 323802
+    },
+    "NP": {
+      "iso2": "NP",
+      "iso3": "NPL",
+      "name": "Nepal",
+      "capital": "Kathmandu",
+      "languages": [
+        "Nepali"
+      ],
+      "currencies": [
+        "NPR"
+      ],
+      "area": 147181
+    },
+    "NR": {
+      "iso2": "NR",
+      "iso3": "NRU",
+      "name": "Nauru",
+      "capital": "Yaren",
+      "languages": [
+        "English",
+        "Nauru"
+      ],
+      "currencies": [
+        "AUD"
+      ],
+      "area": 21
+    },
+    "NZ": {
+      "iso2": "NZ",
+      "iso3": "NZL",
+      "name": "New Zealand",
+      "capital": "Wellington",
+      "languages": [
+        "English",
+        "Māori",
+        "New Zealand Sign Language"
+      ],
+      "currencies": [
+        "NZD"
+      ],
+      "area": 270467
+    },
+    "OM": {
+      "iso2": "OM",
+      "iso3": "OMN",
+      "name": "Oman",
+      "capital": "Muscat",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "OMR"
+      ],
+      "area": 309500
+    },
+    "PK": {
+      "iso2": "PK",
+      "iso3": "PAK",
+      "name": "Pakistan",
+      "capital": "Islamabad",
+      "languages": [
+        "English",
+        "Urdu"
+      ],
+      "currencies": [
+        "PKR"
+      ],
+      "area": 881912
+    },
+    "PA": {
+      "iso2": "PA",
+      "iso3": "PAN",
+      "name": "Panama",
+      "capital": "Panama City",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "PAB",
+        "USD"
+      ],
+      "area": 75417
+    },
+    "PN": {
+      "iso2": "PN",
+      "iso3": "PCN",
+      "name": "Pitcairn Islands",
+      "capital": "Adamstown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "NZD"
+      ],
+      "area": 47
+    },
+    "PE": {
+      "iso2": "PE",
+      "iso3": "PER",
+      "name": "Peru",
+      "capital": "Lima",
+      "languages": [
+        "Aymara",
+        "Quechua",
+        "Spanish"
+      ],
+      "currencies": [
+        "PEN"
+      ],
+      "area": 1285216
+    },
+    "PH": {
+      "iso2": "PH",
+      "iso3": "PHL",
+      "name": "Philippines",
+      "capital": "Manila",
+      "languages": [
+        "English",
+        "Filipino"
+      ],
+      "currencies": [
+        "PHP"
+      ],
+      "area": 342353
+    },
+    "PW": {
+      "iso2": "PW",
+      "iso3": "PLW",
+      "name": "Palau",
+      "capital": "Ngerulmud",
+      "languages": [
+        "English",
+        "Palauan"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 459
+    },
+    "PG": {
+      "iso2": "PG",
+      "iso3": "PNG",
+      "name": "Papua New Guinea",
+      "capital": "Port Moresby",
+      "languages": [
+        "English",
+        "Hiri Motu",
+        "Tok Pisin"
+      ],
+      "currencies": [
+        "PGK"
+      ],
+      "area": 462840
+    },
+    "PL": {
+      "iso2": "PL",
+      "iso3": "POL",
+      "name": "Poland",
+      "capital": "Warsaw",
+      "languages": [
+        "Polish"
+      ],
+      "currencies": [
+        "PLN"
+      ],
+      "area": 312679
+    },
+    "PR": {
+      "iso2": "PR",
+      "iso3": "PRI",
+      "name": "Puerto Rico",
+      "capital": "San Juan",
+      "languages": [
+        "English",
+        "Spanish"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 8870
+    },
+    "KP": {
+      "iso2": "KP",
+      "iso3": "PRK",
+      "name": "North Korea",
+      "capital": "Pyongyang",
+      "languages": [
+        "Korean"
+      ],
+      "currencies": [
+        "KPW"
+      ],
+      "area": 120538
+    },
+    "PT": {
+      "iso2": "PT",
+      "iso3": "PRT",
+      "name": "Portugal",
+      "capital": "Lisbon",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 92090
+    },
+    "PY": {
+      "iso2": "PY",
+      "iso3": "PRY",
+      "name": "Paraguay",
+      "capital": "Asunción",
+      "languages": [
+        "Guaraní",
+        "Spanish"
+      ],
+      "currencies": [
+        "PYG"
+      ],
+      "area": 406752
+    },
+    "PS": {
+      "iso2": "PS",
+      "iso3": "PSE",
+      "name": "Palestine",
+      "capital": "Ramallah",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "EGP",
+        "ILS",
+        "JOD"
+      ],
+      "area": 6220
+    },
+    "PF": {
+      "iso2": "PF",
+      "iso3": "PYF",
+      "name": "French Polynesia",
+      "capital": "Papeetē",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XPF"
+      ],
+      "area": 4167
+    },
+    "QA": {
+      "iso2": "QA",
+      "iso3": "QAT",
+      "name": "Qatar",
+      "capital": "Doha",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "QAR"
+      ],
+      "area": 11586
+    },
+    "RE": {
+      "iso2": "RE",
+      "iso3": "REU",
+      "name": "Réunion",
+      "capital": "Saint-Denis",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 2511
+    },
+    "RO": {
+      "iso2": "RO",
+      "iso3": "ROU",
+      "name": "Romania",
+      "capital": "Bucharest",
+      "languages": [
+        "Romanian"
+      ],
+      "currencies": [
+        "RON"
+      ],
+      "area": 238391
+    },
+    "RU": {
+      "iso2": "RU",
+      "iso3": "RUS",
+      "name": "Russia",
+      "capital": "Moscow",
+      "languages": [
+        "Russian"
+      ],
+      "currencies": [
+        "RUB"
+      ],
+      "area": 17098242
+    },
+    "RW": {
+      "iso2": "RW",
+      "iso3": "RWA",
+      "name": "Rwanda",
+      "capital": "Kigali",
+      "languages": [
+        "English",
+        "French",
+        "Kinyarwanda"
+      ],
+      "currencies": [
+        "RWF"
+      ],
+      "area": 26338
+    },
+    "SA": {
+      "iso2": "SA",
+      "iso3": "SAU",
+      "name": "Saudi Arabia",
+      "capital": "Riyadh",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "SAR"
+      ],
+      "area": 2149690
+    },
+    "SD": {
+      "iso2": "SD",
+      "iso3": "SDN",
+      "name": "Sudan",
+      "capital": "Khartoum",
+      "languages": [
+        "Arabic",
+        "English"
+      ],
+      "currencies": [
+        "SDG"
+      ],
+      "area": 1886068
+    },
+    "SN": {
+      "iso2": "SN",
+      "iso3": "SEN",
+      "name": "Senegal",
+      "capital": "Dakar",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 196722
+    },
+    "SG": {
+      "iso2": "SG",
+      "iso3": "SGP",
+      "name": "Singapore",
+      "capital": "Singapore",
+      "languages": [
+        "English",
+        "Malay",
+        "Tamil",
+        "Chinese"
+      ],
+      "currencies": [
+        "SGD"
+      ],
+      "area": 710
+    },
+    "GS": {
+      "iso2": "GS",
+      "iso3": "SGS",
+      "name": "South Georgia",
+      "capital": "King Edward Point",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "SHP"
+      ],
+      "area": 3903
+    },
+    "SJ": {
+      "iso2": "SJ",
+      "iso3": "SJM",
+      "name": "Svalbard and Jan Mayen",
+      "capital": "Longyearbyen",
+      "languages": [
+        "Norwegian"
+      ],
+      "currencies": [
+        "NOK"
+      ],
+      "area": -1
+    },
+    "SB": {
+      "iso2": "SB",
+      "iso3": "SLB",
+      "name": "Solomon Islands",
+      "capital": "Honiara",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "SBD"
+      ],
+      "area": 28896
+    },
+    "SL": {
+      "iso2": "SL",
+      "iso3": "SLE",
+      "name": "Sierra Leone",
+      "capital": "Freetown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "SLL"
+      ],
+      "area": 71740
+    },
+    "SV": {
+      "iso2": "SV",
+      "iso3": "SLV",
+      "name": "El Salvador",
+      "capital": "San Salvador",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 21041
+    },
+    "SM": {
+      "iso2": "SM",
+      "iso3": "SMR",
+      "name": "San Marino",
+      "capital": "City of San Marino",
+      "languages": [
+        "Italian"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 61
+    },
+    "SO": {
+      "iso2": "SO",
+      "iso3": "SOM",
+      "name": "Somalia",
+      "capital": "Mogadishu",
+      "languages": [
+        "Arabic",
+        "Somali"
+      ],
+      "currencies": [
+        "SOS"
+      ],
+      "area": 637657
+    },
+    "PM": {
+      "iso2": "PM",
+      "iso3": "SPM",
+      "name": "Saint Pierre and Miquelon",
+      "capital": "Saint-Pierre",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 242
+    },
+    "RS": {
+      "iso2": "RS",
+      "iso3": "SRB",
+      "name": "Serbia",
+      "capital": "Belgrade",
+      "languages": [
+        "Serbian"
+      ],
+      "currencies": [
+        "RSD"
+      ],
+      "area": 88361
+    },
+    "SS": {
+      "iso2": "SS",
+      "iso3": "SSD",
+      "name": "South Sudan",
+      "capital": "Juba",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "SSP"
+      ],
+      "area": 619745
+    },
+    "ST": {
+      "iso2": "ST",
+      "iso3": "STP",
+      "name": "São Tomé and Príncipe",
+      "capital": "São Tomé",
+      "languages": [
+        "Portuguese"
+      ],
+      "currencies": [
+        "STN"
+      ],
+      "area": 964
+    },
+    "SR": {
+      "iso2": "SR",
+      "iso3": "SUR",
+      "name": "Suriname",
+      "capital": "Paramaribo",
+      "languages": [
+        "Dutch"
+      ],
+      "currencies": [
+        "SRD"
+      ],
+      "area": 163820
+    },
+    "SK": {
+      "iso2": "SK",
+      "iso3": "SVK",
+      "name": "Slovakia",
+      "capital": "Bratislava",
+      "languages": [
+        "Slovak"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 49037
+    },
+    "SI": {
+      "iso2": "SI",
+      "iso3": "SVN",
+      "name": "Slovenia",
+      "capital": "Ljubljana",
+      "languages": [
+        "Slovene"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 20273
+    },
+    "SE": {
+      "iso2": "SE",
+      "iso3": "SWE",
+      "name": "Sweden",
+      "capital": "Stockholm",
+      "languages": [
+        "Swedish"
+      ],
+      "currencies": [
+        "SEK"
+      ],
+      "area": 450295
+    },
+    "SZ": {
+      "iso2": "SZ",
+      "iso3": "SWZ",
+      "name": "Eswatini",
+      "capital": "Lobamba",
+      "languages": [
+        "English",
+        "Swazi"
+      ],
+      "currencies": [
+        "SZL",
+        "ZAR"
+      ],
+      "area": 17364
+    },
+    "SX": {
+      "iso2": "SX",
+      "iso3": "SXM",
+      "name": "Sint Maarten",
+      "capital": "Philipsburg",
+      "languages": [
+        "English",
+        "French",
+        "Dutch"
+      ],
+      "currencies": [
+        "ANG"
+      ],
+      "area": 34
+    },
+    "SC": {
+      "iso2": "SC",
+      "iso3": "SYC",
+      "name": "Seychelles",
+      "capital": "Victoria",
+      "languages": [
+        "Seychellois Creole",
+        "English",
+        "French"
+      ],
+      "currencies": [
+        "SCR"
+      ],
+      "area": 452
+    },
+    "SY": {
+      "iso2": "SY",
+      "iso3": "SYR",
+      "name": "Syria",
+      "capital": "Damascus",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "SYP"
+      ],
+      "area": 185180
+    },
+    "TC": {
+      "iso2": "TC",
+      "iso3": "TCA",
+      "name": "Turks and Caicos Islands",
+      "capital": "Cockburn Town",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 948
+    },
+    "TD": {
+      "iso2": "TD",
+      "iso3": "TCD",
+      "name": "Chad",
+      "capital": "N'Djamena",
+      "languages": [
+        "Arabic",
+        "French"
+      ],
+      "currencies": [
+        "XAF"
+      ],
+      "area": 1284000
+    },
+    "TG": {
+      "iso2": "TG",
+      "iso3": "TGO",
+      "name": "Togo",
+      "capital": "Lomé",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XOF"
+      ],
+      "area": 56785
+    },
+    "TH": {
+      "iso2": "TH",
+      "iso3": "THA",
+      "name": "Thailand",
+      "capital": "Bangkok",
+      "languages": [
+        "Thai"
+      ],
+      "currencies": [
+        "THB"
+      ],
+      "area": 513120
+    },
+    "TJ": {
+      "iso2": "TJ",
+      "iso3": "TJK",
+      "name": "Tajikistan",
+      "capital": "Dushanbe",
+      "languages": [
+        "Russian",
+        "Tajik"
+      ],
+      "currencies": [
+        "TJS"
+      ],
+      "area": 143100
+    },
+    "TK": {
+      "iso2": "TK",
+      "iso3": "TKL",
+      "name": "Tokelau",
+      "capital": "Fakaofo",
+      "languages": [
+        "English",
+        "Samoan",
+        "Tokelauan"
+      ],
+      "currencies": [
+        "NZD"
+      ],
+      "area": 12
+    },
+    "TM": {
+      "iso2": "TM",
+      "iso3": "TKM",
+      "name": "Turkmenistan",
+      "capital": "Ashgabat",
+      "languages": [
+        "Russian",
+        "Turkmen"
+      ],
+      "currencies": [
+        "TMT"
+      ],
+      "area": 488100
+    },
+    "TL": {
+      "iso2": "TL",
+      "iso3": "TLS",
+      "name": "Timor-Leste",
+      "capital": "Dili",
+      "languages": [
+        "Portuguese",
+        "Tetum"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 14874
+    },
+    "TO": {
+      "iso2": "TO",
+      "iso3": "TON",
+      "name": "Tonga",
+      "capital": "Nuku'alofa",
+      "languages": [
+        "English",
+        "Tongan"
+      ],
+      "currencies": [
+        "TOP"
+      ],
+      "area": 747
+    },
+    "TT": {
+      "iso2": "TT",
+      "iso3": "TTO",
+      "name": "Trinidad and Tobago",
+      "capital": "Port of Spain",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "TTD"
+      ],
+      "area": 5130
+    },
+    "TN": {
+      "iso2": "TN",
+      "iso3": "TUN",
+      "name": "Tunisia",
+      "capital": "Tunis",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "TND"
+      ],
+      "area": 163610
+    },
+    "TR": {
+      "iso2": "TR",
+      "iso3": "TUR",
+      "name": "Türkiye",
+      "capital": "Ankara",
+      "languages": [
+        "Turkish"
+      ],
+      "currencies": [
+        "TRY"
+      ],
+      "area": 783562
+    },
+    "TV": {
+      "iso2": "TV",
+      "iso3": "TUV",
+      "name": "Tuvalu",
+      "capital": "Funafuti",
+      "languages": [
+        "English",
+        "Tuvaluan"
+      ],
+      "currencies": [
+        "AUD",
+        "TVD"
+      ],
+      "area": 26
+    },
+    "TW": {
+      "iso2": "TW",
+      "iso3": "TWN",
+      "name": "Taiwan",
+      "capital": "Taipei",
+      "languages": [
+        "Chinese"
+      ],
+      "currencies": [
+        "TWD"
+      ],
+      "area": 36193
+    },
+    "TZ": {
+      "iso2": "TZ",
+      "iso3": "TZA",
+      "name": "Tanzania",
+      "capital": "Dodoma",
+      "languages": [
+        "English",
+        "Swahili"
+      ],
+      "currencies": [
+        "TZS"
+      ],
+      "area": 945087
+    },
+    "UG": {
+      "iso2": "UG",
+      "iso3": "UGA",
+      "name": "Uganda",
+      "capital": "Kampala",
+      "languages": [
+        "English",
+        "Swahili"
+      ],
+      "currencies": [
+        "UGX"
+      ],
+      "area": 241550
+    },
+    "UA": {
+      "iso2": "UA",
+      "iso3": "UKR",
+      "name": "Ukraine",
+      "capital": "Kyiv",
+      "languages": [
+        "Ukrainian"
+      ],
+      "currencies": [
+        "UAH"
+      ],
+      "area": 603500
+    },
+    "UM": {
+      "iso2": "UM",
+      "iso3": "UMI",
+      "name": "United States Minor Outlying Islands",
+      "capital": "",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 34.2
+    },
+    "UY": {
+      "iso2": "UY",
+      "iso3": "URY",
+      "name": "Uruguay",
+      "capital": "Montevideo",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "UYU"
+      ],
+      "area": 181034
+    },
+    "US": {
+      "iso2": "US",
+      "iso3": "USA",
+      "name": "United States",
+      "capital": "Washington D.C.",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 9372610
+    },
+    "UZ": {
+      "iso2": "UZ",
+      "iso3": "UZB",
+      "name": "Uzbekistan",
+      "capital": "Tashkent",
+      "languages": [
+        "Russian",
+        "Uzbek"
+      ],
+      "currencies": [
+        "UZS"
+      ],
+      "area": 447400
+    },
+    "VA": {
+      "iso2": "VA",
+      "iso3": "VAT",
+      "name": "Vatican City",
+      "capital": "Vatican City",
+      "languages": [
+        "Italian",
+        "Latin"
+      ],
+      "currencies": [
+        "EUR"
+      ],
+      "area": 0.44
+    },
+    "VC": {
+      "iso2": "VC",
+      "iso3": "VCT",
+      "name": "Saint Vincent and the Grenadines",
+      "capital": "Kingstown",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "XCD"
+      ],
+      "area": 389
+    },
+    "VE": {
+      "iso2": "VE",
+      "iso3": "VEN",
+      "name": "Venezuela",
+      "capital": "Caracas",
+      "languages": [
+        "Spanish"
+      ],
+      "currencies": [
+        "VES"
+      ],
+      "area": 916445
+    },
+    "VG": {
+      "iso2": "VG",
+      "iso3": "VGB",
+      "name": "British Virgin Islands",
+      "capital": "Road Town",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 151
+    },
+    "VI": {
+      "iso2": "VI",
+      "iso3": "VIR",
+      "name": "United States Virgin Islands",
+      "capital": "Charlotte Amalie",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "USD"
+      ],
+      "area": 347
+    },
+    "VN": {
+      "iso2": "VN",
+      "iso3": "VNM",
+      "name": "Vietnam",
+      "capital": "Hanoi",
+      "languages": [
+        "Vietnamese"
+      ],
+      "currencies": [
+        "VND"
+      ],
+      "area": 331212
+    },
+    "VU": {
+      "iso2": "VU",
+      "iso3": "VUT",
+      "name": "Vanuatu",
+      "capital": "Port Vila",
+      "languages": [
+        "Bislama",
+        "English",
+        "French"
+      ],
+      "currencies": [
+        "VUV"
+      ],
+      "area": 12189
+    },
+    "WF": {
+      "iso2": "WF",
+      "iso3": "WLF",
+      "name": "Wallis and Futuna",
+      "capital": "Mata-Utu",
+      "languages": [
+        "French"
+      ],
+      "currencies": [
+        "XPF"
+      ],
+      "area": 142
+    },
+    "WS": {
+      "iso2": "WS",
+      "iso3": "WSM",
+      "name": "Samoa",
+      "capital": "Apia",
+      "languages": [
+        "English",
+        "Samoan"
+      ],
+      "currencies": [
+        "WST"
+      ],
+      "area": 2842
+    },
+    "YE": {
+      "iso2": "YE",
+      "iso3": "YEM",
+      "name": "Yemen",
+      "capital": "Sana'a",
+      "languages": [
+        "Arabic"
+      ],
+      "currencies": [
+        "YER"
+      ],
+      "area": 527968
+    },
+    "ZA": {
+      "iso2": "ZA",
+      "iso3": "ZAF",
+      "name": "South Africa",
+      "capital": "Pretoria",
+      "languages": [
+        "Afrikaans",
+        "English",
+        "Southern Ndebele",
+        "Northern Sotho",
+        "Southern Sotho",
+        "Swazi",
+        "Tswana",
+        "Tsonga",
+        "Venda",
+        "Xhosa",
+        "Zulu"
+      ],
+      "currencies": [
+        "ZAR"
+      ],
+      "area": 1221037
+    },
+    "ZM": {
+      "iso2": "ZM",
+      "iso3": "ZMB",
+      "name": "Zambia",
+      "capital": "Lusaka",
+      "languages": [
+        "English"
+      ],
+      "currencies": [
+        "ZMW"
+      ],
+      "area": 752612
+    },
+    "ZW": {
+      "iso2": "ZW",
+      "iso3": "ZWE",
+      "name": "Zimbabwe",
+      "capital": "Harare",
+      "languages": [
+        "Chibarwe",
+        "English",
+        "Kalanga",
+        "Khoisan",
+        "Ndau",
+        "Northern Ndebele",
+        "Chewa",
+        "Shona",
+        "Sotho",
+        "Tonga",
+        "Tswana",
+        "Tsonga",
+        "Venda",
+        "Xhosa",
+        "Zimbabwean Sign Language"
+      ],
+      "currencies": [
+        "BWP",
+        "CNY",
+        "EUR",
+        "GBP",
+        "INR",
+        "JPY",
+        "USD",
+        "ZAR",
+        "ZWB"
+      ],
+      "area": 390757
+    }
+  }
+}

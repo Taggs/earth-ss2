@@ -1,6 +1,7 @@
 import './style.css';
 import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
@@ -846,15 +847,24 @@ async function closeCallout() {
   startIdleTimer();
 }
 
-function handleClose() {
+async function handleClose() {
   console.log('Closing screensaver...');
   if (globe) {
     globe.dispose();
     globe = null;
   }
-  // In a real screensaver, this would close the window
-  // For dev, we'll just log
-  window.close();
+  // window.close() is a no-op for a Tauri main window, so use the Tauri window
+  // API to actually close the OS window (which exits the app). Fall back to
+  // window.close() for browser-only dev (npm run vite, no Tauri runtime).
+  if ('__TAURI_INTERNALS__' in window) {
+    try {
+      await getCurrentWindow().close();
+    } catch (err) {
+      console.error('Failed to close Tauri window:', err);
+    }
+  } else {
+    window.close();
+  }
 }
 
 // Start the application

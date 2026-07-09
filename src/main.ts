@@ -189,6 +189,7 @@ async function init() {
     const savedGlobePrefs = await invoke<GlobePreferences>('get_globe_preferences');
     globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
     if (savedGlobePrefs.temperature_unit) temperatureUnit = savedGlobePrefs.temperature_unit;
+    globe?.setDayNightLighting(savedGlobePrefs.day_night_lighting ?? true);
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
   } catch (error) {
@@ -208,6 +209,7 @@ interface GlobePreferences {
   rotation_speed: number;
   auto_select_interval: number;
   temperature_unit?: string;
+  day_night_lighting?: boolean;
 }
 
 // Set up settings modal handlers
@@ -225,6 +227,7 @@ async function setupSettingsModal() {
   const rotationSpeedInput = document.getElementById('rotation-speed') as HTMLInputElement;
   const rotationSpeedValue = document.getElementById('rotation-speed-value') as HTMLSpanElement;
   const autoSelectIntervalInput = document.getElementById('auto-select-interval') as HTMLInputElement;
+  const dayNightToggle = document.getElementById('day-night-toggle') as HTMLInputElement;
 
   if (!settingsBtn || !settingsModal || !settingsCloseBtn || !settingsSaveBtn || !settingsCancelBtn) {
     console.error('API Settings modal elements not found');
@@ -255,6 +258,7 @@ async function setupSettingsModal() {
       }
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
       if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
+      if (dayNightToggle) dayNightToggle.checked = globePrefs.day_night_lighting ?? true;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
@@ -292,11 +296,13 @@ async function setupSettingsModal() {
         rotation_speed: parseFloat(rotationSpeedInput?.value ?? '0.001'),
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
         temperature_unit: selectedUnit,
+        day_night_lighting: dayNightToggle?.checked ?? true,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
       globe?.setRotationSpeed(globePrefs.rotation_speed);
+      globe?.setDayNightLighting(globePrefs.day_night_lighting ?? true);
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import earcut from 'earcut';
 import type { CountryMesh, CameraAnimationConfig } from './types';
+import { subsolarPoint } from './sun.mjs';
 
 interface GeoJSONFeature {
   type: string;
@@ -36,6 +37,19 @@ export class Globe {
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
   private globe: THREE.Mesh;
+  // Day/night terminator lighting (issue #4)
+  private dayMaterial!: THREE.MeshPhongMaterial;   // existing fixed-lighting material
+  private nightMaterial!: THREE.MeshBasicMaterial; // day/night terminator material
+  private sunUniform = { value: new THREE.Vector3(1, 0, 0) };
+  private twilightUniform = { value: 0.10 };       // soft terminator half-band (~5.7°)
+  private nightAmbientUniform = { value: 0.14 };    // night-side brightness floor
+  // Black borders lose contrast against the dimmed night terrain, so they fade
+  // toward a light slate on the dark side. Zero while the terminator is off.
+  private dayNightOnUniform = { value: 0.0 };
+  private borderNightUniform = { value: new THREE.Color(0x7f93a8) };
+  private borderMaterial!: THREE.LineBasicMaterial;
+  private dayNightEnabled = false;
+  private sunTimer: number | null = null;
   private bordersGroup: THREE.Group;
   private animationId: number | null = null;
   private rotationSpeed: number = 0.001;
@@ -147,7 +161,18 @@ export class Globe {
         if (this.animationId === null) {
           this.animate();
         }
+        // Correct the terminator instantly on wake/un-hide (machine sleep, tab
+        // re-show) so lighting never lingers at the pre-sleep sun position.
+        if (this.dayNightEnabled) {
+          this.updateSunUniform();
+        }
       }
+    });
+
+    // Also refresh on window focus (screensaver un-hide / interaction) for
+    // instant correction without waiting for the 60s tick.
+    window.addEventListener('focus', () => {
+      if (this.dayNightEnabled) this.updateSunUniform();
     });
 
     // Start animation
@@ -162,12 +187,43 @@ export class Globe {
     const textureLoader = new THREE.TextureLoader();
     const earthTexture = textureLoader.load('/world-texture.jpg');
 
-    // Create material with Earth texture
+    // Create material with Earth texture (fixed-lighting "day" material)
     const material = new THREE.MeshPhongMaterial({
       map: earthTexture,
       shininess: 15,
       specular: 0x222222,
     });
+
+    // Build the day/night terminator material from the same texture. It is a
+    // MeshBasicMaterial (unlit — scene lights are irrelevant while it is active)
+    // with a single multiply injected via onBeforeCompile: the object-space
+    // surface normal is compared against the object-space sun direction, which
+    // makes the lit hemisphere invariant to the cosmetic rotation.y spin/drag.
+    const nightMat = new THREE.MeshBasicMaterial({ map: earthTexture });
+    nightMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSunDirLocal  = this.sunUniform;
+      shader.uniforms.uTwilight     = this.twilightUniform;
+      shader.uniforms.uNightAmbient = this.nightAmbientUniform;
+
+      // pass the object-space normal to the fragment shader
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vObjNormal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjNormal = normal;');
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>',
+          '#include <common>\nvarying vec3 vObjNormal;\n' +
+          'uniform vec3 uSunDirLocal;\nuniform float uTwilight;\nuniform float uNightAmbient;')
+        // multiply the final colour by the day/night factor, after the map is applied
+        .replace('#include <dithering_fragment>',
+          'float sunDot = dot(normalize(vObjNormal), normalize(uSunDirLocal));\n' +
+          'float dayFactor = smoothstep(-uTwilight, uTwilight, sunDot);\n' +
+          'gl_FragColor.rgb *= mix(uNightAmbient, 1.0, dayFactor);\n' +
+          '#include <dithering_fragment>');
+    };
+
+    this.dayMaterial = material;
+    this.nightMaterial = nightMat;
 
     return new THREE.Mesh(geometry, material);
   }
@@ -345,6 +401,15 @@ export class Globe {
     }
 
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+    return new THREE.Line(geometry, this.getBorderMaterial());
+  }
+
+  // One shared material for every border line. highlightCountry swaps the
+  // material reference and clearHighlight restores it, so sharing is safe.
+  private getBorderMaterial(): THREE.LineBasicMaterial {
+    if (this.borderMaterial) return this.borderMaterial;
+
     const material = new THREE.LineBasicMaterial({
       color: 0x000000,  // Black
       linewidth: 2,     // Note: linewidth may not work in WebGL
@@ -354,7 +419,32 @@ export class Globe {
       depthWrite: true,
     });
 
-    return new THREE.Line(geometry, material);
+    // Border vertices sit on the unrotated sphere, so normalize(position) is the
+    // object-space surface normal — the same terminator factor as the globe.
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uSunDirLocal = this.sunUniform;
+      shader.uniforms.uTwilight    = this.twilightUniform;
+      shader.uniforms.uDayNightOn  = this.dayNightOnUniform;
+      shader.uniforms.uBorderNight = this.borderNightUniform;
+
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vObjPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjPos = position;');
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>',
+          '#include <common>\nvarying vec3 vObjPos;\n' +
+          'uniform vec3 uSunDirLocal;\nuniform float uTwilight;\n' +
+          'uniform float uDayNightOn;\nuniform vec3 uBorderNight;')
+        .replace('#include <dithering_fragment>',
+          'float sunDot = dot(normalize(vObjPos), normalize(uSunDirLocal));\n' +
+          'float dayFactor = smoothstep(-uTwilight, uTwilight, sunDot);\n' +
+          'gl_FragColor.rgb = mix(gl_FragColor.rgb, uBorderNight, (1.0 - dayFactor) * uDayNightOn);\n' +
+          '#include <dithering_fragment>');
+    };
+
+    this.borderMaterial = material;
+    return material;
   }
 
   // Create filled mesh for country (for raycasting)
@@ -562,6 +652,36 @@ export class Globe {
     this.scene.add(directionalLight);
   }
 
+  // Object-space sun direction for the current wall-clock instant.
+  // latLonToVector3 returns coords on the UNROTATED sphere, so comparing this
+  // against the object-space normal in the shader is invariant to rotation.y/x.
+  private computeSunDirLocal(): THREE.Vector3 {
+    const { lat, lon } = subsolarPoint(new Date());
+    return this.latLonToVector3(lat, lon, 1).normalize();
+  }
+
+  private updateSunUniform(): void {
+    this.sunUniform.value.copy(this.computeSunDirLocal());
+  }
+
+  // Enable/disable the day/night terminator live (no restart).
+  public setDayNightLighting(enabled: boolean): void {
+    this.dayNightEnabled = enabled;
+    this.globe.material = enabled ? this.nightMaterial : this.dayMaterial;
+    this.dayNightOnUniform.value = enabled ? 1.0 : 0.0;
+    if (enabled) {
+      this.updateSunUniform();                 // immediate, no wait for first tick
+      if (this.sunTimer === null) {
+        // Subsolar point moves 0.25°/60s, far under the twilight band — 60s is
+        // imperceptibly smooth and effectively free. Never recompute per frame.
+        this.sunTimer = window.setInterval(() => this.updateSunUniform(), 60_000);
+      }
+    } else if (this.sunTimer !== null) {
+      clearInterval(this.sunTimer);
+      this.sunTimer = null;
+    }
+  }
+
   private onWindowResize(): void {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
@@ -689,6 +809,10 @@ export class Globe {
   public dispose(): void {
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
+    }
+    if (this.sunTimer !== null) {
+      clearInterval(this.sunTimer);
+      this.sunTimer = null;
     }
     window.removeEventListener('resize', this.onWindowResize.bind(this));
     window.removeEventListener('mousemove', this.onMouseMove.bind(this));

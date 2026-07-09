@@ -177,6 +177,13 @@ async function runPlan1(page) {
     ? pass('T1.4b #auto-select-interval present')
     : fail('T1.4b #auto-select-interval', 'missing');
 
+  // T1.4d — Day/Night lighting toggle (issue #4). Placed before the weather-tab
+  // step below, which crashes pre-existingly, so this still runs.
+  const dayNight = await page.$('#day-night-toggle');
+  (dayNight && (await getAttribute(page, '#day-night-toggle', 'type')) === 'checkbox')
+    ? pass('T1.4d #day-night-toggle checkbox present')
+    : fail('T1.4d #day-night-toggle', 'missing or not a checkbox');
+
   const tempOptions = await page.$$eval('#temperature-unit option', os => os.map(o => o.value)).catch(() => []);
   (tempOptions.includes('F') && tempOptions.includes('C'))
     ? pass('T1.4c temperature-unit has F and C options')

@@ -70,7 +70,13 @@ struct GlobePreferences {
     // temperature_unit removed — weather feature is TODO: add as overlay
     #[serde(default)]
     temperature_unit: String,  // kept for backwards-compat with saved JSON; ignored by frontend
+    // Day/night terminator lighting (issue #4). #[serde(default)] keeps existing
+    // globe-preferences.json files (which lack this field) loading cleanly.
+    #[serde(default = "default_day_night")]
+    day_night_lighting: bool,
 }
+
+fn default_day_night() -> bool { true }  // marquee feature on by default
 
 impl Default for GlobePreferences {
     fn default() -> Self {
@@ -78,6 +84,7 @@ impl Default for GlobePreferences {
             rotation_speed: 0.001,
             auto_select_interval: 20,
             temperature_unit: String::new(),
+            day_night_lighting: default_day_night(),
         }
     }
 }

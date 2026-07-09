@@ -35,7 +35,9 @@
       "icons/icon.ico"
     ],
     "resources": [
-      "../data/**/*"
+      "../data/static/*",
+      "../data/rss-feeds.json",
+      "../data/scrape-targets.json"
     ]
   }
 }

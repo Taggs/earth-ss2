@@ -193,11 +193,18 @@ fetchNewsData(countryCode)
 - HTTP allowlist: `https://**` catch-all (covers REST Countries, World Bank, OpenWeatherMap, NewsAPI, flagcdn.com)
 - FS allowlist: Allows reading/writing APPDATA and RESOURCE directories
 - Window config: Fullscreen, unresizable, no decorations (screensaver mode)
-- Bundle resources: Includes `data/**/*` in installer
+- Bundle resources: `data/static/*`, `data/rss-feeds.json`, `data/scrape-targets.json`.
+  Deliberately **not** `data/**/*` — that shipped the developer's `data/config/preferences.json`
+  (API keys) and local caches into the installer. Cache and config dirs are created at
+  runtime under `%APPDATA%`, so they must not be bundled.
 
 **Preferences files** (in `data/config/` dev / `%APPDATA%/earth-screensaver/config/` prod):
-- `preferences.json` — OpenWeatherMap API key + URL, NewsAPI key
-- `globe-preferences.json` — rotation speed, auto-select interval, temperature unit
+- `preferences.json` — OpenWeatherMap API key + URL, NewsAPI key.
+  **Git-ignored: it holds live credentials.** Copy `preferences.example.json` to
+  `preferences.json`, or just leave it absent and enter the keys in the Settings modal —
+  a missing file falls back to `WeatherPreferences::default()` (correct `api_url`, empty keys),
+  so the app runs fine without it.
+- `globe-preferences.json` — rotation speed, auto-select interval, temperature unit, day/night lighting
 
 ## Common Development Patterns
 

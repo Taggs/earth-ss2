@@ -48,3 +48,7 @@ lpt6
 lpt7
 lpt8
 lpt9
+
+# Local secrets — user's API keys. Copy preferences.example.json to
+# preferences.json and fill it in, or set the keys in the app's Settings modal.
+data/config/preferences.json

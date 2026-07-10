@@ -1,6 +1,9 @@
 # Plan: Accurate Day/Night Terminator Lighting
 
-## Status: PLANNED
+## Status: SHIPPED (commit 104630f, issue #4 closed)
+
+Retained as a design record. The implementation follows this plan; the corrections below
+were applied after the shader was written and verified.
 
 GitHub issue #4 — "Accurate day/night terminator lighting based on current time, toggleable in settings".
 
@@ -27,7 +30,9 @@ The globe is lit by a fixed `AmbientLight(0.6)` + `DirectionalLight(0.8)` at `(5
 
 3. **The day texture is bright and has no city lights.** `public/world-texture.jpg` is a NASA Blue-Marble-style equirectangular map (5400x2700, ~2.5 MB), saturated day colours, white poles, dark-blue oceans. At low light the oceans fall to near-black. There is no night/emissive data.
 
-4. **Cosmetic spin != real Earth rotation.** Default `rotationSpeed` is `0.001 rad/frame` (~3.4 deg/s at 60 fps) — far faster than Earth. Because the sun term is glued to geography (fact 2), the *subsolar geographic point is correct at every instant*; the fast spin simply carries geography through the fixed-in-geography day/night boundary, which reads as a pleasant fast day/night sweep. This satisfies the issue (the terminator tracks wall-clock; the subsolar point is accurate) without trying to slow the screensaver's signature spin.
+4. **Cosmetic spin != real Earth rotation.** Default `rotationSpeed` is `0.001 rad/frame` (~3.4 deg/s at 60 fps) — far faster than Earth. Because the sun direction is compared against the **object-space** normal (fact 2), the lit hemisphere is glued to geography and **rotates rigidly with the mesh**. The cosmetic spin does *not* sweep geography through the terminator: the same countries stay lit as the globe turns, and the terminator only moves as wall-clock time advances (15°/hour). The subsolar geographic point is correct at every instant.
+
+   > **Correction.** An earlier draft of this fact — and Open Question 4 below — claimed the fast spin "carries geography through the boundary", producing a day/night sweep every few tens of seconds. That is what a *world-space* normal would do, and it is wrong for the shipped implementation. Do not "fix" the code to match that description.
 
 ---
 
@@ -335,8 +340,8 @@ Cross-check the exact spot values against **timeanddate.com's Day and Night map*
 
 2. **Black country borders on the night side** may lose contrast. Mitigated by the `uNightAmbient` floor (Step 6) but confirmed only by the Step 6 visual check; escalate to a border-colour tweak only if needed.
 
-3. **Default on vs off.** This plan defaults the toggle **on** (it is the marquee feature and the issue frames the app around "right now"). If preserving the exact current look for existing installs is preferred, flip `default_day_night()` to `false`. Judgment call — flagged.
+3. **Default on vs off.** RESOLVED: shipped **on**, with a border-contrast lift so black country borders stay legible against the dimmed night terrain.
 
-4. **Cosmetic spin is much faster than Earth.** Because the sun term is glued to geography (object-space), the *subsolar geographic point is accurate at every instant*, but the fast signature spin carries geography through the boundary quickly (a full day/night sweep every tens of seconds of spin). This matches the issue's intent (wall-clock terminator, accurate subsolar point) and is visually pleasant; confirm it is the desired reading rather than attempting to couple spin speed to real time.
+4. ~~**Cosmetic spin is much faster than Earth.**~~ **RESOLVED — the premise was wrong.** The terminator is glued to geography and rotates with the mesh; the spin does not sweep geography through it. See the correction under fact 4.
 
 5. **Equation-of-time sign convention.** The one formula detail that varies between references; deliberately pinned by the Step 8 fixed-input unit tests rather than trusted by inspection.

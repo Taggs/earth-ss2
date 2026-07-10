@@ -4,7 +4,7 @@
 
 ## TODOs
 
-- [ ] **Parallel REST Countries + World Bank** — `getCountryData` still fetches REST Countries then World Bank sequentially; parallelise with `Promise.all([fetchRestCountriesData(iso2), ...])` (tracked separately in plan-country-cache.md)
+- [ ] **Parallel World Bank indicators** — `getCountryData` fetches World Bank GDP then population sequentially; parallelise with `Promise.all([...])`. (The old REST Countries leg is gone — country metadata is now bundled.)
 - [ ] **Streaming partial updates** — currently the callout shows `null` for weather+news until both resolve; could update the callout a third time as each resolves individually (using `.then()` callbacks instead of `Promise.all`) for a faster perceived response
 - [ ] **Add E2E test** verifying weather and news requests start concurrently (check `performance.getEntriesByType('resource')` timing in the test suite)
 

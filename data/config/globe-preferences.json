@@ -1,5 +1,6 @@
 {
   "rotation_speed": 0.002,
   "auto_select_interval": 20,
-  "temperature_unit": "C"
+  "temperature_unit": "C",
+  "day_night_lighting": true
 }

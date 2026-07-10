@@ -29,9 +29,10 @@ npm run build         # Creates optimized production build in dist/
 ## Tech Stack
 
 - **Frontend**: TypeScript + Three.js (3D globe) + Vite (build tool) + GSAP (animations)
-- **Backend**: Rust (Tauri v1.x) - handles file I/O, OS integration, API calls
+- **Backend**: Rust (Tauri v2) - handles file I/O, OS integration, API calls
 - **3D Rendering**: Three.js with custom geometry for country borders/fills, raycasting for click detection
-- **APIs**: REST Countries API (country metadata), World Bank API (GDP data), RSS feeds (news)
+- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather).
+  Country metadata is **bundled**, not fetched — see Data Sources.
 
 ## High-Level Architecture
 
@@ -48,9 +49,10 @@ globe.ts                      invoke()           main.rs
                                 │                   │
 dataService.ts                  │                   │
   │                             │                   │
-  ├─ fetchRestCountriesData() ─┼──HTTP──> REST Countries API
+  ├─ loadCountryMeta() ────────┼──IPC───> data/static/countries-meta.json (bundled)
   ├─ fetchWorldBankGDP()       ─┼──HTTP──> World Bank API
-  └─ In-memory caching          │                   │
+  ├─ fetchWorldBankPopulation()─┼──HTTP──> World Bank API
+  └─ In-memory + file caching   │                   │
                                 │                   │
 main.ts                         │                   │
   │                             │                   │
@@ -111,7 +113,7 @@ earth-ss2/
 ├── src/
 │   ├── main.ts              # Application entry point, orchestrates everything
 │   ├── globe.ts             # Three.js globe rendering and interaction logic
-│   ├── dataService.ts       # API integration (REST Countries, World Bank)
+│   ├── dataService.ts       # Bundled country metadata + World Bank, weather, news
 │   ├── types.ts             # TypeScript interfaces
 │   └── style.css            # UI styling
 ├── src-tauri/
@@ -152,10 +154,14 @@ earth-ss2/
 
 ### Data Loading (dataService.ts)
 
-**REST Countries API**:
-- Fetches country metadata: population, capital, languages, currencies, flag, region, area
-- Returns ISO3 code needed for World Bank API lookup
-- Caches results in Map to avoid repeated API calls
+**Bundled country metadata** (`data/static/countries-meta.json`):
+- 250 countries keyed by ISO2: iso3, name, capital, languages, currencies, area.
+- Generated once by `scripts/gen-countries-meta.mjs` from mledoze/countries (ODbL, see `NOTICE`).
+- Loaded via the `load_countries_meta` Tauri command. No network, no API key.
+- **Why bundled:** REST Countries v3.1 was retired — it now 301-redirects to a `legacy.json`
+  that returns HTTP 200 with a deprecation object, so `response.ok` passed and the parse
+  silently yielded nothing. v5 requires an API key (500 req/month). See issues #2/#3.
+- `area` may be `null` where upstream has no data; never a negative sentinel.
 
 **World Bank API**:
 - Fetches most recent GDP data (indicator: NY.GDP.MKTP.CD)
@@ -165,11 +171,17 @@ earth-ss2/
 
 **Caching Strategy**:
 
-- **In-memory** `Map` cache for REST Countries / World Bank data and flag blob URLs — fast within a session, lost on restart (persistent file cache planned, see TODOs)
-- **File-based** persistent cache via Rust backend:
-  - `data/cache/weather-cache.json` — 12-hour TTL, keyed by city name
-  - `data/cache/news-cache.json` — 6-hour TTL, keyed by ISO2 country code
-- Stale-cache fallback: both weather and news commands have a `get_stale_*_cache` variant that ignores TTL for offline use
+- **In-memory** `Map` cache for composed country data and flag blob URLs — fast within a session, lost on restart.
+- **File-based** persistent cache via Rust backend (all under `data/cache/`, which is git-ignored and recreated on demand):
+  - `country-cache-v2.json` — 30-day TTL, keyed by ISO2
+  - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
+  - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
+- Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
+  city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
+  collided in the cache (Victoria/SC vs Victoria/HK).
+- Stale-cache fallback: weather and news have a `get_stale_*_cache` variant that ignores
+  TTL for offline use. **Country data has no stale fallback yet** (see TODOs).
+- A corrupt cache file is treated as a miss, not an error — the caller simply refetches.
 
 **News Fetching (tiered)**:
 ```
@@ -190,7 +202,8 @@ fetchNewsData(countryCode)
 - Returns entire GeoJSON as string (parsed in frontend)
 
 **Tauri Configuration (tauri.conf.json)**:
-- HTTP allowlist: `https://**` catch-all (covers REST Countries, World Bank, OpenWeatherMap, NewsAPI, flagcdn.com)
+- HTTP scope: a scoped capability in `src-tauri/capabilities/default.json` (World Bank + OpenWeatherMap).
+  Not a `https://**` catch-all. Flag images go through `window.fetch`, so they are governed by CSP, not this scope.
 - FS allowlist: Allows reading/writing APPDATA and RESOURCE directories
 - Window config: Fullscreen, unresizable, no decorations (screensaver mode)
 - Bundle resources: `data/static/*`, `data/rss-feeds.json`, `data/scrape-targets.json`.
@@ -237,9 +250,17 @@ fetchNewsData(countryCode)
    - Need to handle `/s`, `/c`, `/p <hwnd>` command-line args in `src-tauri/src/main.rs`
    - Post-build: rename `.exe` → `.scr` for Windows screensaver installation
 
-2. **Persistent country data cache**: REST Countries and World Bank data is re-fetched on every app restart — no file-based cache exists yet (implementation plan: `docs/plan-country-cache.md`)
+2. **Country cache gaps**: `country-cache-v2.json` (30-day TTL) exists and works, but:
+   - No **stale offline fallback** — `getCountryData` returns `null` on a cache miss when the
+     network is down. Add a `get_stale_country_cache` command and call it when the fetch fails.
+   - No **eviction policy** — the file grows without bound. Consider capping at ~250 entries
+     or evicting entries past their TTL.
 
-3. **Weather overlay (TODO)**: Weather feature was removed from the callout tabs. Add it back as a map overlay layer rather than a callout tab. All weather Tauri commands (`fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`) have been deleted; see git history to restore if needed.
+3. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
+
+   OWM lookups are **country-qualified** (`?q={city},{iso2}`) and cached to `data/cache/weather-cache-v2.json` (12h TTL, keyed by `{city},{ISO2}`). This is not cosmetic: querying by bare city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK, St Petersburg→US), and the bare name also collides in the cache (Victoria/SC vs Victoria/HK).
+
+   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. The icon half is gone; the fetch/cache half survives and is what powers the callout. Do not reinstate on-globe icons without first solving placement and scale. The remaining live work is the **cloud overlay** half of issue #5 — see `docs/research-cloud-overlay.md` (OpenWeatherMap `clouds_new` recommended over NASA GIBS).
 
 ### Completed (no longer TODO)
 
@@ -250,7 +271,7 @@ fetchNewsData(countryCode)
 - ✅ **Country flags**: Flag image shown next to country name in callout header; pre-loaded into blob URL cache via `window.fetch` in `dataService.ts`
 - ✅ **User preferences UI**: Settings modal for NewsAPI key, rotation speed, auto-select interval
 - ✅ **Multi-polygon country support**: All landmasses of archipelago nations (Indonesia, Philippines, etc.) are clickable
-- ✅ **E2E test suite**: 42 Playwright tests across 3 plans; run with `node tests/e2e.test.cjs` against `npm run vite`
+- ✅ **E2E test suite**: Playwright smoke tests; run with `node tests/e2e.test.cjs` against `npm run vite`
 - ✅ **Per-country zoom**: Camera zooms to appropriate distance based on country size (tiny territories ~1.2, continental ~2.8); MIN_ZOOM reduced to 1.1
 - ✅ **Bigger labels for large countries**: Label scale applies up to 25% size boost for large countries via smooth curve
 
@@ -259,7 +280,7 @@ fetchNewsData(countryCode)
 - **Target**: 60fps rotation, <400MB memory, <5% CPU idle, <3s startup
 - **Current bottlenecks**:
   - GeoJSON parsing on startup (150-200ms)
-  - `selectCountry` awaits REST Countries + World Bank sequentially, then weather, then news (4 serial round-trips on first select) — see TODO 2 and 3
+  - `selectCountry` awaits World Bank GDP then population then news sequentially (serial round-trips on first select)
 - **Optimization strategies**:
   - Use requestAnimationFrame for smooth animation
   - Pause rendering when window minimized (not yet implemented)
@@ -270,9 +291,25 @@ fetchNewsData(countryCode)
 **Automated E2E tests**:
 ```bash
 npm run vite          # terminal 1 — must be running on port 1420
-node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless, 42 tests
+node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 ```
-Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. Tests cover UI structure, interactions, and CSS — not live API data. See `tests/test_status.md` for full results.
+Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
+UI structure, interactions, and CSS — not live API data.
+
+**Known baseline:** the E2E suite currently reports **12 passed / 1 failed** and aborts partway.
+Both failures are pre-existing and unrelated to app logic: `T1.3a` expects a `#weather-api-url`
+element that no longer exists, and the run crashes clicking `[data-tab="weather"]`, which is
+`class="tab-button hidden"` in `index.html`. Fix or delete those two assertions before trusting
+the suite as a gate.
+
+**Unit / integration suites** (plain `node`, no framework):
+```bash
+node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
+node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms
+node tests/sun.test.cjs                 # subsolar point: declination, equation of time
+node tests/regression.test.mjs          # guards the REST Countries / callout fallback bugs
+node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 countries
+```
 
 **Manual testing workflow**:
 1. Run `npm run dev`
@@ -287,7 +324,10 @@ Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail grace
 ## Data Sources
 
 - **Country Borders**: Natural Earth 50m (public domain)
-- **Country Stats**: REST Countries API (free, no API key) — `flagcdn.com` for flag images
+- **Country Stats**: bundled `data/static/countries-meta.json`, generated from
+  [mledoze/countries](https://github.com/mledoze/countries) (ODbL — see `NOTICE`).
+  Population and GDP come live from World Bank. `flagcdn.com` for flag images
+  (URL derived from the ISO2 code, so flags render offline-first from cache).
 - **GDP Data**: World Bank Open Data API (free, CC BY 4.0)
 - **Weather**: OpenWeatherMap API (BYOK, free tier available)
 - **News**: RSS feeds in `data/rss-feeds.json` (50+ country-specific + global fallback feeds); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines

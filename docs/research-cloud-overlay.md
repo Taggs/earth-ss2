@@ -4,8 +4,8 @@
 GitHub issue #5. Every finding below was verified by probing the live services on
 2026-07-09, not read off documentation.
 
-Related: `docs/plan-weather-city-icons.md` (the city-icon half of #5, planned) and
-its Appendix A, which contains the original GIBS investigation.
+Note: the per-city weather icon half of #5 was built and then scrapped; its plan doc has
+been deleted. Its GIBS findings are reproduced in full below.
 
 ---
 
@@ -48,9 +48,8 @@ Probed with the key already in `data/config/preferences.json`:
 
 z=2 is likely enough for a globe that is mostly viewed whole; z=3 if it looks
 soft. Tile requests count against the free tier (60/min, 1M/month), so refresh
-hourly at most — 64 tiles/hour is ~46k/month, comfortably inside the cap, but it
-shares the budget with the per-city icon requests in
-`docs/plan-weather-city-icons.md`. Budget them together.
+hourly at most — 64 tiles/hour is ~46k/month, comfortably inside the cap. Note the
+callout's per-city weather already draws on that same quota; budget them together.
 
 **Web Mercator is not a problem.** This was my initial concern and it is wrong:
 
@@ -71,9 +70,9 @@ vec4 cloud = texture2D(uCloudTex, vec2(vUv.x, vmer));
 Clamp alpha to 0 above |lat| > 85° so the missing caps read as clear sky rather
 than a stretched smear.
 
-**Downsides:** requires the OWM key. That is acceptable *only* because the
-city-icon half of #5 already requires it — but it means the cloud layer is absent
-for keyless users, which is the majority default. See "The keyless problem".
+**Downsides:** requires the OWM key, which the callout's weather tab already needs.
+It does mean the cloud layer is absent for keyless users, which is the majority
+default. See "The keyless problem".
 
 ---
 
@@ -85,9 +84,15 @@ for keyless users, which is the majority default. See "The keyless problem".
 - **WMS beats WMTS here**: one `GetMap` with `BBOX=-90,-180,90,180` returns a
   whole-globe equirectangular image at any size. No tile stitching. 563 KB JPEG
   at 2048×1024 in ~1.6 s. Natively equirectangular — maps straight onto sphere UV.
+  At 4096×2048 the same request is **2.4 MB and ~5.6 s** — too slow for a startup
+  path; fetch asynchronously and swap the texture in.
 - Clouds are bright and desaturated, so `alpha = f(luminance, saturation)`
   isolates them. 37.5% of pixels key as cloud-like on a real frame, consistent
   with true global cloud cover.
+- Three interchangeable true-colour layers, all key-free and confirmed working:
+  `VIIRS_NOAA20_CorrectedReflectance_TrueColor`,
+  `VIIRS_SNPP_CorrectedReflectance_TrueColor`, and
+  `MODIS_Terra_CorrectedReflectance_TrueColor`.
 
 **Three real caveats:**
 
@@ -188,7 +193,7 @@ not a cloud raster. None of A–E provide them. The realistic sources:
 - **NOAA NHC** feeds for named tropical cyclones — genuine storm entities with
   tracks, but Atlantic/E-Pacific only, and a new data source and parser.
 
-The city-level storm icon is already in scope in `plan-weather-city-icons.md`.
+A city-level storm glyph falls out of OWM's per-city `conditions` for free, if per-city weather is ever surfaced again.
 Region-level storm indicators should probably be split into their own issue rather
 than blocking the cloud overlay.
 

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import earcut from 'earcut';
 import type { CountryMesh, CameraAnimationConfig } from './types';
 import { subsolarPoint } from './sun.mjs';
+import { cappedCityScale } from './labelScale';
 
 interface GeoJSONFeature {
   type: string;
@@ -57,8 +58,6 @@ export class Globe {
   private countryMeshMap: Map<string, THREE.Mesh> = new Map();
   private countriesGroup: THREE.Group;
   private raycaster: THREE.Raycaster;
-  // highlightOutline kept for potential future use
-  private highlightOutline: THREE.Line | null = null;
   private isAnimating: boolean = false;
   private isPaused: boolean = false;
   private countryCentroids: Map<string, { lat: number; lon: number }> = new Map();
@@ -68,6 +67,7 @@ export class Globe {
   private labelsGroup: THREE.Group;
   private citiesGroup: THREE.Group;
   private lastClickedPosition: THREE.Vector3 | null = null;
+
 
   // Drag-to-spin state
   private _mouseIsDown: boolean = false;
@@ -87,6 +87,28 @@ export class Globe {
   private cameraDistance: number = 3;
   private readonly MIN_ZOOM = 1.1;
   private readonly MAX_ZOOM = 5;
+  private readonly ZOOM_STEP = 0.03;   // ~3% distance change per wheel notch
+  // City labels/icons grow as the camera pulls back, so distant cities stay
+  // readable without crowding a zoomed-in view. Driven off the live camera
+  // distance each frame so it tracks GSAP fly-tos, not just their end state.
+  // Labels are scaled in proportion to camera distance, which keeps their
+  // on-screen size roughly constant instead of shrinking to nothing when zoomed
+  // out. LABEL_REF_DISTANCE is the default camera distance, so f == LABEL_APPARENT
+  // there. Both country and city labels use the same factor, so their size
+  // ordering is identical at every zoom level.
+  private readonly LABEL_REF_DISTANCE = 3;
+  private readonly LABEL_APPARENT = 1.25;
+  private readonly LABEL_SCALE_MIN = 0.40;
+  private readonly LABEL_SCALE_MAX = 2.20;
+  private zoomScaledCountry: Array<{ mesh: THREE.Mesh; base: number }> = [];
+  private zoomScaledCity: Array<{ mesh: THREE.Mesh; base: number }> = [];
+  private lastScaleDistance = -1;
+  // Country label scale per ISO2, so a city label can be capped below its own
+  // country's label (Singapore's city label must not dwarf "Singapore").
+  private countryLabelScales: Map<string, number> = new Map();
+  // City labels ranked for the screen-space declutter pass.
+  private cityLabelMeshes: Array<{ mesh: THREE.Mesh; priority: number }> = [];
+  private lastDeclutterMs = 0;
   // Normalized geographic extent per country (0 = tiny, 1 = continental) — used for zoom-to distance
   private countryNormalizedExtents: Map<string, number> = new Map();
 
@@ -241,6 +263,39 @@ export class Globe {
   }
 
   // Create a text label mesh for a country (surface-oriented, not billboard)
+  // Shared by the Polygon and MultiPolygon branches of loadCountryBorders — the
+  // only difference between them is which ring is representative of the country.
+  private addCountryLabel(iso2: string, name: string | undefined, ring: number[][]): void {
+    const centroid = this.calculateCentroid(ring);
+    this.countryCentroids.set(iso2, centroid);
+
+    const normalizedExtent = this.computeNormalizedExtent(ring);
+    this.countryNormalizedExtents.set(iso2, normalizedExtent);
+
+    const countryName = name || iso2;
+    this.countryNames.set(iso2, countryName);
+
+    const label = this.createCountryLabel(countryName);
+    const geoScale = this.geographicLabelScale(normalizedExtent);
+    label.scale.set(geoScale, geoScale, geoScale);
+    // Natural Earth folds minor territories into their parent's ISO2 (Ashmore and
+    // Cartier Is. -> AU), so keep the largest landmass's scale: otherwise a speck
+    // of an island would clobber Australia's and shrink every Australian city label.
+    const previous = this.countryLabelScales.get(iso2) ?? 0;
+    if (geoScale > previous) this.countryLabelScales.set(iso2, geoScale);
+    this.zoomScaledCountry.push({ mesh: label, base: geoScale });
+
+    const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
+    label.position.copy(labelPos);
+    // Orient flush with globe surface: -Z faces origin, text reads north-up
+    const northTarget = this.latLonToVector3(centroid.lat + 0.5, centroid.lon, this.globeRadius);
+    label.up.copy(northTarget.clone().sub(labelPos).normalize());
+    label.lookAt(new THREE.Vector3(0, 0, 0));
+    label.rotateY(Math.PI);
+    this.labelsGroup.add(label);
+    this.countryLabels.set(iso2, label);
+  }
+
   private createCountryLabel(name: string): THREE.Mesh {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d')!;
@@ -506,13 +561,14 @@ export class Globe {
 
     for (const feature of geojsonData.features) {
       const { geometry } = feature;
-      // Some countries (e.g. France) have ISO_A2 = "-99" in Natural Earth;
-      // ISO_A2_EH is the correct code in those cases.
+      // Natural Earth stores a non-ISO code for some features: "-99" (France,
+      // Norway, Kosovo) and "CN-TW" (Taiwan). ISO_A2_EH carries the real code.
+      // Matching on the shape rather than on "-99" catches Taiwan too, without
+      // which cities.json's "TW" never resolves to Taiwan's country label.
+      const rawIso = feature.properties.ISO_A2;
       const properties = {
         ...feature.properties,
-        ISO_A2: feature.properties.ISO_A2 === '-99'
-          ? (feature.properties.ISO_A2_EH ?? '-99')
-          : feature.properties.ISO_A2,
+        ISO_A2: /^[A-Z]{2}$/.test(rawIso) ? rawIso : (feature.properties.ISO_A2_EH ?? rawIso),
       };
 
       if (geometry.type === 'Polygon') {
@@ -541,28 +597,7 @@ export class Globe {
 
         // Store centroid for camera animation
         if (coords.length > 0 && coords[0].length > 0) {
-          const centroid = this.calculateCentroid(coords[0]);
-          this.countryCentroids.set(properties.ISO_A2, centroid);
-
-          // Store normalised extent for per-country zoom distance
-          const normalizedExtent = this.computeNormalizedExtent(coords[0]);
-          this.countryNormalizedExtents.set(properties.ISO_A2, normalizedExtent);
-
-          // Create and position country label on globe surface
-          const countryName = properties.NAME || properties.ISO_A2;
-          this.countryNames.set(properties.ISO_A2, countryName);
-          const label = this.createCountryLabel(countryName);
-          const geoScale = this.computeGeographicLabelScale(coords[0]);
-          label.scale.set(geoScale, geoScale, geoScale);
-          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
-          label.position.copy(labelPos);
-          // Orient flush with globe surface: -Z faces origin, text reads north-up
-          const northTarget = this.latLonToVector3(centroid.lat + 0.5, centroid.lon, this.globeRadius);
-          label.up.copy(northTarget.clone().sub(labelPos).normalize());
-          label.lookAt(new THREE.Vector3(0, 0, 0));
-          label.rotateY(Math.PI);
-          this.labelsGroup.add(label);
-          this.countryLabels.set(properties.ISO_A2, label);
+          this.addCountryLabel(properties.ISO_A2, properties.NAME, coords[0]);
         }
       } else if (geometry.type === 'MultiPolygon') {
         // Multiple polygons - array of polygons, each containing rings
@@ -611,27 +646,7 @@ export class Globe {
           }
 
           // Use largest polygon's centroid for camera animation and label
-          const centroid = this.calculateCentroid(coords[largestIdx][0]);
-          this.countryCentroids.set(properties.ISO_A2, centroid);
-
-          // Store normalised extent for per-country zoom distance
-          const normalizedExtent = this.computeNormalizedExtent(coords[largestIdx][0]);
-          this.countryNormalizedExtents.set(properties.ISO_A2, normalizedExtent);
-
-          const countryName = properties.NAME || properties.ISO_A2;
-          this.countryNames.set(properties.ISO_A2, countryName);
-          const label = this.createCountryLabel(countryName);
-          const geoScale = this.computeGeographicLabelScale(coords[largestIdx][0]);
-          label.scale.set(geoScale, geoScale, geoScale);
-          const labelPos = this.latLonToVector3(centroid.lat, centroid.lon, this.globeRadius + 0.015);
-          label.position.copy(labelPos);
-          // Orient flush with globe surface: -Z faces origin, text reads north-up
-          const northTarget = this.latLonToVector3(centroid.lat + 0.5, centroid.lon, this.globeRadius);
-          label.up.copy(northTarget.clone().sub(labelPos).normalize());
-          label.lookAt(new THREE.Vector3(0, 0, 0));
-          label.rotateY(Math.PI);
-          this.labelsGroup.add(label);
-          this.countryLabels.set(properties.ISO_A2, label);
+          this.addCountryLabel(properties.ISO_A2, properties.NAME, coords[largestIdx][0]);
         }
       }
     }
@@ -700,6 +715,23 @@ export class Globe {
       this.citiesGroup.rotation.y += this.rotationSpeed;
     }
 
+    // Read the camera's real distance rather than this.cameraDistance, which is
+    // set up-front by animateCameraToCountry and would make labels pop.
+    const dist = this.camera.position.length();
+    if (Math.abs(dist - this.lastScaleDistance) > 0.001) {
+      this.applyZoomScaling(dist);
+      this.lastScaleDistance = dist;
+    }
+
+    // Labels drift as the globe spins, so re-run the declutter pass periodically
+    // rather than per frame — 8Hz is imperceptible and keeps the cost off the
+    // frame budget.
+    const nowMs = performance.now();
+    if (nowMs - this.lastDeclutterMs > 125) {
+      this.declutterLabels();
+      this.lastDeclutterMs = nowMs;
+    }
+
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -754,7 +786,11 @@ export class Globe {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    const zoomFactor = e.deltaY > 0 ? 1.08 : 0.92;
+    // Exponential, so each notch changes distance by a fixed proportion, scaled by
+    // the wheel delta so trackpads (many small deltas) and mice (one large delta)
+    // feel alike. Clamped so a flung trackpad cannot cross the whole zoom range.
+    const notches = Math.min(Math.abs(e.deltaY) / 100, 2);
+    const zoomFactor = Math.exp(Math.sign(e.deltaY) * this.ZOOM_STEP * notches);
     this.cameraDistance = Math.min(this.MAX_ZOOM, Math.max(this.MIN_ZOOM, this.cameraDistance * zoomFactor));
     const dir = this.camera.position.clone().normalize();
     this.camera.position.copy(dir.multiplyScalar(this.cameraDistance));
@@ -999,7 +1035,7 @@ export class Globe {
         },
         onComplete: () => {
           this.isAnimating = false;
-          console.log('Camera animation complete');
+                console.log('Camera animation complete');
           resolve();
         }
       });
@@ -1058,16 +1094,19 @@ export class Globe {
   // Compute label scale from normalised extent.
   // Larger countries get larger labels; micro-states get small ones.
   // Big countries (high normalized) receive up to 25% extra size.
-  private computeGeographicLabelScale(ring: number[][]): number {
-    const normalized = this.computeNormalizedExtent(ring);
-    // Scale range: 0.25 (micro-states) → 1.25 (continental)
-    return (0.25 + 0.75 * normalized) * (1 + 0.25 * normalized);
+  // Scale range: 0.25 (micro-states) -> 1.5625 (continental).
+  // Takes the already-computed extent; callers need it anyway, and recomputing it
+  // walked every ring twice.
+  private geographicLabelScale(normalizedExtent: number): number {
+    return (0.25 + 0.75 * normalizedExtent) * (1 + 0.25 * normalizedExtent);
   }
 
   private computeCityLabelScale(pop: number, isCapital: boolean): number {
     const norm = Math.min(1, Math.log(Math.max(pop, 50000)) / Math.log(20_000_000));
     return isCapital ? 0.35 + 0.55 * norm : 0.22 + 0.38 * norm;
   }
+
+  // See src/labelScale.ts — a city label is capped below its own country's label.
 
   private createCityLabel(name: string, isCapital: boolean): THREE.Mesh {
     const canvas = document.createElement('canvas');
@@ -1079,9 +1118,10 @@ export class Globe {
     ctx.font = `bold ${fontSize}px Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillText(name, 129, 33);
-    ctx.fillStyle = '#FFD700';
+    // Dimmer than the country labels' rgba(255,255,255,0.6) so cities recede.
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.5)';
     ctx.fillText(name, 128, 32);
     const texture = new THREE.CanvasTexture(canvas);
     const material = new THREE.MeshBasicMaterial({
@@ -1096,9 +1136,12 @@ export class Globe {
 
   public loadCities(cities: CityEntry[]): void {
     this.citiesGroup.clear();
+    this.zoomScaledCity = [];
+    this.cityLabelMeshes = [];
 
     for (const city of cities) {
-      const scale = this.computeCityLabelScale(city.pop, city.capital) * 0.75;
+      const rawScale = this.computeCityLabelScale(city.pop, city.capital) * 0.75;
+      const scale = cappedCityScale(rawScale, city.capital, this.countryLabelScales.get(city.iso2));
       const markerSize = city.capital ? 0.014 * 0.20 : 0.009 * 0.50;
 
       // Marker — flat against the globe surface
@@ -1132,6 +1175,104 @@ export class Globe {
       label.userData.cityLon = city.lon;
       label.userData.cityIso2 = city.iso2;
       this.citiesGroup.add(label);
+      this.zoomScaledCity.push({ mesh: label, base: scale });
+      // Capitals outrank sheer population when the declutter pass picks winners.
+      this.cityLabelMeshes.push({
+        mesh: label,
+        priority: city.pop + (city.capital ? 5_000_000 : 0),
+      });
+
+    }
+
+    this.cityLabelMeshes.sort((a, b) => b.priority - a.priority);
+    this.lastScaleDistance = -1;   // force a rescale on the next frame
+  }
+
+  // Scale labels in proportion to camera distance so their apparent (on-screen)
+  // size stays roughly constant: a label's screen size goes as worldSize/distance,
+  // so worldSize must grow with distance to hold it steady.
+  private zoomScaleFactor(distance: number): number {
+    const f = this.LABEL_APPARENT * (distance / this.LABEL_REF_DISTANCE);
+    return Math.min(this.LABEL_SCALE_MAX, Math.max(this.LABEL_SCALE_MIN, f));
+  }
+
+  // ---- Screen-space label declutter ----
+  // Labels are world-space meshes, so in clustered regions (the Caribbean, the
+  // Gulf) they pile on top of each other once zoomed in. Project each label to a
+  // screen-space box and greedily keep the highest-ranked non-overlapping ones.
+  // Country labels always win: they reserve their boxes before any city is placed.
+  //
+  // The text never fills its plane, so the box is a fraction of the plane's size.
+  private static readonly BOX_W_FRAC = 0.62;
+  private static readonly BOX_H_FRAC = 0.55;
+  private static readonly PLANE_W = 0.25;
+  private static readonly PLANE_H = 0.0625;
+
+  private labelScreenBox(
+    mesh: THREE.Mesh,
+    cameraDir: THREE.Vector3
+  ): { x: number; y: number; hw: number; hh: number } | null {
+    const worldPos = mesh.getWorldPosition(new THREE.Vector3());
+    // Far side of the globe — depthTest already hides these; skip the maths.
+    if (worldPos.clone().normalize().dot(cameraDir) < 0.05) return null;
+
+    const ndc = worldPos.clone().project(this.camera);
+    if (ndc.z > 1 || Math.abs(ndc.x) > 1.4 || Math.abs(ndc.y) > 1.4) return null;
+
+    const quat = mesh.getWorldQuaternion(new THREE.Quaternion());
+    const right = new THREE.Vector3(1, 0, 0)
+      .applyQuaternion(quat)
+      .multiplyScalar((Globe.PLANE_W * mesh.scale.x * Globe.BOX_W_FRAC) / 2);
+    const up = new THREE.Vector3(0, 1, 0)
+      .applyQuaternion(quat)
+      .multiplyScalar((Globe.PLANE_H * mesh.scale.y * Globe.BOX_H_FRAC) / 2);
+
+    const edgeX = worldPos.clone().add(right).project(this.camera);
+    const edgeY = worldPos.clone().add(up).project(this.camera);
+    return {
+      x: ndc.x,
+      y: ndc.y,
+      hw: Math.abs(edgeX.x - ndc.x),
+      hh: Math.abs(edgeY.y - ndc.y),
+    };
+  }
+
+  private static overlaps(
+    a: { x: number; y: number; hw: number; hh: number },
+    b: { x: number; y: number; hw: number; hh: number }
+  ): boolean {
+    return Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
+  }
+
+  private declutterLabels(): void {
+    const cameraDir = this.camera.position.clone().normalize();
+    const placed: Array<{ x: number; y: number; hw: number; hh: number }> = [];
+
+    // Country labels reserve their boxes first — they are never hidden by cities.
+    for (const label of this.countryLabels.values()) {
+      const box = this.labelScreenBox(label, cameraDir);
+      if (box) placed.push(box);
+    }
+
+    // cityLabelMeshes is pre-sorted by priority, so the first fit wins.
+    for (const { mesh } of this.cityLabelMeshes) {
+      const box = this.labelScreenBox(mesh, cameraDir);
+      if (!box) { mesh.visible = true; continue; }   // far side: depthTest handles it
+      const clashes = placed.some(p => Globe.overlaps(box, p));
+      mesh.visible = !clashes;
+      if (!clashes) placed.push(box);
+    }
+  }
+
+  private applyZoomScaling(distance: number): void {
+    const f = this.zoomScaleFactor(distance);
+    for (const entry of this.zoomScaledCountry) {
+      const s = entry.base * f;
+      entry.mesh.scale.set(s, s, s);
+    }
+    for (const entry of this.zoomScaledCity) {
+      const s = entry.base * f;
+      entry.mesh.scale.set(s, s, s);
     }
   }
 
@@ -1167,7 +1308,7 @@ export class Globe {
           this.camera.lookAt(0, 0, 0);
         },
         onComplete: () => {
-          resolve();
+                resolve();
         }
       });
     });

@@ -20,7 +20,6 @@ export interface CountryData {
   languages?: string[];
   currencies?: string[];
   flag?: string;
-  region?: string;
   area?: number;
 }
 
@@ -252,7 +251,7 @@ export function formatNumber(num: number | undefined): string {
 /**
  * Format currency amount
  */
-export function formatCurrency(amount: number | undefined, currency: string = 'USD'): string {
+export function formatCurrency(amount: number | undefined): string {
   if (amount === undefined) return 'N/A';
 
   return `$${formatNumber(amount)}`;
@@ -283,56 +282,62 @@ export function formatTimestamp(isoString: string): string {
 
 /**
  * Fetch weather data for a city.
- * Tiered: in-memory cache → file cache (< 12h) → OWM API → stale cache
+ * Tiered: in-memory cache → file cache (< 12h) → OWM API → stale cache.
+ * The lookup is qualified by ISO2 country code: the OWM query is `{city},{iso2}`
+ * and every cache is keyed by `{city},{iso2}` so same-named cities in different
+ * countries don't collide.
  */
-export async function fetchWeatherData(cityName: string): Promise<WeatherData | null> {
+export async function fetchWeatherData(cityName: string, iso2: string): Promise<WeatherData | null> {
+  const cacheKey = `${cityName},${iso2}`;
+
   // 1. In-memory cache
-  if (weatherDataCache.has(cityName)) {
-    return weatherDataCache.get(cityName)!;
+  if (weatherDataCache.has(cacheKey)) {
+    return weatherDataCache.get(cacheKey)!;
   }
 
   try {
     // 2. File cache (fresh < 12h)
-    const cached = await invoke<WeatherData | null>('get_weather_cache', { cityName });
+    const cached = await invoke<WeatherData | null>('get_weather_cache', { cityName, iso2 });
     if (cached) {
-      weatherDataCache.set(cityName, cached);
+      weatherDataCache.set(cacheKey, cached);
       return cached;
     }
 
     // 3. Fresh fetch from OWM
     try {
-      const fresh = await invoke<WeatherData>('fetch_weather', { cityName });
-      weatherDataCache.set(cityName, fresh);
-      await invoke('update_weather_cache', { cityName, weatherData: fresh });
+      const fresh = await invoke<WeatherData>('fetch_weather', { cityName, iso2 });
+      weatherDataCache.set(cacheKey, fresh);
+      await invoke('update_weather_cache', { cityName, iso2, weatherData: fresh });
       return fresh;
     } catch (fetchError) {
-      console.warn(`OWM fetch failed for ${cityName}, trying stale cache:`, fetchError);
+      console.warn(`OWM fetch failed for ${cityName},${iso2}, trying stale cache:`, fetchError);
     }
 
     // 4. Stale cache (offline fallback)
-    const stale = await invoke<WeatherData | null>('get_stale_weather_cache', { cityName });
+    const stale = await invoke<WeatherData | null>('get_stale_weather_cache', { cityName, iso2 });
     if (stale) {
-      weatherDataCache.set(cityName, stale);
+      weatherDataCache.set(cacheKey, stale);
       return stale;
     }
 
     return null;
   } catch (error) {
-    console.error(`Error fetching weather for ${cityName}:`, error);
+    console.error(`Error fetching weather for ${cityName},${iso2}:`, error);
     return null;
   }
 }
 
 const forecastCache = new Map<string, ForecastEntry[]>();
 
-export async function fetchForecastData(cityName: string): Promise<ForecastEntry[] | null> {
-  if (forecastCache.has(cityName)) return forecastCache.get(cityName)!;
+export async function fetchForecastData(cityName: string, iso2: string): Promise<ForecastEntry[] | null> {
+  const cacheKey = `${cityName},${iso2}`;
+  if (forecastCache.has(cacheKey)) return forecastCache.get(cacheKey)!;
   try {
-    const forecast = await invoke<ForecastEntry[]>('fetch_forecast', { cityName });
-    forecastCache.set(cityName, forecast);
+    const forecast = await invoke<ForecastEntry[]>('fetch_forecast', { cityName, iso2 });
+    forecastCache.set(cacheKey, forecast);
     return forecast;
   } catch (error) {
-    console.warn(`Forecast fetch failed for ${cityName}:`, error);
+    console.warn(`Forecast fetch failed for ${cityName},${iso2}:`, error);
     return null;
   }
 }

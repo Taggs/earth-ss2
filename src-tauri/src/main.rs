@@ -40,7 +40,7 @@ struct WeatherData {
     last_updated: String,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 struct WeatherCache {
     cities: HashMap<String, WeatherData>,
 }
@@ -144,7 +144,7 @@ struct NewsResponse {
 }
 
 // News cache structure
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 struct NewsCache {
     global: Vec<NewsHeadline>,
     countries: HashMap<String, Vec<NewsHeadline>>,
@@ -838,8 +838,8 @@ fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsRes
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read news cache: {}", e))?;
 
-    let cache: NewsCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse news cache: {}", e))?;
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let cache: NewsCache = serde_json::from_str(&cache_content).unwrap_or_default();
 
     let headlines = if country_code.to_uppercase() == "GLOBAL" {
         cache.global
@@ -889,8 +889,8 @@ fn get_stale_news_cache(app: AppHandle, country_code: String) -> Result<Option<N
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read news cache: {}", e))?;
 
-    let cache: NewsCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse news cache: {}", e))?;
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let cache: NewsCache = serde_json::from_str(&cache_content).unwrap_or_default();
 
     let cache_key = country_code.to_uppercase();
     let headlines = if cache_key == "GLOBAL" {
@@ -1032,10 +1032,16 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
     Ok(())
 }
 
+// Weather cache is keyed by "{city},{ISO2}" so same-named cities in different
+// countries (Victoria/SC vs Victoria/HK) cannot collide.
+fn weather_cache_key(city_name: &str, iso2: &str) -> String {
+    format!("{},{}", city_name, iso2)
+}
+
 // Helper: write weather data to file cache
-async fn write_weather_cache_file(app: &AppHandle, city_name: &str, weather_data: &WeatherData) -> Result<(), String> {
+async fn write_weather_cache_file(app: &AppHandle, city_name: &str, iso2: &str, weather_data: &WeatherData) -> Result<(), String> {
     let cache_dir = get_cache_dir(app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
+    let cache_file = cache_dir.join("weather-cache-v2.json");
 
     let mut cache = if cache_file.exists() {
         let content = fs::read_to_string(&cache_file)
@@ -1046,9 +1052,9 @@ async fn write_weather_cache_file(app: &AppHandle, city_name: &str, weather_data
         WeatherCache { cities: HashMap::new() }
     };
 
-    cache.cities.insert(city_name.to_string(), weather_data.clone());
+    cache.cities.insert(weather_cache_key(city_name, iso2), weather_data.clone());
 
-    let temp_file = cache_dir.join("weather-cache.json.tmp");
+    let temp_file = cache_dir.join("weather-cache-v2.json.tmp");
     let cache_json = serde_json::to_string_pretty(&cache)
         .map_err(|e| format!("Failed to serialize weather cache: {}", e))?;
 
@@ -1062,7 +1068,7 @@ async fn write_weather_cache_file(app: &AppHandle, city_name: &str, weather_data
 }
 
 #[tauri::command]
-async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData, String> {
+async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Result<WeatherData, String> {
     let prefs = get_weather_preferences(app.clone())?;
 
     if prefs.api_key.trim().is_empty() {
@@ -1075,9 +1081,11 @@ async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData,
         prefs.api_url.clone()
     };
 
+    // Qualify the lookup by country (?q={city},{ISO2}) so ambiguous names resolve
+    // to the right country (e.g. San José → CR not US, Victoria → SC not HK).
     let url = format!(
-        "{}/weather?q={}&units=imperial&appid={}",
-        api_url, city_name, prefs.api_key
+        "{}/weather?q={},{}&units=imperial&appid={}",
+        api_url, city_name, iso2, prefs.api_key
     );
 
     let client = reqwest::Client::builder()
@@ -1113,9 +1121,9 @@ async fn fetch_weather(app: AppHandle, city_name: String) -> Result<WeatherData,
 }
 
 #[tauri::command]
-fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+fn get_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
     let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
+    let cache_file = cache_dir.join("weather-cache-v2.json");
 
     if !cache_file.exists() {
         return Ok(None);
@@ -1124,13 +1132,14 @@ fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<Weather
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read weather cache: {}", e))?;
 
-    let cache: WeatherCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
 
-    if let Some(data) = cache.cities.get(&city_name) {
-        let last_updated: DateTime<Utc> = DateTime::parse_from_rfc3339(&data.last_updated)
-            .map_err(|e| format!("Failed to parse cache timestamp: {}", e))?
-            .into();
+    if let Some(data) = cache.cities.get(&weather_cache_key(&city_name, &iso2)) {
+        let Ok(parsed) = DateTime::parse_from_rfc3339(&data.last_updated) else {
+            return Ok(None);   // unreadable timestamp -> treat as a miss
+        };
+        let last_updated: DateTime<Utc> = parsed.into();
 
         let age = Utc::now() - last_updated;
         if age < Duration::hours(12) {
@@ -1142,9 +1151,9 @@ fn get_weather_cache(app: AppHandle, city_name: String) -> Result<Option<Weather
 }
 
 #[tauri::command]
-fn get_stale_weather_cache(app: AppHandle, city_name: String) -> Result<Option<WeatherData>, String> {
+fn get_stale_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
     let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache.json");
+    let cache_file = cache_dir.join("weather-cache-v2.json");
 
     if !cache_file.exists() {
         return Ok(None);
@@ -1153,15 +1162,15 @@ fn get_stale_weather_cache(app: AppHandle, city_name: String) -> Result<Option<W
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read weather cache: {}", e))?;
 
-    let cache: WeatherCache = serde_json::from_str(&cache_content)
-        .map_err(|e| format!("Failed to parse weather cache: {}", e))?;
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
 
-    Ok(cache.cities.get(&city_name).cloned())
+    Ok(cache.cities.get(&weather_cache_key(&city_name, &iso2)).cloned())
 }
 
 #[tauri::command]
-async fn update_weather_cache(app: AppHandle, city_name: String, weather_data: WeatherData) -> Result<(), String> {
-    write_weather_cache_file(&app, &city_name, &weather_data).await
+async fn update_weather_cache(app: AppHandle, city_name: String, iso2: String, weather_data: WeatherData) -> Result<(), String> {
+    write_weather_cache_file(&app, &city_name, &iso2, &weather_data).await
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -1192,7 +1201,7 @@ struct OWMForecastMain {
 }
 
 #[tauri::command]
-async fn fetch_forecast(app: AppHandle, city_name: String) -> Result<Vec<ForecastEntry>, String> {
+async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Result<Vec<ForecastEntry>, String> {
     let prefs = get_weather_preferences(app)?;
 
     if prefs.api_key.trim().is_empty() {
@@ -1205,9 +1214,11 @@ async fn fetch_forecast(app: AppHandle, city_name: String) -> Result<Vec<Forecas
         prefs.api_url.clone()
     };
 
+    // Country-qualified like fetch_weather so the callout's forecast matches the
+    // same city its current conditions resolved to.
     let url = format!(
-        "{}/forecast?q={}&units=imperial&cnt=40&appid={}",
-        api_url, city_name, prefs.api_key
+        "{}/forecast?q={},{}&units=imperial&cnt=40&appid={}",
+        api_url, city_name, iso2, prefs.api_key
     );
 
     let client = reqwest::Client::builder()

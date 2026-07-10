@@ -9,7 +9,6 @@ import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsDat
 import { resolveCountryName } from './countryLogic';
 
 let globe: Globe | null = null;
-let selectedCountry: string | null = null;
 let autoSelectTimer: number | null = null;
 let userSelectedTab: 'stats' | 'news' = 'stats';  // Remember user's tab preference
 let currentAutoSelectInterval = 20000;  // ms; updated when preferences are loaded/saved
@@ -163,8 +162,6 @@ async function init() {
     });
   });
 
-  // Comment out API test - we'll test with real interactions now
-  // testAPIIntegration();
 
   // Set up settings modal
   setupSettingsModal();
@@ -192,6 +189,7 @@ async function init() {
     globe?.setDayNightLighting(savedGlobePrefs.day_night_lighting ?? true);
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
+
   } catch (error) {
     console.error('Failed to load globe preferences on startup:', error);
   }
@@ -349,36 +347,6 @@ async function setupSettingsModal() {
   });
 }
 
-// Test function to verify API integrations work
-async function testAPIIntegration() {
-  console.log('Testing API integration...');
-
-  // Test with a few sample countries
-  const testCountries = ['US', 'GB', 'JP', 'BR', 'IN'];
-
-  for (const countryCode of testCountries) {
-    try {
-      const data = await getCountryData(countryCode);
-      if (data) {
-        console.log(`${data.name} (${data.iso2}):`);
-        console.log(`  Population: ${formatNumber(data.population)}`);
-        console.log(`  GDP: ${formatCurrency(data.gdp)}`);
-        console.log(`  Capital: ${data.capital || 'N/A'}`);
-        console.log(`  Region: ${data.region || 'N/A'}`);
-        console.log(`  Languages: ${data.languages?.join(', ') || 'N/A'}`);
-        console.log('---');
-      }
-    } catch (error) {
-      console.error(`Failed to fetch data for ${countryCode}:`, error);
-    }
-
-    // Small delay to avoid rate limiting
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-
-  console.log('API integration test complete!');
-}
-
 function handleGlobeClick(event: MouseEvent) {
   if (!globe) return;
 
@@ -496,8 +464,8 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
 
   // Fetch weather, forecast, and news in parallel
   const [weather, forecast, news] = await Promise.all([
-    fetchWeatherData(city.name),
-    fetchForecastData(city.name),
+    fetchWeatherData(city.name, city.iso2),
+    fetchForecastData(city.name, city.iso2),
     fetchNewsData(city.iso2),
   ]);
 
@@ -559,7 +527,6 @@ function startIdleTimer() {
 
 async function selectCountry(iso2: string, isAutoSelect: boolean = false, clickedPosition?: ReturnType<Globe['getLastClickedPosition']>) {
   console.log(`Selecting country: ${iso2} (auto: ${isAutoSelect})`);
-  selectedCountry = iso2;
   hideCalloutLine();
   setTabMode('country');
 
@@ -853,7 +820,6 @@ async function closeCallout() {
     await globe.resetCamera();
     globe.resumeRotation();
   }
-  selectedCountry = null;
 
   // Resume auto-select after 5s idle
   startIdleTimer();

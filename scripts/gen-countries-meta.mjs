@@ -42,7 +42,9 @@ function transform(raw) {
       capital: Array.isArray(c.capital) ? (c.capital[0] || '') : '',
       languages: c.languages ? Object.values(c.languages) : [],
       currencies: c.currencies ? Object.keys(c.currencies) : [],
-      area: typeof c.area === 'number' ? c.area : undefined,
+      // Upstream uses -1 as a "no data" sentinel (e.g. Svalbard). Treat any
+      // non-positive area as missing rather than shipping a negative km².
+      area: typeof c.area === 'number' && c.area > 0 ? c.area : null,
     };
   }
   return countries;

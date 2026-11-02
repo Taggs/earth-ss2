@@ -17,6 +17,32 @@ export interface CountriesMetaFile {
 }
 
 /**
+ * Escape a value for interpolation into HTML text or a quoted attribute.
+ * News headlines/bylines/URLs come from third-party RSS feeds, scraped pages and
+ * NewsAPI; rendering them raw via innerHTML would let a feed run script in the
+ * webview, which has Tauri IPC access.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** True only for absolute http(s) URLs — the only links we hand to the OS opener. */
+export function isSafeExternalUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Build a flagcdn.com SVG URL from an ISO2 code alone.
  * Independent of any network fetch — derivable from the code.
  */

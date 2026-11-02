@@ -6,7 +6,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
-import { resolveCountryName } from './countryLogic';
+import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -395,14 +395,14 @@ function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEnt
     ? Math.round((f - 32) * 5 / 9)
     : Math.round(f);
   const unit = temperatureUnit;
-  const iconUrl = `https://openweathermap.org/img/wn/${weather.icon}@2x.png`;
+  const iconUrl = `https://openweathermap.org/img/wn/${encodeURIComponent(weather.icon)}@2x.png`;
 
   const forecastHTML = forecast && forecast.length > 0
     ? `<div class="weather-forecast">
         ${forecast.map(day => `
           <div class="forecast-day">
-            <span class="forecast-day-name">${day.date}</span>
-            <img class="forecast-icon" src="https://openweathermap.org/img/wn/${day.icon}.png" alt="${day.conditions}">
+            <span class="forecast-day-name">${esc(day.date)}</span>
+            <img class="forecast-icon" src="https://openweathermap.org/img/wn/${encodeURIComponent(day.icon)}.png" alt="${esc(day.conditions)}">
             <div class="forecast-temps">
               <span class="forecast-hi">${toDisplay(day.temp_high)}°</span>
               <span class="forecast-lo">${toDisplay(day.temp_low)}°</span>
@@ -415,10 +415,10 @@ function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEnt
   section.innerHTML = `
     <div class="weather-dark-card">
       <div class="weather-current">
-        <img class="weather-current-icon" src="${iconUrl}" alt="${weather.conditions}">
+        <img class="weather-current-icon" src="${esc(iconUrl)}" alt="${esc(weather.conditions)}">
         <div>
           <div class="weather-temp-large">${toDisplay(weather.temp)}°${unit}</div>
-          <div class="weather-conditions-label">${weather.conditions}</div>
+          <div class="weather-conditions-label">${esc(weather.conditions)}</div>
         </div>
       </div>
       ${forecastHTML}
@@ -474,18 +474,18 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
   // Render news into news section
   const newsSection = document.getElementById('news-section');
   if (newsSection) {
-    const feedLabel = news?.feedType === 'country' ? `News (${city.name} region)` : 'News (World)';
+    const feedLabel = news?.feedType === 'country' ? `News (${esc(city.name)} region)` : 'News (World)';
     let newsHTML = `<h3 class="section-title">${feedLabel}</h3>`;
     if (news && news.headlines.length > 0) {
       newsHTML += '<div class="news-section">';
       news.headlines.slice(0, 10).forEach(headline => {
-        const byline = headline.author ? `<span class="news-byline">${headline.author}</span>` : '';
+        const byline = headline.author ? `<span class="news-byline">${esc(headline.author)}</span>` : '';
         newsHTML += `
-          <div class="news-item" data-url="${headline.url}">
-            <a href="#" class="news-headline">${headline.headline}</a>
+          <div class="news-item" data-url="${esc(headline.url)}">
+            <a href="#" class="news-headline">${esc(headline.headline)}</a>
             ${byline}
             <div class="news-meta">
-              <span class="news-source">${headline.source}</span>
+              <span class="news-source">${esc(headline.source)}</span>
               <span class="news-time">${formatTimestamp(headline.published)}</span>
             </div>
           </div>
@@ -495,10 +495,10 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
       newsSection.innerHTML = newsHTML;
       newsSection.querySelectorAll('.news-item').forEach(item => {
         const url = item.getAttribute('data-url');
-        if (url) {
+        if (isSafeExternalUrl(url)) {
           item.addEventListener('click', async (e) => {
             e.preventDefault();
-            try { await open(url); } catch (err) { console.error('Failed to open URL:', err); }
+            try { await open(url!); } catch (err) { console.error('Failed to open URL:', err); }
           });
         }
       });
@@ -646,11 +646,11 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
     </div>
     <div class="stat-item">
       <span class="stat-label">Capital:</span>
-      <span class="stat-value">${data.capital || 'N/A'}</span>
+      <span class="stat-value">${esc(data.capital || 'N/A')}</span>
     </div>
     <div class="stat-item">
       <span class="stat-label">Languages:</span>
-      <span class="stat-value">${data.languages?.join(', ') || 'N/A'}</span>
+      <span class="stat-value">${esc(data.languages?.join(', ') || 'N/A')}</span>
     </div>
     <div class="stat-item">
       <span class="stat-label">Area:</span>
@@ -661,7 +661,7 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
 
   // Build news section HTML with feed type indicator
   const feedLabel = news?.feedType === 'country'
-    ? `News (${data.name})`
+    ? `News (${esc(data.name)})`
     : 'News (World)';
   let newsHTML = `<h3 class="section-title">${feedLabel}</h3>`;
   if (news && news.headlines.length > 0) {
@@ -669,13 +669,13 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
     // Show top 10 headlines
     const topHeadlines = news.headlines.slice(0, 10);
     topHeadlines.forEach(headline => {
-      const byline = headline.author ? `<span class="news-byline">${headline.author}</span>` : '';
+      const byline = headline.author ? `<span class="news-byline">${esc(headline.author)}</span>` : '';
       newsHTML += `
-        <div class="news-item" data-url="${headline.url}">
-          <a href="#" class="news-headline">${headline.headline}</a>
+        <div class="news-item" data-url="${esc(headline.url)}">
+          <a href="#" class="news-headline">${esc(headline.headline)}</a>
           ${byline}
           <div class="news-meta">
-            <span class="news-source">${headline.source}</span>
+            <span class="news-source">${esc(headline.source)}</span>
             <span class="news-time">${formatTimestamp(headline.published)}</span>
           </div>
         </div>
@@ -692,11 +692,11 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
     const newsItems = newsSection.querySelectorAll('.news-item');
     newsItems.forEach(item => {
       const url = item.getAttribute('data-url');
-      if (url) {
+      if (isSafeExternalUrl(url)) {
         item.addEventListener('click', async (e) => {
           e.preventDefault();
           try {
-            await open(url);
+            await open(url!);
           } catch (error) {
             console.error('Failed to open URL:', error);
           }

@@ -43,10 +43,10 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "../data/static/*",
-      "../data/rss-feeds.json",
-      "../data/scrape-targets.json"
-    ]
+    "resources": {
+      "../data/static/": "data/static/",
+      "../data/rss-feeds.json": "data/rss-feeds.json",
+      "../data/scrape-targets.json": "data/scrape-targets.json"
+    }
   }
 }

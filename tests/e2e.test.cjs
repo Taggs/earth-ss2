@@ -14,7 +14,7 @@
 
 const { chromium } = require('@playwright/test');
 
-const APP_URL = 'http://localhost:1420';
+const APP_URL = process.env.APP_URL || 'http://localhost:1420'; // override if 1420 is taken
 // Optional override; otherwise Playwright uses its own installed Chromium
 // (`npx playwright install chromium`).
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH || undefined;

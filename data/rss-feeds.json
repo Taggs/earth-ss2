@@ -11,8 +11,8 @@
   ],
   "countries": {
     "CN": [
-      "https://www.globaltimes.cn/rss/outbrain.xml",
-      "https://www.chinadaily.com.cn/rss/world_rss.xml",
+      "https://www.cgtn.com/subscribe/rss/section/china.xml",
+      "https://www.scmp.com/rss/4/feed",
       "https://www.scmp.com/rss/91/feed"
     ],
     "IN": [
@@ -23,21 +23,24 @@
     ],
     "US": [
       "https://rss.nytimes.com/services/xml/rss/nyt/US.xml",
-      "https://www.washingtonpost.com/arcio/rss/politics/",
+      "https://abcnews.go.com/abcnews/topstories",
       "https://feeds.nbcnews.com/nbcnews/public/news",
-      "https://feeds.a.dj.com/rss/RSSWorldNews.xml",
+      "https://www.cbsnews.com/latest/rss/main",
       "https://www.npr.org/rss/rss.php?id=1001"
     ],
     "ID": [
-      "https://www.antaranews.com/rss/terkini.xml"
+      "https://www.antaranews.com/rss/terkini.xml",
+      "https://en.antaranews.com/rss/news.xml",
+      "https://www.cnnindonesia.com/nasional/rss"
     ],
     "PK": [
       "https://www.dawn.com/feeds/home",
       "https://tribune.com.pk/feed/home",
-      "https://www.thenews.com.pk/rss/1/1"
+      "https://www.brecorder.com/feeds/latest-news"
     ],
     "BR": [
-      "https://www1.folha.uol.com.br/feed/"
+      "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml",
+      "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"
     ],
     "NG": [
       "https://punchng.com/feed/",
@@ -45,7 +48,8 @@
       "https://www.premiumtimesng.com/feed"
     ],
     "BD": [
-      "https://www.thedailystar.net/frontpage/rss.xml"
+      "https://www.tbsnews.net/top-news/rss.xml",
+      "https://en.prothomalo.com/feed/"
     ],
     "RU": [
       "https://www.rt.com/rss/",
@@ -56,23 +60,26 @@
       "https://www.jornada.com.mx/rss/edicion.xml"
     ],
     "JP": [
-      "https://www3.nhk.or.jp/rss/news/cat0.xml",
-      "https://www.japantimes.co.jp/feed/"
+      "https://www.asahi.com/rss/asahi/newsheadlines.rdf",
+      "https://www.japantimes.co.jp/feed/",
+      "https://www.nippon.com/en/feed/"
     ],
     "ET": [
-      "https://www.thereporterethiopia.com/feed"
+      "https://www.fanabc.com/english/feed/",
+      "https://addisfortune.news/feed/",
+      "https://capitalethiopia.com/feed/"
     ],
     "PH": [
       "https://www.rappler.com/feed/",
       "https://www.philstar.com/rss/headlines",
-      "https://www.gmanetwork.com/news/rss/news/"
+      "https://newsinfo.inquirer.net/feed"
     ],
     "EG": [
       "https://www.egyptindependent.com/feed/"
     ],
     "VN": [
       "https://e.vnexpress.net/rss/news.rss",
-      "https://vietnamnews.vn/rss/home.rss"
+      "https://tuoitrenews.vn/rss"
     ],
     "TR": [
       "https://www.aa.com.tr/en/rss/default?cat=world"
@@ -87,7 +94,7 @@
       "https://www.independent.co.uk/news/uk/rss"
     ],
     "FR": [
-      "https://www.france24.com/en/france/rss",
+      "https://www.rfi.fr/en/france/rss",
       "https://www.thelocal.fr/feed/",
       "https://www.euronews.com/rss?level=theme&name=news"
     ],
@@ -104,26 +111,26 @@
     "ES": [
       "https://www.thelocal.es/feed/",
       "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada",
-      "https://elpais.com/rss/elpais/portada.xml"
+      "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"
     ],
     "AU": [
       "https://www.abc.net.au/news/feed/51120/rss.xml",
       "https://www.smh.com.au/rss/feed.xml",
-      "https://www.news.com.au/content-feeds/latest-news-national/"
+      "https://www.theguardian.com/australia-news/rss"
     ],
     "CA": [
       "https://www.cbc.ca/cmlink/rss-topstories",
       "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/"
     ],
     "AR": [
-      "https://www.buenosairesherald.com/rss",
+      "https://buenosairesherald.com/feed",
       "https://www.batimes.com.ar/feed",
       "https://www.clarin.com/rss/"
     ],
     "NL": [
       "https://www.dutchnews.nl/feed/",
       "https://nltimes.nl/rss",
-      "https://www.thelocal.nl/feed/"
+      "https://feeds.nos.nl/nosnieuwsalgemeen"
     ]
   }
 }

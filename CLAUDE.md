@@ -201,6 +201,22 @@ fetchNewsData(countryCode)
   6. null → show "No news available"
 ```
 
+**RSS feeds (`data/rss-feeds.json`) — keep them healthy**:
+- All fetching goes through `fetch_feed()` in `main.rs` (shared by the app and the health check):
+  browser-like User-Agent (many publishers 403 without one), gzip/brotli/deflate (The Independent
+  sends gzip unasked), HTTP status checked (a 404 page used to surface as "not RSS"), UTF-16 feeds
+  transcoded (`normalize_xml_encoding`), RSS 2.0 / RSS 1.0 (RDF) only — **Atom is not supported**.
+- Headlines are sorted by **parsed** date (RFC 2822 strings sort by weekday name as text); future
+  dates are clamped to now; undated items sort last.
+- **Health check** — run before every release; it retries failures once and fails on any feed that
+  errors, has no usable items, or whose newest item is > 7 days old:
+  ```bash
+  cd src-tauri && cargo test feed_health -- --ignored --nocapture
+  FEEDS_FILE=/path/candidates.json cargo test feed_health -- --ignored --nocapture  # vet replacements
+  ```
+- Last refreshed 2026-11-03: 15 of 69 feeds were dead/stale and replaced; all 76 pass.
+  Prefer feeds with `<pubDate>` — undated ones (nltimes, tuoitrenews) rarely reach the top 10.
+
 ### Rust Backend (main.rs)
 
 **load_countries_geojson Command**:
@@ -284,7 +300,7 @@ fetchNewsData(countryCode)
   - Staged like other settings: applied on Save, discarded on Cancel/close. `pointer-events: none`.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
-- ✅ **News/RSS integration**: 50+ country-specific RSS feeds + global fallback; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
+- ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
 - ✅ **HTML scraping fallback**: `fetch_scraped_headlines` command scrapes homepages for countries with dead RSS feeds (13 countries covered in `data/scrape-targets.json`)
 - ✅ **NewsAPI.org optional key**: Settings modal input; app works without it (RSS is always-available base)
 - ✅ **Country flags**: Flag image shown next to country name in callout header; pre-loaded into blob URL cache via `window.fetch` in `dataService.ts`
@@ -350,7 +366,7 @@ node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 co
   (URL derived from the ISO2 code, so flags render offline-first from cache).
 - **GDP Data**: World Bank Open Data API (free, CC BY 4.0)
 - **Weather**: OpenWeatherMap API (BYOK, free tier available)
-- **News**: RSS feeds in `data/rss-feeds.json` (50+ country-specific + global fallback feeds); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines
+- **News**: RSS feeds in `data/rss-feeds.json` (66 country-specific across 27 countries + 8 global); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines
 
 All data sources are free and scalable. BYOK for weather (OpenWeatherMap) and enhanced news (NewsAPI).
 

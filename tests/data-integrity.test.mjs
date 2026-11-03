@@ -67,5 +67,20 @@ console.log('\ncountries-meta.json has no invalid sentinel areas');
   ok('every entry has a name and iso3', entries.every(([, v]) => v.name && v.iso3));
 }
 
+console.log('\nworldbank-snapshot.json is a usable population/GDP baseline');
+{
+  const snap = read('data/static/worldbank-snapshot.json');
+  const entries = Object.entries(snap.countries ?? {});
+  ok('has { _meta, countries } with a CC BY 4.0 licence note', !!snap._meta && /CC BY 4\.0/.test(snap._meta.license));
+  ok('covers at least 200 countries', entries.length >= 200, `(got ${entries.length})`);
+  const unknown = entries.filter(([iso2]) => !meta.countries[iso2]).map(([k]) => k);
+  ok('every key is an ISO2 present in countries-meta.json', unknown.length === 0, `(unknown: ${unknown.join(', ')})`);
+  const badNums = entries.filter(([, v]) =>
+    (v.population !== undefined && !(Number.isInteger(v.population) && v.population > 0)) ||
+    (v.gdp !== undefined && !(Number.isInteger(v.gdp) && v.gdp > 0)));
+  ok('population/GDP are positive integers', badNums.length === 0, `(bad: ${badNums.map(([k]) => k).join(', ')})`);
+  ok('major countries present (US, CN, IN, BR, DE)', ['US', 'CN', 'IN', 'BR', 'DE'].every(k => snap.countries[k]?.population && snap.countries[k]?.gdp));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

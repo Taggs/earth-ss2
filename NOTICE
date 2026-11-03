@@ -19,7 +19,9 @@ Natural Earth 50m — public domain.
 GDP and population statistics
 -----------------------------
 World Bank Open Data API (indicators NY.GDP.MKTP.CD, SP.POP.TOTL), CC BY 4.0.
-Fetched at runtime; not bundled.
+A snapshot of the most recent values is bundled as data/static/worldbank-snapshot.json
+(regenerate with `node scripts/gen-worldbank-snapshot.mjs`) and refreshed live at runtime.
+Source: https://data.worldbank.org  License: https://creativecommons.org/licenses/by/4.0/
 
 Flag images
 -----------

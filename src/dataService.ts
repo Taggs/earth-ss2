@@ -4,9 +4,23 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   CountriesMetaFile,
   CountryMeta,
-  flagUrlForIso2,
+  WorldBankSnapshotEntry,
+  composeCountryData,
+  fillFromSnapshot,
   parseWorldBankIndicator,
 } from './countryLogic';
+// Bundled population/GDP baseline (scripts/gen-worldbank-snapshot.mjs). Vite inlines
+// it into the JS bundle, so it is available instantly, offline, with no IPC.
+import worldBankSnapshotFile from '../data/static/worldbank-snapshot.json';
+
+const worldBankSnapshot = (worldBankSnapshotFile as { countries: Record<string, WorldBankSnapshotEntry> }).countries;
+
+/**
+ * Give up on a live World Bank request after this long. The API is erratic on CDN
+ * cache misses (measured 0.3s to >20s per request); the bundled snapshot covers
+ * the gap, so there is no reason to wait longer.
+ */
+const WORLD_BANK_TIMEOUT_MS = 6000;
 
 export { flagUrlForIso2 } from './countryLogic';
 
@@ -125,9 +139,12 @@ export async function loadCountryMeta(): Promise<Map<string, CountryMeta>> {
 async function fetchWorldBankIndicator(iso3Code: string, indicator: string): Promise<number | undefined> {
   try {
     const response = await fetch(
-      `https://api.worldbank.org/v2/country/${iso3Code}/indicator/${indicator}?format=json&per_page=5&date=2019:2024`,
+      // mrnev=1: most recent non-empty value (matches the bundled snapshot's year).
+      `https://api.worldbank.org/v2/country/${iso3Code}/indicator/${indicator}?format=json&mrnev=1`,
       {
         method: 'GET',
+        connectTimeout: WORLD_BANK_TIMEOUT_MS,
+        signal: AbortSignal.timeout(WORLD_BANK_TIMEOUT_MS),
       }
     );
 
@@ -138,7 +155,8 @@ async function fetchWorldBankIndicator(iso3Code: string, indicator: string): Pro
 
     return parseWorldBankIndicator(await response.json());
   } catch (error) {
-    console.error(`Error fetching World Bank ${indicator} for ${iso3Code}:`, error);
+    // Timeouts are expected (the API is erratic); the bundled snapshot covers them.
+    console.warn(`World Bank ${indicator} for ${iso3Code} unavailable (snapshot used):`, error);
     return undefined;
   }
 }
@@ -158,29 +176,51 @@ export async function fetchWorldBankPopulation(iso3Code: string): Promise<number
 }
 
 /**
+ * Country data available instantly, without any network request: the in-memory
+ * cache if this country was already fetched, otherwise bundled metadata plus the
+ * bundled World Bank snapshot. Use this to render the callout immediately, then
+ * call getCountryData() for live figures.
+ */
+export async function getCountryBasics(iso2Code: string): Promise<CountryData | null> {
+  const iso2 = iso2Code.toUpperCase();
+  const cached = countryDataCache.get(iso2);
+  if (cached) return cached;
+  try {
+    const meta = (await loadCountryMeta()).get(iso2);
+    if (!meta || !meta.name) return null;
+    return composeCountryData(iso2, meta, worldBankSnapshot[iso2]);
+  } catch {
+    return null; // non-Tauri env: bundled metadata is loaded over IPC
+  }
+}
+
+/**
  * Get complete country data by ISO2 code.
  * Composes bundled metadata (name, iso3, capital, languages, currencies, area)
- * with live World Bank GDP + population. Bundled metadata alone is enough to
- * populate a record; the live World Bank stats degrade to undefined when offline.
+ * with live World Bank GDP + population, falling back to the bundled snapshot for
+ * any figure the live request could not supply (offline, slow, or no data).
  */
 export async function getCountryData(iso2Code: string): Promise<CountryData | null> {
   const iso2 = iso2Code.toUpperCase();
+  const snapshot = worldBankSnapshot[iso2];
 
   // 1. In-memory cache
   if (countryDataCache.has(iso2)) {
     return countryDataCache.get(iso2)!;
   }
 
-  // 2. File cache (via Tauri, < 30 days TTL)
+  // 2. File cache (via Tauri, < 30 days TTL). Older app versions cached failed
+  //    lookups with no population/GDP, so fill those gaps from the snapshot.
   try {
     const cached = await invoke<CountryData | null>('get_country_cache', { iso2 });
     if (cached) {
-      countryDataCache.set(iso2, cached);
-      return cached;
+      const filled = fillFromSnapshot(cached, snapshot);
+      countryDataCache.set(iso2, filled);
+      return filled;
     }
   } catch { /* non-Tauri env — silently skip */ }
 
-  // 3. Bundled metadata (name/capital/languages/etc.) + live World Bank stats
+  // 3. Bundled metadata + live World Bank stats (snapshot fills any gap)
   try {
     const meta = (await loadCountryMeta()).get(iso2);
     if (!meta || !meta.name) {
@@ -196,29 +236,18 @@ export async function getCountryData(iso2Code: string): Promise<CountryData | nu
       ]);
     }
 
-    const flag = flagUrlForIso2(iso2);
+    const countryData: CountryData = composeCountryData(iso2, meta, snapshot, { gdp, population });
 
-    const countryData: CountryData = {
-      name: meta.name,
-      iso2,
-      iso3: meta.iso3 || '',
-      population,
-      gdp,
-      capital: meta.capital,
-      languages: meta.languages,
-      currencies: meta.currencies,
-      flag,
-      area: meta.area,
-    };
-
-    // Cache in memory
-    countryDataCache.set(iso2, countryData);
-
-    // Write-behind to file cache (fire and forget)
-    invoke('set_country_cache', { iso2, data: countryData }).catch(() => {});
+    // Only cache a complete live result. Caching a timed-out or failed lookup would
+    // pin this country to snapshot (or N/A) figures for the 30-day TTL; leaving it
+    // uncached means the next selection simply retries.
+    if (gdp !== undefined && population !== undefined) {
+      countryDataCache.set(iso2, countryData);
+      invoke('set_country_cache', { iso2, data: countryData }).catch(() => {});
+    }
 
     // Fire-and-forget flag pre-load so it's ready by the time the callout renders
-    preloadFlagImage(iso2, flag);
+    preloadFlagImage(iso2, countryData.flag!);
 
     return countryData;
   } catch (error) {

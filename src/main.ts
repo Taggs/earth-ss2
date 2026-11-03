@@ -5,7 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
-import { getCountryData, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
+import { getCountryData, getCountryBasics, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -355,6 +355,9 @@ function handleGlobeClick(event: MouseEvent) {
 }
 
 let autoCloseTimer: number | null = null;
+// Bumped on every new selection and on close. Async results tagged with an older
+// value are stale (the user has moved on) and must not touch the callout.
+let selectionSeq = 0;
 let idleTimer: number | null = null;
 
 function setTabMode(mode: 'country' | 'city') {
@@ -418,6 +421,7 @@ function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEnt
 
 async function selectCity(city: { name: string; lat: number; lon: number; iso2: string }) {
   console.log(`Selecting city: ${city.name} (${city.iso2})`);
+  const seq = ++selectionSeq;
   hideCalloutLine();
   stopAutoSelect();
   cancelIdleTimer();
@@ -457,6 +461,7 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
     fetchForecastData(city.name, city.iso2),
     fetchNewsData(city.iso2),
   ]);
+  if (seq !== selectionSeq) return; // user picked something else meanwhile
 
   renderWeatherSection(weather, forecast);
 
@@ -540,55 +545,61 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
     globe.pauseRotation();
   }
 
-  // Instant feedback: show name from GeoJSON (already in memory) before any API call
+  const seq = ++selectionSeq;
+  const isCurrent = () => seq === selectionSeq;
+
+  // 1. Instant: bundled metadata + World Bank snapshot (no network). Falls back to
+  //    the GeoJSON name (never the ISO2 code) if the country isn't in the dataset.
   const geoName = globe?.getCountryName(iso2) ?? null;
-  const immediateData: CountryData = {
-    name: resolveCountryName(null, geoName, iso2),
-    iso2,
-    iso3: '',
-  };
-  updateCallout(immediateData, null, isAutoSelect);
+  const fallback: CountryData = { name: resolveCountryName(null, geoName, iso2), iso2, iso3: '' };
+  let data: CountryData = (await getCountryBasics(iso2)) ?? fallback;
+  let news: NewsResponse | null = null;
+  let newsPending = true;
+  if (!isCurrent()) return;
+  updateCallout(data, null, isAutoSelect, { newsLoading: true });
 
-  // Fetch country data; fall back to the GeoJSON name (never the ISO2 code) so the
-  // header keeps a human-readable name and its flag even when stats are unavailable
-  const fetchedData = await getCountryData(iso2);
-  const data: CountryData = fetchedData ?? {
-    name: resolveCountryName(null, geoName, iso2),
-    iso2,
-    iso3: '',
-  };
-  if (!fetchedData) {
-    console.warn(`Could not fetch data for ${iso2} — showing offline fallback`);
-  }
-
-  // Show partial callout immediately (no news yet)
-  updateCallout(data, null, isAutoSelect);
-
-  // Fetch news
-  const newsData = await fetchNewsData(iso2);
-
-  // Update UI with full data
-  updateCallout(data, newsData, isAutoSelect);
-
-  // Trigger globe effects
+  // 2. Start the camera now; don't make the globe wait for the network.
+  let cameraDone: Promise<void> = Promise.resolve();
   if (globe) {
     globe.highlightCountry(iso2);
-    await globe.animateCameraToCountry(iso2, 1000, clickedPosition ?? undefined, isAutoSelect);
+    cameraDone = globe.animateCameraToCountry(iso2, 1000, clickedPosition ?? undefined, isAutoSelect);
   }
+
+  // 3. Live stats and news in parallel; each re-renders as it lands (tab untouched).
+  const refresh = () => updateCallout(data, news, isAutoSelect, { selectTab: false, newsLoading: newsPending });
+  const statsDone = getCountryData(iso2).catch(() => null).then(fetched => {
+    if (!isCurrent()) return;
+    if (fetched) data = fetched;
+    else console.warn(`Could not fetch data for ${iso2} — showing bundled data`);
+    refresh();
+  });
+  const newsDone = fetchNewsData(iso2).catch(() => null).then(result => {
+    if (!isCurrent()) return;
+    news = result;
+    newsPending = false;
+    refresh();
+  });
+
+  await cameraDone;
+  if (!isCurrent()) return;
 
   if (isAutoSelect) {
     showCalloutLine(iso2);
-  }
-
-  // If auto-selected, set timer to close callout after 10 seconds
-  if (isAutoSelect) {
+    // Close the auto-selected callout 10s after the camera arrives
     autoCloseTimer = window.setTimeout(async () => {
       await closeCallout();
-    }, 10000);  // 10 seconds
+    }, 10000);
   }
+
+  await Promise.allSettled([statsDone, newsDone]);
 }
 
-function updateCallout(data: CountryData, news: NewsResponse | null = null, isAutoSelect: boolean = false) {
+function updateCallout(
+  data: CountryData,
+  news: NewsResponse | null = null,
+  isAutoSelect: boolean = false,
+  opts: { selectTab?: boolean; newsLoading?: boolean } = {},
+) {
   const callout = document.getElementById('callout-container');
   const nameEl = document.getElementById('country-name');
   const statsSection = document.getElementById('stats-section');
@@ -672,7 +683,9 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
     });
     newsHTML += '</div>';
   } else {
-    newsHTML += '<p class="news-unavailable">No news available</p>';
+    newsHTML += opts.newsLoading
+      ? '<p class="news-unavailable">Loading headlines…</p>'
+      : '<p class="news-unavailable">No news available</p>';
   }
   newsSection.innerHTML = newsHTML;
 
@@ -694,8 +707,11 @@ function updateCallout(data: CountryData, news: NewsResponse | null = null, isAu
     });
   }
 
-  // Select tab - random for auto-select, user's remembered choice for manual
-  if (isAutoSelect) {
+  // Select tab - random for auto-select, user's remembered choice for manual.
+  // Skipped on refreshes so a late data update doesn't yank the user's tab.
+  if (opts.selectTab === false) {
+    // keep current tab
+  } else if (isAutoSelect) {
     const tabs: ('stats' | 'news')[] = ['stats', 'news'];
     const randomTab = tabs[Math.floor(Math.random() * tabs.length)];
     switchTab(randomTab);
@@ -792,6 +808,7 @@ function hideCalloutLine() {
 }
 
 async function closeCallout() {
+  selectionSeq++; // drop any in-flight updates for the closed selection
   hideCalloutLine();
 
   // Clear auto-close timer if any

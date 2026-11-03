@@ -98,6 +98,57 @@ export function computeGdpPerCapita(
   return gdp / population;
 }
 
+/** One country's entry in data/static/worldbank-snapshot.json. */
+export interface WorldBankSnapshotEntry {
+  population?: number;
+  populationYear?: number;
+  gdp?: number;
+  gdpYear?: number;
+}
+
+/** Live World Bank values; undefined where the request failed or timed out. */
+export interface LiveStats {
+  population?: number;
+  gdp?: number;
+}
+
+/**
+ * Compose the callout record from bundled metadata, the bundled World Bank
+ * snapshot and (optionally) live World Bank values. Live wins; the snapshot fills
+ * any gap, so a slow or failed request never blanks a figure we already have.
+ */
+export function composeCountryData(
+  iso2: string,
+  meta: CountryMeta,
+  snapshot?: WorldBankSnapshotEntry,
+  live: LiveStats = {},
+) {
+  return {
+    name: meta.name,
+    iso2,
+    iso3: meta.iso3 || '',
+    population: live.population ?? snapshot?.population,
+    gdp: live.gdp ?? snapshot?.gdp,
+    capital: meta.capital,
+    languages: meta.languages,
+    currencies: meta.currencies,
+    flag: flagUrlForIso2(iso2),
+    area: meta.area,
+  };
+}
+
+/** Fill population/GDP gaps in a previously cached record from the snapshot. */
+export function fillFromSnapshot<T extends { population?: number; gdp?: number }>(
+  data: T,
+  snapshot?: WorldBankSnapshotEntry,
+): T {
+  return {
+    ...data,
+    population: data.population ?? snapshot?.population,
+    gdp: data.gdp ?? snapshot?.gdp,
+  };
+}
+
 /**
  * Format large numbers for display (e.g., 1000000 -> "1.0M")
  */

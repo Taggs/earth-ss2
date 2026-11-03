@@ -90,10 +90,11 @@ main.ts                         │                   │
                     ↓
               selectCountry(iso2) in main.ts
                     ↓
-              getCountryData(iso2)          ← sequential today; see TODO
+              getCountryBasics(iso2)  → render instantly (bundled meta + WB snapshot, no network)
                     ↓
-              fetchWeatherData + fetchNewsData  ← sequential; see TODO
-                    ↓
+              camera + highlight start  ║  getCountryData (live WB, 6s timeout)  ║  fetchNewsData
+                    ↓                       each re-renders the callout as it lands
+                    ↓                       (guarded by selectionSeq — stale results dropped)
               ┌─────────────┬───────────────┐
               ↓             ↓               ↓
          updateCallout  Highlight     Animate camera
@@ -164,10 +165,14 @@ earth-ss2/
 - `area` may be `null` where upstream has no data; never a negative sentinel.
 
 **World Bank API**:
-- Fetches most recent GDP data (indicator: NY.GDP.MKTP.CD)
-- Uses ISO3 country codes (e.g., "USA" not "US")
-- Returns array format: `[metadata, [data_points]]`
-- Queries 2020-2023 range to get latest available data
+- GDP (NY.GDP.MKTP.CD) and population (SP.POP.TOTL), by ISO3 code (e.g., "USA" not "US")
+- Returns array format: `[metadata, [data_points]]`; queried with `mrnev=1` (most recent non-empty value)
+- **Erratic on CDN cache misses**: per-country requests measured 0.3s to >20s. So:
+  - `data/static/worldbank-snapshot.json` (bundled, ~24KB, imported straight into the JS bundle)
+    is the baseline. Regenerate with `node scripts/gen-worldbank-snapshot.mjs` (2 bulk requests).
+  - Live requests time out after 6s (`WORLD_BANK_TIMEOUT_MS`); live wins, snapshot fills gaps
+    (`composeCountryData` in `countryLogic.ts`).
+  - Only a *complete* live result is cached; a failed lookup is never pinned for the 30-day TTL.
 
 **Caching Strategy**:
 
@@ -282,7 +287,8 @@ fetchNewsData(countryCode)
 - **Target**: 60fps rotation, <400MB memory, <5% CPU idle, <3s startup
 - **Current bottlenecks**:
   - GeoJSON parsing on startup (150-200ms)
-  - `selectCountry` awaits World Bank GDP then population then news sequentially (serial round-trips on first select)
+  - ~~`selectCountry` awaited World Bank then news serially~~ — fixed: instant render from bundled
+    data, live stats/news in parallel, camera no longer waits on the network
 - **Optimization strategies**:
   - Use requestAnimationFrame for smooth animation
   - Pause rendering when window minimized (not yet implemented)

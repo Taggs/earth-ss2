@@ -125,6 +125,95 @@ async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Resu
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// Custom logo (Settings → Branding). The frontend re-encodes every upload to a
+// PNG of at most 512px, so the backend only ever stores/serves `logo.png`.
+// ---------------------------------------------------------------------------
+
+const LOGO_FILE: &str = "logo.png";
+const LOGO_MAX_BYTES: usize = 5 * 1024 * 1024;
+const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+
+/// Accept only a non-empty PNG under the size cap.
+fn validate_logo_bytes(bytes: &[u8]) -> Result<(), String> {
+    if bytes.is_empty() {
+        return Err("Logo is empty".to_string());
+    }
+    if bytes.len() > LOGO_MAX_BYTES {
+        return Err(format!("Logo is too large ({} bytes, max {})", bytes.len(), LOGO_MAX_BYTES));
+    }
+    if !bytes.starts_with(&PNG_SIGNATURE) {
+        return Err("Logo must be a PNG".to_string());
+    }
+    Ok(())
+}
+
+/// Save the logo. Called with the raw PNG bytes as the request body
+/// (`invoke('save_logo', uint8Array)`), avoiding a JSON number-array encoding.
+#[tauri::command]
+fn save_logo(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("save_logo expects raw PNG bytes".to_string());
+    };
+    validate_logo_bytes(bytes)?;
+
+    let config_dir = get_config_dir(&app)?;
+    let temp_file = config_dir.join("logo.png.tmp");
+    fs::write(&temp_file, bytes)
+        .map_err(|e| format!("Failed to write temp logo file: {}", e))?;
+    fs::rename(&temp_file, config_dir.join(LOGO_FILE))
+        .map_err(|e| format!("Failed to save logo: {}", e))?;
+    Ok(())
+}
+
+/// Return the saved logo as raw bytes (an `ArrayBuffer` in JS); empty if none.
+#[tauri::command]
+fn load_logo(app: AppHandle) -> Result<tauri::ipc::Response, String> {
+    let path = get_config_dir(&app)?.join(LOGO_FILE);
+    match fs::read(&path) {
+        Ok(bytes) if validate_logo_bytes(&bytes).is_ok() => Ok(tauri::ipc::Response::new(bytes)),
+        Ok(_) => Ok(tauri::ipc::Response::new(Vec::new())), // corrupt → treat as no logo
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(tauri::ipc::Response::new(Vec::new())),
+        Err(e) => Err(format!("Failed to read logo: {}", e)),
+    }
+}
+
+/// Delete the saved logo (no error if there isn't one).
+#[tauri::command]
+fn remove_logo(app: AppHandle) -> Result<(), String> {
+    let path = get_config_dir(&app)?.join(LOGO_FILE);
+    match fs::remove_file(&path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("Failed to remove logo: {}", e)),
+    }
+}
+
+#[cfg(test)]
+mod logo_tests {
+    use super::*;
+
+    fn png(len: usize) -> Vec<u8> {
+        let mut v = PNG_SIGNATURE.to_vec();
+        v.resize(len.max(PNG_SIGNATURE.len()), 0);
+        v
+    }
+
+    #[test]
+    fn accepts_png() {
+        assert!(validate_logo_bytes(&png(1024)).is_ok());
+    }
+
+    #[test]
+    fn rejects_empty_non_png_and_oversized() {
+        assert!(validate_logo_bytes(&[]).is_err());
+        assert!(validate_logo_bytes(b"<svg onload=alert(1)>").is_err());
+        assert!(validate_logo_bytes(&[0xFF, 0xD8, 0xFF, 0xE0]).is_err()); // JPEG
+        assert!(validate_logo_bytes(&png(LOGO_MAX_BYTES + 1)).is_err());
+        assert!(validate_logo_bytes(&png(LOGO_MAX_BYTES)).is_ok());
+    }
+}
+
 // News headline structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct NewsHeadline {
@@ -1388,7 +1477,10 @@ fn main() {
             get_weather_cache,
             get_stale_weather_cache,
             update_weather_cache,
-            fetch_forecast
+            fetch_forecast,
+            save_logo,
+            load_logo,
+            remove_logo
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

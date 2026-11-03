@@ -240,6 +240,19 @@ async function runPlan1(page) {
     ? pass('T1.8f reopening Settings starts on Branding')
     : fail('T1.8f', `visible panels: ${await visiblePanels()}`);
 
+  // T1.8g — News / Weather on/off toggles live in their own tabs, on by default
+  for (const [tab, id] of [['news', '#news-enabled-toggle'], ['weather', '#weather-enabled-toggle']]) {
+    await page.click(`.settings-tab[data-settings-tab="${tab}"]`);
+    const t = await page.$eval(id, i => ({ type: i.type, checked: i.checked, panel: i.closest('.settings-panel')?.dataset.settingsPanel }));
+    (t.type === 'checkbox' && t.checked && t.panel === tab && await isVisible(page, id))
+      ? pass(`T1.8g ${id} toggle in ${tab} tab, on by default`)
+      : fail(`T1.8g ${id}`, JSON.stringify(t));
+  }
+  await page.click('.settings-tab[data-settings-tab="branding"]');
+  (await isVisible(page, '#news-tab-btn') && !(await page.$eval('.tab-menu', m => m.classList.contains('hidden'))))
+    ? pass('T1.8h callout News tab shown while news is on')
+    : fail('T1.8h', 'News tab or tab bar hidden with news on');
+
   // T1.9 — Logo (Settings → Branding): bundled default, custom upload, link
   const brandSrc = () => page.$eval('#brand-logo', e => e.getAttribute('src') || '');
   (await brandSrc()).includes('default-logo')

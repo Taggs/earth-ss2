@@ -304,6 +304,10 @@ fetchNewsData(countryCode)
     Corners: top-left / bottom-left / bottom-right only (**top-right is the callout's**). `moveLogoToNextCorner()`
     runs at the start of every `selectCountry` (auto or manual; not city clicks): fade out → jump → fade in.
   - Staged like other settings: applied on Save, discarded on Cancel/close.
+- ✅ **News / Weather toggles**: `news_enabled` / `weather_enabled` in `globe-preferences.json` (default on).
+  Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
+  `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
+  re-applies live on Save. A city with both off shows a "turned off in Settings" message.
 - ✅ **Tabbed Settings**: 680px dialog, Branding / News / Weather / Globe tabs (`.settings-tab` / `.settings-panel`,
   separate from the callout's `.tab-button`). Opens on Branding; arrow keys switch tabs. Hidden panels need a tab
   click before Playwright can interact with their inputs.
@@ -342,7 +346,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 62 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+**Baseline: 65 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

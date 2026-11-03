@@ -80,7 +80,14 @@ struct GlobePreferences {
     /// Opened in the default browser when the logo is clicked; "" = not clickable.
     #[serde(default = "default_logo_link_url")]
     logo_link_url: String,
+    // Callout content toggles (Settings → News / Weather). Off = tab hidden, nothing fetched.
+    #[serde(default = "default_true")]
+    news_enabled: bool,
+    #[serde(default = "default_true")]
+    weather_enabled: bool,
 }
+
+fn default_true() -> bool { true }
 
 fn default_day_night() -> bool { true }  // marquee feature on by default
 fn default_logo_enabled() -> bool { true }
@@ -115,6 +122,8 @@ impl Default for GlobePreferences {
             day_night_lighting: default_day_night(),
             logo_enabled: default_logo_enabled(),
             logo_link_url: default_logo_link_url(),
+            news_enabled: true,
+            weather_enabled: true,
         }
     }
 }
@@ -262,6 +271,7 @@ mod logo_tests {
             serde_json::from_str(r#"{"rotation_speed":0.001,"auto_select_interval":20}"#).unwrap();
         assert!(p.logo_enabled);
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
+        assert!(p.news_enabled && p.weather_enabled);
     }
 }
 

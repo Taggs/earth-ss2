@@ -883,3 +883,24 @@ input[type="range"] {
 .form-group-inline input[type="checkbox"] {
   width: auto;
 }
+
+/* Callout tab bar disappears when only one tab is left (e.g. News turned off) */
+.tab-menu.hidden {
+  display: none;
+}
+
+/* Settings → News / Weather: on/off toggle above the API key fields */
+.feature-toggle {
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.feature-toggle-help {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.settings-subtitle {
+  padding-top: 16px;
+  border-top: 1px solid #e8e8e8;
+}

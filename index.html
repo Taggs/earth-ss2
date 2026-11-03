@@ -34,7 +34,7 @@
         <div class="tab-menu">
           <button id="stats-tab-btn" class="tab-button active" data-tab="stats">Stats</button>
           <button id="weather-tab-btn" class="tab-button hidden" data-tab="weather">Weather</button>
-          <button class="tab-button" data-tab="news">News</button>
+          <button id="news-tab-btn" class="tab-button" data-tab="news">News</button>
         </div>
         <div class="callout-content">
           <div id="stats-section" class="tab-section" data-section="stats"></div>
@@ -89,7 +89,13 @@
               </div>
             </div>
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-news" data-settings-panel="news" aria-labelledby="settings-tab-news" hidden>
-              <h4 class="settings-section-title">News (NewsAPI — optional)</h4>
+              <h4 class="settings-section-title">News</h4>
+              <div class="form-group form-group-inline feature-toggle">
+                <input type="checkbox" id="news-enabled-toggle" checked>
+                <label for="news-enabled-toggle">Show news</label>
+              </div>
+              <p class="help-text feature-toggle-help">When off, the News tab is hidden and no headlines are fetched.</p>
+              <h4 class="settings-section-title settings-subtitle">NewsAPI key (optional)</h4>
               <div class="form-group">
                 <label for="news-api-key">API Key</label>
                 <input type="password" id="news-api-key"
@@ -107,7 +113,13 @@
               </p>
             </div>
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-weather" data-settings-panel="weather" aria-labelledby="settings-tab-weather" hidden>
-              <h4 class="settings-section-title">Weather (OpenWeatherMap — optional)</h4>
+              <h4 class="settings-section-title">Weather</h4>
+              <div class="form-group form-group-inline feature-toggle">
+                <input type="checkbox" id="weather-enabled-toggle" checked>
+                <label for="weather-enabled-toggle">Show weather</label>
+              </div>
+              <p class="help-text feature-toggle-help">When off, clicking a city doesn't fetch weather and the Weather tab is hidden.</p>
+              <h4 class="settings-section-title settings-subtitle">OpenWeatherMap key (optional)</h4>
               <div class="form-group">
                 <label for="weather-api-key">API Key</label>
                 <input type="password" id="weather-api-key" placeholder="Enter OpenWeatherMap API key">

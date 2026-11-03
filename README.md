@@ -41,8 +41,10 @@ Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 | **Branding** | **Logo** | The default Adaptive logo, or your own (see below). |
 | | **Show logo on screen** | Turn the logo overlay off entirely. |
 | | **Logo link** | Page opened in your default browser when the logo is clicked (default `https://www.adaptive-online.com/`). Leave blank to make the logo not clickable. |
-| **News** | **NewsAPI key** *(optional)* | Wider news coverage with author bylines. Without a key, news comes from built-in RSS feeds. |
-| **Weather** | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
+| **News** | **Show news** | Turn news off to hide the News tab in the country popup; no headlines are fetched. |
+| | **NewsAPI key** *(optional)* | Wider news coverage with author bylines. Without a key, news comes from built-in RSS feeds. |
+| **Weather** | **Show weather** | Turn weather off to hide the Weather tab for cities; no weather is fetched. |
+| | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
 | | **Temperature unit** | °F or °C. |
 | **Globe** | **Rotation speed** | How fast the globe spins. |
 | | **Auto-select interval** | Seconds between automatic country picks (default 20). |

@@ -15,6 +15,10 @@ let autoSelectTimer: number | null = null;
 let userSelectedTab: 'stats' | 'news' = 'stats';  // Remember user's tab preference
 let currentAutoSelectInterval = 20000;  // ms; updated when preferences are loaded/saved
 let temperatureUnit: string = 'F';
+// Settings → News / Weather toggles. Off = the tab is hidden and nothing is fetched.
+let newsEnabled = true;
+let weatherEnabled = true;
+let calloutMode: 'country' | 'city' = 'country';
 
 // Click history — last 50 user-clicked countries, newest first
 const MAX_HISTORY = 50;
@@ -197,6 +201,9 @@ async function init() {
     globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
     if (savedGlobePrefs.temperature_unit) temperatureUnit = savedGlobePrefs.temperature_unit;
     globe?.setDayNightLighting(savedGlobePrefs.day_night_lighting ?? true);
+    newsEnabled = savedGlobePrefs.news_enabled ?? true;
+    weatherEnabled = savedGlobePrefs.weather_enabled ?? true;
+    applyTabVisibility();
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
 
@@ -220,6 +227,8 @@ interface GlobePreferences {
   day_night_lighting?: boolean;
   logo_enabled?: boolean;
   logo_link_url?: string;   // '' = logo not clickable
+  news_enabled?: boolean;
+  weather_enabled?: boolean;
 }
 
 // Set up settings modal handlers
@@ -242,6 +251,8 @@ async function setupSettingsModal() {
   const logoPreviewImg = document.getElementById('logo-preview-img') as HTMLImageElement | null;
   const logoMessage = document.getElementById('logo-message');
   const logoPreviewBadge = document.getElementById('logo-preview-badge');
+  const newsEnabledToggle = document.getElementById('news-enabled-toggle') as HTMLInputElement | null;
+  const weatherEnabledToggle = document.getElementById('weather-enabled-toggle') as HTMLInputElement | null;
   const logoEnabledToggle = document.getElementById('logo-enabled-toggle') as HTMLInputElement | null;
   const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
   const logoLinkMessage = document.getElementById('logo-link-message');
@@ -377,8 +388,10 @@ async function setupSettingsModal() {
 
   // Load current preferences
   async function loadPreferences() {
-    // Start from what's live, so a failed prefs read can't blank these on Save
+    // Start from what's live, so a failed prefs read can't reset these on Save
     if (logoLinkInput) logoLinkInput.value = getLogoLink();
+    if (newsEnabledToggle) newsEnabledToggle.checked = newsEnabled;
+    if (weatherEnabledToggle) weatherEnabledToggle.checked = weatherEnabled;
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
@@ -396,6 +409,8 @@ async function setupSettingsModal() {
       if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
       if (dayNightToggle) dayNightToggle.checked = globePrefs.day_night_lighting ?? true;
       if (logoEnabledToggle) logoEnabledToggle.checked = globePrefs.logo_enabled ?? true;
+      if (newsEnabledToggle) newsEnabledToggle.checked = globePrefs.news_enabled ?? true;
+      if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
@@ -449,6 +464,8 @@ async function setupSettingsModal() {
         day_night_lighting: dayNightToggle?.checked ?? true,
         logo_enabled: logoEnabledToggle?.checked ?? true,
         logo_link_url: logoLink,
+        news_enabled: newsEnabledToggle?.checked ?? true,
+        weather_enabled: weatherEnabledToggle?.checked ?? true,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
@@ -458,6 +475,9 @@ async function setupSettingsModal() {
       if (logoLinkInput) logoLinkInput.value = logoLink;
       setLogoLink(logoLink);
       setLogoEnabled(globePrefs.logo_enabled ?? true);
+      newsEnabled = globePrefs.news_enabled ?? true;
+      weatherEnabled = globePrefs.weather_enabled ?? true;
+      applyTabVisibility();
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
@@ -522,24 +542,46 @@ let autoCloseTimer: number | null = null;
 let selectionSeq = 0;
 let idleTimer: number | null = null;
 
+type CalloutTab = 'stats' | 'news' | 'weather';
+
+/** Tabs the callout offers for a mode, given the News / Weather settings. */
+function visibleTabs(mode: 'country' | 'city'): CalloutTab[] {
+  const tabs: CalloutTab[] = mode === 'country' ? ['stats'] : weatherEnabled ? ['weather'] : [];
+  if (newsEnabled) tabs.push('news');
+  return tabs;
+}
+
+/**
+ * Show only the tab buttons the current mode + settings allow (the tab bar is
+ * hidden when there is nothing to choose between). If the active tab just
+ * disappeared, fall back to the first remaining one.
+ */
+function applyTabVisibility(): void {
+  const tabs = visibleTabs(calloutMode);
+  document.querySelectorAll<HTMLElement>('.tab-button').forEach(btn => {
+    btn.classList.toggle('hidden', !tabs.includes(btn.dataset.tab as CalloutTab));
+  });
+  document.querySelector('.tab-menu')?.classList.toggle('hidden', tabs.length < 2);
+  const active = document.querySelector<HTMLElement>('.tab-button.active')?.dataset.tab as CalloutTab | undefined;
+  if (!active || !tabs.includes(active)) switchTab(tabs[0] ?? 'weather');
+}
+
 function setTabMode(mode: 'country' | 'city') {
-  const statsBtn = document.getElementById('stats-tab-btn');
-  const weatherBtn = document.getElementById('weather-tab-btn');
-  if (mode === 'country') {
-    statsBtn?.classList.remove('hidden');
-    weatherBtn?.classList.add('hidden');
-    switchTab('stats');
-  } else {
-    statsBtn?.classList.add('hidden');
-    weatherBtn?.classList.remove('hidden');
-    switchTab('weather');
-  }
+  calloutMode = mode;
+  applyTabVisibility();
+  switchTab(visibleTabs(mode)[0] ?? 'weather'); // city with both off → weather section explains
 }
 
 function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEntry[] | null = null): void {
   const section = document.getElementById('weather-section');
   if (!section) return;
 
+  if (!weatherEnabled) {
+    section.innerHTML = newsEnabled
+      ? ''
+      : '<p class="weather-unavailable-dark">Weather and news are turned off in Settings.</p>';
+    return;
+  }
   if (!weather) {
     section.innerHTML = '<p class="weather-unavailable-dark">Add an OpenWeatherMap API key in Settings to see weather.</p>';
     return;
@@ -617,11 +659,11 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
 
   setTabMode('city');
 
-  // Fetch weather, forecast, and news in parallel
+  // Fetch weather, forecast, and news in parallel (skipping whatever is turned off)
   const [weather, forecast, news] = await Promise.all([
-    fetchWeatherData(city.name, city.iso2),
-    fetchForecastData(city.name, city.iso2),
-    fetchNewsData(city.iso2),
+    weatherEnabled ? fetchWeatherData(city.name, city.iso2) : null,
+    weatherEnabled ? fetchForecastData(city.name, city.iso2) : null,
+    newsEnabled ? fetchNewsData(city.iso2) : null,
   ]);
   if (seq !== selectionSeq) return; // user picked something else meanwhile
 
@@ -719,9 +761,9 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
   const fallback: CountryData = { name: resolveCountryName(null, geoName, iso2), iso2, iso3: '' };
   let data: CountryData = (await getCountryBasics(iso2)) ?? fallback;
   let news: NewsResponse | null = null;
-  let newsPending = true;
+  let newsPending = newsEnabled;
   if (!isCurrent()) return;
-  updateCallout(data, null, isAutoSelect, { newsLoading: true });
+  updateCallout(data, null, isAutoSelect, { newsLoading: newsEnabled });
 
   // 2. Start the camera now; don't make the globe wait for the network.
   let cameraDone: Promise<void> = Promise.resolve();
@@ -738,7 +780,7 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
     else console.warn(`Could not fetch data for ${iso2} — showing bundled data`);
     refresh();
   });
-  const newsDone = fetchNewsData(iso2).catch(() => null).then(result => {
+  const newsDone = !newsEnabled ? Promise.resolve() : fetchNewsData(iso2).catch(() => null).then(result => {
     if (!isCurrent()) return;
     news = result;
     newsPending = false;
@@ -877,11 +919,11 @@ function updateCallout(
   if (opts.selectTab === false) {
     // keep current tab
   } else if (isAutoSelect) {
-    const tabs: ('stats' | 'news')[] = ['stats', 'news'];
-    const randomTab = tabs[Math.floor(Math.random() * tabs.length)];
-    switchTab(randomTab);
+    const tabs = visibleTabs('country');
+    switchTab(tabs[Math.floor(Math.random() * tabs.length)]);
   } else {
-    switchTab(userSelectedTab);  // Use user's remembered tab preference
+    // User's remembered tab, unless it has since been turned off
+    switchTab(visibleTabs('country').includes(userSelectedTab) ? userSelectedTab : 'stats');
   }
 
   // Show callout

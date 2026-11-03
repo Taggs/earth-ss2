@@ -45,6 +45,7 @@ async function init() {
 
   // Create globe
   globe = new Globe(container);
+  if (import.meta.env.DEV) (window as any).__globe = globe; // E2E hook (dev server only)
   console.log('Globe initialized');
 
   // Stop timer on globe interaction; start idle timer when user lets go (if callout is closed)

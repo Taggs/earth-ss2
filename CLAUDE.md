@@ -154,6 +154,11 @@ earth-ss2/
 - Calculates target position as normalized country position * distance
 - Sets `isAnimating` flag to pause globe rotation during animation
 - Camera always looks at origin (0,0,0) where globe is centered
+- The camera flies *around* a fixed globe, so on close `resetCamera()` first calls `rebaseCameraAzimuth()`:
+  the camera's azimuth is folded into the globe's `rotation.y` (camera back to the +z axis, globe turned by
+  the same angle — nothing moves on screen). Without it, zooming out to (0,0,3) swung the globe back to the
+  pre-selection longitude. It also kills an in-flight fly-to tween (`onInterrupt` resolves its promise).
+- `window.__globe` is exposed **in dev only** (`import.meta.env.DEV`) for E2E (T1.8i); it is not in release builds
 
 ### Data Loading (dataService.ts)
 
@@ -346,7 +351,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 65 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+**Baseline: 66 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

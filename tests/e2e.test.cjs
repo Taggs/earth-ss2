@@ -339,6 +339,18 @@ async function runPlan1(page) {
   await clearAllTimers(page);
   await page.waitForTimeout(200);
 
+  // Longitude (in globe-local coords) the camera is looking at, and the camera's
+  // world azimuth. Closing must keep the viewed longitude, not swing back.
+  const view = () => page.evaluate(() => {
+    const g = window.__globe;
+    if (!g) return null;
+    g.globe.updateMatrixWorld(true);
+    const p = g.camera.position.clone();
+    const local = g.globe.worldToLocal(p.clone());
+    return { lon: Math.atan2(local.x, local.z), azimuth: Math.atan2(p.x, p.z) };
+  });
+  const before = await view();
+
   await page.keyboard.press('Escape');
 
   const becameHidden = await page.waitForFunction(
@@ -352,6 +364,20 @@ async function runPlan1(page) {
   becameHidden
     ? pass('T1.8 ESC hides callout')
     : fail('T1.8 ESC', 'callout still visible after ESC');
+
+  // T1.8i — after closing, the globe zooms out and spins on from the place shown
+  await page.waitForTimeout(1800); // resetCamera is 1.5s
+  const after = await view();
+  if (!before || !after) {
+    fail('T1.8i view kept on close', 'window.__globe hook missing');
+  } else {
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const drift = Math.abs(wrap(after.lon - before.lon));
+    // Rotation resumes after the reset, so allow a little spin
+    (drift < 0.15 && Math.abs(after.azimuth) < 1e-6)
+      ? pass(`T1.8i closing keeps the viewed longitude (moved ${drift.toFixed(3)} rad; camera azimuth was ${before.azimuth.toFixed(2)})`)
+      : fail('T1.8i view jumped on close', `lon ${before.lon.toFixed(3)} → ${after.lon.toFixed(3)}, azimuth after ${after.azimuth.toFixed(4)}`);
+  }
 }
 
 // ─── Plan 2: News Fetching Overhaul ─────────────────────────────────────────

@@ -778,20 +778,23 @@ async fn fetch_newsapi(app: AppHandle, country_code: String) -> Result<NewsRespo
 
     // NewsAPI uses lowercase 2-letter country codes
     let iso2 = country_code.to_lowercase();
-    let url = format!(
-        "https://newsapi.org/v2/top-headlines?country={}&pageSize=10&apiKey={}",
-        iso2, prefs.news_api_key
-    );
+    let url = "https://newsapi.org/v2/top-headlines";
+    let query = [
+        ("country", iso2),
+        ("pageSize", "10".to_string()),
+        ("apiKey", prefs.news_api_key.clone()),
+    ];
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
-    let response = client.get(&url)
+    let response = client.get(url)
+        .query(&query)
         .send()
         .await
-        .map_err(|e| format!("NewsAPI request failed: {}", e))?;
+        .map_err(|e| format!("NewsAPI request failed: {}", e.without_url()))?;
 
     if !response.status().is_success() {
         return Err(format!("NewsAPI returned error: {}", response.status()));
@@ -1083,20 +1086,26 @@ async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Resul
 
     // Qualify the lookup by country (?q={city},{ISO2}) so ambiguous names resolve
     // to the right country (e.g. San José → CR not US, Victoria → SC not HK).
-    let url = format!(
-        "{}/weather?q={},{}&units=imperial&appid={}",
-        api_url, city_name, iso2, prefs.api_key
-    );
+    // Build the query with reqwest so city names are percent-encoded (a name with
+    // '&' or '#' must not be able to inject parameters).
+    let url = format!("{}/weather", api_url.trim_end_matches('/'));
+    let query = [
+        ("q", format!("{},{}", city_name, iso2)),
+        ("units", "imperial".to_string()),
+        ("appid", prefs.api_key.clone()),
+    ];
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
+    // without_url(): reqwest errors otherwise embed the full URL, API key included.
     let response = client.get(&url)
+        .query(&query)
         .send()
         .await
-        .map_err(|e| format!("Weather API request failed: {}", e))?;
+        .map_err(|e| format!("Weather API request failed: {}", e.without_url()))?;
 
     if !response.status().is_success() {
         return Err(format!("Weather API returned error: {}", response.status()));
@@ -1216,18 +1225,21 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
 
     // Country-qualified like fetch_weather so the callout's forecast matches the
     // same city its current conditions resolved to.
-    let url = format!(
-        "{}/forecast?q={},{}&units=imperial&cnt=40&appid={}",
-        api_url, city_name, iso2, prefs.api_key
-    );
+    let url = format!("{}/forecast", api_url.trim_end_matches('/'));
+    let query = [
+        ("q", format!("{},{}", city_name, iso2)),
+        ("units", "imperial".to_string()),
+        ("cnt", "40".to_string()),
+        ("appid", prefs.api_key.clone()),
+    ];
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
 
-    let response = client.get(&url).send().await
-        .map_err(|e| format!("Forecast API request failed: {}", e))?;
+    let response = client.get(&url).query(&query).send().await
+        .map_err(|e| format!("Forecast API request failed: {}", e.without_url()))?;
 
     if !response.status().is_success() {
         return Err(format!("Forecast API returned error: {}", response.status()));

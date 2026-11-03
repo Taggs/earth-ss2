@@ -15,8 +15,9 @@
 const { chromium } = require('@playwright/test');
 
 const APP_URL = 'http://localhost:1420';
-const CHROMIUM_PATH =
-  'C:/Users/neils/AppData/Local/ms-playwright/chromium-1208/chrome-win64/chrome.exe';
+// Optional override; otherwise Playwright uses its own installed Chromium
+// (`npx playwright install chromium`).
+const CHROMIUM_PATH = process.env.CHROMIUM_PATH || undefined;
 
 // ─── result helpers ──────────────────────────────────────────────────────────
 

@@ -11,6 +11,8 @@ import {
   resolveCountryName,
   flagUrlForIso2,
   computeGdpPerCapita,
+  escapeHtml,
+  isSafeExternalUrl,
 } from '../src/countryLogic.ts';
 
 let passed = 0;
@@ -22,6 +24,21 @@ function assert(name, cond) {
 }
 function eq(name, actual, expected) {
   assert(`${name} (got ${JSON.stringify(actual)})`, actual === expected);
+}
+
+console.log('\nescapeHtml / isSafeExternalUrl — untrusted news content (XSS guard)');
+{
+  eq('tag neutralised', escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+  eq('attribute breakout neutralised', escapeHtml('x" onclick="y'), 'x&quot; onclick=&quot;y');
+  eq('single quote escaped', escapeHtml("it's"), 'it&#39;s');
+  eq('ampersand escaped first', escapeHtml('&lt;'), '&amp;lt;');
+  eq('undefined -> empty', escapeHtml(undefined), '');
+  assert('https allowed', isSafeExternalUrl('https://bbc.co.uk/news/1'));
+  assert('http allowed', isSafeExternalUrl('http://example.com'));
+  assert('javascript: rejected', !isSafeExternalUrl('javascript:alert(1)'));
+  assert('file: rejected', !isSafeExternalUrl('file:///C:/Windows/System32/calc.exe'));
+  assert('relative rejected', !isSafeExternalUrl('/news/1'));
+  assert('empty rejected', !isSafeExternalUrl(''));
 }
 
 console.log('\nparseWorldBankIndicator — response-shape guard');

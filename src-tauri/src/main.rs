@@ -733,6 +733,102 @@ async fn fetch_scraped_headlines(app: AppHandle, country_code: String) -> Result
 }
 
 // Fetch RSS feeds for a country or global
+/// HTTP client for RSS feeds. Several publishers reject requests that send no
+/// User-Agent (reqwest sends none by default), so identify as a browser + the app.
+fn rss_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(RSS_TIMEOUT_SECS))
+        .user_agent(RSS_USER_AGENT)
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))
+}
+
+const RSS_TIMEOUT_SECS: u64 = 5;
+const RSS_USER_AGENT: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 EarthScreensaver/1.0";
+
+/// Convert UTF-16 feeds to UTF-8 before parsing. Some publishers (vietnamnews.vn)
+/// serve genuine UTF-16LE with no byte-order mark, which the XML parser can't
+/// decode. UTF-16 is detected from the BOM or from `<?` encoded as 16-bit units;
+/// everything else (UTF-8, Latin-1, …) is passed through untouched.
+fn normalize_xml_encoding(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    let (little_endian, skip) = match bytes {
+        [0xFF, 0xFE, ..] => (true, 2),
+        [0xFE, 0xFF, ..] => (false, 2),
+        [0x3C, 0x00, 0x3F, 0x00, ..] => (true, 0),
+        [0x00, 0x3C, 0x00, 0x3F, ..] => (false, 0),
+        _ => return std::borrow::Cow::Borrowed(bytes),
+    };
+    let units: Vec<u16> = bytes[skip..]
+        .chunks_exact(2)
+        .map(|c| if little_endian { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
+        .collect();
+    let text = String::from_utf16_lossy(&units);
+    // The declaration still says utf-16; make it match the bytes we now hand over.
+    let text = match (text.starts_with("<?xml"), text.find("?>")) {
+        (true, Some(end)) => format!("<?xml version=\"1.0\" encoding=\"utf-8\"{}", &text[end..]),
+        _ => text,
+    };
+    std::borrow::Cow::Owned(text.into_bytes())
+}
+
+/// One feed's usable headlines, each with its parsed publish date (if any).
+struct FeedResult {
+    items: Vec<(Option<DateTime<chrono::FixedOffset>>, NewsHeadline)>,
+}
+
+/// Fetch and parse one RSS 2.0 feed exactly as the app uses it: HTTP status is
+/// checked (so a 403/404 page is reported as such, not as a parse error), and
+/// only items with both a title and a link count as headlines.
+async fn fetch_feed(client: &reqwest::Client, url: &str) -> Result<FeedResult, String> {
+    let response = client.get(url).send().await
+        .map_err(|e| if e.is_timeout() { "timed out".to_string() } else { format!("request failed: {}", e.without_url()) })?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(format!("HTTP {}", status));
+    }
+    let bytes = response.bytes().await
+        .map_err(|e| format!("failed to read body: {}", e.without_url()))?;
+    let channel = rss::Channel::read_from(&normalize_xml_encoding(&bytes)[..])
+        .map_err(|e| format!("not RSS 2.0: {}", e))?;
+
+    let source = channel.title().trim().to_string();
+    let items = channel.items()
+        .iter()
+        .take(10)
+        .filter_map(|item| {
+            let title = item.title()?.trim();
+            let link = item.link()?.trim();
+            if title.is_empty() || link.is_empty() {
+                return None;
+            }
+            let parsed = item.pub_date()
+                .and_then(|d| DateTime::parse_from_rfc2822(d.trim()).ok())
+                .or_else(|| item.dublin_core_ext()
+                    .and_then(|dc| dc.dates().first().and_then(|d| DateTime::parse_from_rfc3339(d.trim()).ok())))
+                // Some feeds mislabel their timezone (inquirer.net is ~7h ahead); a
+                // future date would pin that feed to the top, so clamp it to now.
+                .map(|d| if d.with_timezone(&Utc) > Utc::now() { Utc::now().fixed_offset() } else { d });
+            Some((parsed, NewsHeadline {
+                headline: title.to_string(),
+                url: link.to_string(),
+                source: source.clone(),
+                author: item.author()
+                    .map(|a| a.to_string())
+                    .or_else(|| item.dublin_core_ext().and_then(|dc| dc.creators().first().cloned())),
+                published: parsed
+                    .map(|d| d.with_timezone(&Utc).to_rfc3339())
+                    .unwrap_or_else(|| Utc::now().to_rfc3339()),
+            }))
+        })
+        .collect::<Vec<_>>();
+
+    if items.is_empty() {
+        return Err("feed has no usable items".to_string());
+    }
+    Ok(FeedResult { items })
+}
+
 #[tauri::command]
 async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsResponse, String> {
     let feeds_list = load_rss_feeds_list(&app)?;
@@ -747,80 +843,25 @@ async fn fetch_rss_feeds(app: AppHandle, country_code: String) -> Result<NewsRes
         }
     };
 
-    // Fetch all feeds in parallel with timeout
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(5))
-        .build()
-        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+    let client = rss_client()?;
 
-    let mut headlines = Vec::new();
+    // Fetch all feeds concurrently; a failing feed just contributes nothing.
+    let results = futures::future::join_all(
+        feed_urls.iter().map(|url| fetch_feed(&client, url)),
+    ).await;
 
-    // Fetch feeds concurrently
-    let fetch_tasks: Vec<_> = feed_urls.iter().map(|url| {
-        let client = client.clone();
-        let url = url.clone();
-        async move {
-            match client.get(&url).send().await {
-                Ok(response) => {
-                    match response.bytes().await {
-                        Ok(bytes) => {
-                            match rss::Channel::read_from(&bytes[..]) {
-                                Ok(channel) => {
-                                    let source = channel.title().to_string();
-                                    let items: Vec<NewsHeadline> = channel.items()
-                                        .iter()
-                                        .take(10)
-                                        .filter_map(|item| {
-                                            Some(NewsHeadline {
-                                                headline: item.title()?.to_string(),
-                                                url: item.link()?.to_string(),
-                                                source: source.clone(),
-                                                author: item.author()
-                                                    .map(|a| a.to_string())
-                                                    .or_else(|| {
-                                                        item.dublin_core_ext()
-                                                            .and_then(|dc| dc.creators().first().cloned())
-                                                    }),
-                                                published: item.pub_date()
-                                                    .map(|d| d.to_string())
-                                                    .unwrap_or_else(|| Utc::now().to_rfc3339()),
-                                            })
-                                        })
-                                        .collect();
-                                    Ok(items)
-                                }
-                                Err(e) => {
-                                    eprintln!("Failed to parse RSS feed {}: {}", url, e);
-                                    Err(e.to_string())
-                                }
-                            }
-                        }
-                        Err(e) => {
-                            eprintln!("Failed to read response bytes from {}: {}", url, e);
-                            Err(e.to_string())
-                        }
-                    }
-                }
-                Err(e) => {
-                    eprintln!("Failed to fetch RSS feed {}: {}", url, e);
-                    Err(e.to_string())
-                }
-            }
-        }
-    }).collect();
-
-    // Execute all tasks in parallel
-    let results = futures::future::join_all(fetch_tasks).await;
-
-    // Collect all successful headlines
-    for result in results {
-        if let Ok(items) = result {
-            headlines.extend(items);
+    let mut items: Vec<(Option<DateTime<chrono::FixedOffset>>, NewsHeadline)> = Vec::new();
+    for (url, result) in feed_urls.iter().zip(results) {
+        match result {
+            Ok(feed) => items.extend(feed.items),
+            Err(e) => eprintln!("RSS feed {} failed: {}", url, e),
         }
     }
 
-    // Sort by published date (most recent first)
-    headlines.sort_by(|a, b| b.published.cmp(&a.published));
+    // Most recent first by *parsed* date (RFC 2822 strings don't sort as text:
+    // "Wed, …" > "Mon, …"). Items without a parseable date go last.
+    items.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut headlines: Vec<NewsHeadline> = items.into_iter().map(|(_, h)| h).collect();
 
     // Return top 10 most recent
     headlines.truncate(10);
@@ -1484,4 +1525,127 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+/// Network health check for every feed in data/rss-feeds.json, using exactly the
+/// app's fetch path (`fetch_feed`). Opt-in because it hits ~70 real servers:
+///
+///   cargo test feed_health -- --ignored --nocapture
+///   FEEDS_FILE=path/to/candidates.json cargo test feed_health -- --ignored --nocapture
+///
+/// Fails if any feed errors, has no usable items, or is stale (newest item > 7 days).
+#[cfg(test)]
+mod feed_parsing_tests {
+    use super::*;
+
+    const FEED: &str = r#"<?xml version="1.0" encoding="utf-16"?><rss version="2.0"><channel><title>T</title><link>https://x</link><description>d</description><item><title>Hà Nội</title><link>https://x/a</link></item></channel></rss>"#;
+
+    fn utf16(s: &str, le: bool, bom: bool) -> Vec<u8> {
+        let mut out = Vec::new();
+        if bom { out.extend_from_slice(if le { &[0xFF, 0xFE] } else { &[0xFE, 0xFF] }); }
+        for u in s.encode_utf16() { out.extend_from_slice(&if le { u.to_le_bytes() } else { u.to_be_bytes() }); }
+        out
+    }
+
+    #[test]
+    fn utf16le_without_bom_parses() {
+        // The vietnamnews.vn case: real UTF-16LE, no byte-order mark.
+        let bytes = utf16(FEED, true, false);
+        assert!(rss::Channel::read_from(&bytes[..]).is_err(), "precondition: parser can't read it raw");
+        let ch = rss::Channel::read_from(&normalize_xml_encoding(&bytes)[..]).expect("parses after normalising");
+        assert_eq!(ch.items()[0].title(), Some("Hà Nội"));
+    }
+
+    #[test]
+    fn utf16_with_bom_and_big_endian_parse() {
+        for (le, bom) in [(true, true), (false, true), (false, false)] {
+            let bytes = utf16(FEED, le, bom);
+            let ch = rss::Channel::read_from(&normalize_xml_encoding(&bytes)[..])
+                .unwrap_or_else(|e| panic!("le={le} bom={bom}: {e}"));
+            assert_eq!(ch.items()[0].title(), Some("Hà Nội"));
+        }
+    }
+
+    #[test]
+    fn utf8_is_passed_through_untouched() {
+        let utf8 = br#"<?xml version="1.0" encoding="utf-8"?><rss/>"#;
+        assert!(matches!(normalize_xml_encoding(utf8), std::borrow::Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn rfc2822_dates_sort_chronologically_not_alphabetically() {
+        // As strings, "Wed" > "Mon"; as dates, Monday 10th is later than Wednesday 5th.
+        let mon = DateTime::parse_from_rfc2822("Mon, 10 Nov 2025 09:00:00 GMT").unwrap();
+        let wed = DateTime::parse_from_rfc2822("Wed, 05 Nov 2025 09:00:00 GMT").unwrap();
+        let mut v = vec![(Some(wed), "wed"), (None, "undated"), (Some(mon), "mon")];
+        v.sort_by(|a, b| b.0.cmp(&a.0));
+        assert_eq!(v.iter().map(|x| x.1).collect::<Vec<_>>(), ["mon", "wed", "undated"]);
+    }
+}
+
+#[cfg(test)]
+mod feed_health {
+    use super::*;
+
+    const STALE_AFTER_DAYS: i64 = 7;
+
+    #[tokio::test]
+    #[ignore]
+    async fn feed_health() {
+        let path = std::env::var("FEEDS_FILE").unwrap_or_else(|_| "../data/rss-feeds.json".to_string());
+        let list: RssFeedList = serde_json::from_str(&fs::read_to_string(&path).expect("read feeds file"))
+            .expect("parse feeds file");
+
+        let mut feeds: Vec<(String, String)> = list.global.iter().map(|u| ("GLOBAL".to_string(), u.clone())).collect();
+        let mut codes: Vec<_> = list.countries.keys().cloned().collect();
+        codes.sort();
+        for code in codes {
+            for u in &list.countries[&code] {
+                feeds.push((code.clone(), u.clone()));
+            }
+        }
+
+        let client = rss_client().unwrap();
+        let mut results = futures::future::join_all(feeds.iter().map(|(_, u)| fetch_feed(&client, u))).await;
+
+        // Retry failures once after a pause: with ~70 servers, one-off timeouts and
+        // dropped connections are routine. Only persistent failures are reported.
+        let failed: Vec<usize> = results.iter().enumerate().filter(|(_, r)| r.is_err()).map(|(i, _)| i).collect();
+        if !failed.is_empty() {
+            tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+            let retried = futures::future::join_all(failed.iter().map(|&i| fetch_feed(&client, &feeds[i].1))).await;
+            for (&i, r) in failed.iter().zip(retried) {
+                if r.is_ok() {
+                    println!("(transient failure on first try, ok on retry: {})", feeds[i].1);
+                }
+                results[i] = r;
+            }
+        }
+
+        let now = Utc::now();
+        let mut bad = Vec::new();
+        for ((code, url), result) in feeds.iter().zip(results) {
+            let line = match result {
+                Ok(feed) => {
+                    let newest = feed.items.iter().filter_map(|(d, _)| *d).max();
+                    match newest {
+                        Some(d) if (now - d.with_timezone(&Utc)).num_days() > STALE_AFTER_DAYS => {
+                            let msg = format!("STALE newest item {} days old", (now - d.with_timezone(&Utc)).num_days());
+                            bad.push(format!("{code} {url}: {msg}"));
+                            msg
+                        }
+                        Some(d) => format!("ok    {:>2} items, newest {}h ago", feed.items.len(), (now - d.with_timezone(&Utc)).num_hours()),
+                        None => format!("ok    {:>2} items (no dates)", feed.items.len()),
+                    }
+                }
+                Err(e) => {
+                    bad.push(format!("{code} {url}: {e}"));
+                    format!("FAIL  {e}")
+                }
+            };
+            println!("{code:<6} {line:<45} {url}");
+        }
+        println!("\n{} feeds, {} failing", feeds.len(), bad.len());
+        assert!(bad.is_empty(), "failing feeds:\n{}", bad.join("\n"));
+    }
 }

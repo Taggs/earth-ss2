@@ -115,6 +115,8 @@ earth-ss2/
 │   ├── main.ts              # Application entry point, orchestrates everything
 │   ├── globe.ts             # Three.js globe rendering and interaction logic
 │   ├── dataService.ts       # Bundled country metadata + World Bank, weather, news
+│   ├── logo.ts / logoLogic.ts  # Custom logo overlay (DOM) / pure corner + sizing logic
+│   ├── countryLogic.ts      # Pure helpers: formatting, escaping, data composition (unit-tested)
 │   ├── types.ts             # TypeScript interfaces
 │   └── style.css            # UI styling
 ├── src-tauri/
@@ -271,6 +273,16 @@ fetchNewsData(countryCode)
 
 ### Completed (no longer TODO)
 
+- ✅ **Custom logo (1.0.0)**: Settings → Branding uploads a logo. `src/logo.ts` (DOM) + `src/logoLogic.ts` (pure, tested).
+  - Upload is re-encoded in the webview to a PNG ≤512px (~1s in WebView2 — Save awaits it; a token drops
+    superseded uploads). Backend `save_logo` takes the **raw PNG body** (`invoke('save_logo', uint8Array)`),
+    validates PNG signature + 5MB cap, writes `config/logo.png` atomically; `load_logo` returns raw bytes
+    (`tauri::ipc::Response` → `ArrayBuffer`); `remove_logo` deletes it.
+  - Overlay: `#brand-logo`, fades 0.5s (`LOGO_FADE_MS` must match `.brand-logo` in style.css — tested).
+    Corners: top-left / bottom-left / bottom-right only (**top-right is the callout's**). `moveLogoToNextCorner()`
+    runs at the start of every `selectCountry` (auto or manual; not city clicks): fade out → jump → fade in.
+  - Staged like other settings: applied on Save, discarded on Cancel/close. `pointer-events: none`.
+
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 50+ country-specific RSS feeds + global fallback; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
 - ✅ **HTML scraping fallback**: `fetch_scraped_headlines` command scrapes homepages for countries with dead RSS feeds (13 countries covered in `data/scrape-targets.json`)
@@ -300,18 +312,18 @@ fetchNewsData(countryCode)
 ```bash
 npm run vite          # terminal 1 — must be running on port 1420
 node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
+# CHROMIUM_PATH=/path/to/brave.exe node tests/e2e.test.cjs  — use another Chromium (e.g. Brave)
 ```
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Known baseline:** the E2E suite currently reports **12 passed / 1 failed** and aborts partway.
-Both failures are pre-existing and unrelated to app logic: `T1.3a` expects a `#weather-api-url`
-element that no longer exists, and the run crashes clicking `[data-tab="weather"]`, which is
-`class="tab-button hidden"` in `index.html`. Fix or delete those two assertions before trusting
-the suite as a gate.
+**Baseline: 52 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):
 ```bash
+node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
+cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, size cap)
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms
 node tests/sun.test.cjs                 # subsolar point: declination, equation of time

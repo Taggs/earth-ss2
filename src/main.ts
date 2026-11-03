@@ -6,6 +6,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, getCountryBasics, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
+import { initLogo, showLogo, hideLogo, moveLogoToNextCorner, getCurrentLogoUrl, prepareLogoFile, PreparedLogo } from './logo';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -96,6 +97,9 @@ async function init() {
       // Remove from DOM after transition
       loadingOverlay.addEventListener('transitionend', () => loadingOverlay.remove(), { once: true });
     }
+
+    // Custom logo (Settings → Branding), if one has been saved
+    initLogo();
 
     // Add click handler to globe
     const container = document.getElementById('globe-container');
@@ -224,6 +228,100 @@ async function setupSettingsModal() {
   const rotationSpeedValue = document.getElementById('rotation-speed-value') as HTMLSpanElement;
   const autoSelectIntervalInput = document.getElementById('auto-select-interval') as HTMLInputElement;
   const dayNightToggle = document.getElementById('day-night-toggle') as HTMLInputElement;
+  const logoFileInput = document.getElementById('logo-file-input') as HTMLInputElement | null;
+  const logoRemoveBtn = document.getElementById('logo-remove-btn') as HTMLButtonElement | null;
+  const logoPreview = document.getElementById('logo-preview');
+  const logoPreviewImg = document.getElementById('logo-preview-img') as HTMLImageElement | null;
+  const logoMessage = document.getElementById('logo-message');
+
+  // Logo edits are staged and only applied on Save (Cancel discards them), like the
+  // other settings. undefined = unchanged, null = remove, PreparedLogo = new logo.
+  let pendingLogo: PreparedLogo | null | undefined = undefined;
+  // Re-encoding takes ~1s in WebView2. Save awaits this; the token discards a
+  // result that was superseded (newer upload, Remove, Cancel) while it ran.
+  let logoProcessing: Promise<void> | null = null;
+  let logoToken = 0;
+
+  function setLogoMessage(text: string, kind: '' | 'warning' | 'error' = '') {
+    if (!logoMessage) return;
+    logoMessage.textContent = text;
+    logoMessage.className = `help-text logo-message ${kind}`.trim();
+  }
+
+  function renderLogoPreview(url: string | null) {
+    if (!logoPreview || !logoPreviewImg) return;
+    if (url) {
+      logoPreviewImg.src = url;
+      logoPreview.classList.remove('empty');
+    } else {
+      logoPreviewImg.removeAttribute('src');
+      logoPreview.classList.add('empty');
+    }
+    if (logoRemoveBtn) logoRemoveBtn.disabled = !url;
+  }
+
+  function resetLogoSetting() {
+    logoToken++;
+    logoProcessing = null;
+    if (pendingLogo) URL.revokeObjectURL(pendingLogo.url);
+    pendingLogo = undefined;
+    if (logoFileInput) logoFileInput.value = '';
+    setLogoMessage('');
+    renderLogoPreview(getCurrentLogoUrl());
+  }
+
+  logoFileInput?.addEventListener('change', () => {
+    const file = logoFileInput.files?.[0];
+    if (!file) return;
+    const token = ++logoToken;
+    setLogoMessage('Processing image…');
+    logoProcessing = processLogoFile(file, token);
+  });
+
+  async function processLogoFile(file: File, token: number): Promise<void> {
+    try {
+      const prepared = await prepareLogoFile(file);
+      if (token !== logoToken) { URL.revokeObjectURL(prepared.url); return; } // superseded
+      if (pendingLogo) URL.revokeObjectURL(pendingLogo.url);
+      pendingLogo = prepared;
+      renderLogoPreview(prepared.url);
+      setLogoMessage(
+        prepared.square
+          ? 'Ready. Click Save to apply.'
+          : "This image isn't square, so it will be letterboxed. Click Save to apply.",
+        prepared.square ? '' : 'warning',
+      );
+    } catch (error) {
+      if (token === logoToken) setLogoMessage(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      if (logoFileInput) logoFileInput.value = ''; // allow re-selecting the same file
+    }
+  }
+
+  logoRemoveBtn?.addEventListener('click', () => {
+    logoToken++; // drop any upload still processing
+    logoProcessing = null;
+    if (pendingLogo) URL.revokeObjectURL(pendingLogo.url);
+    pendingLogo = null;
+    renderLogoPreview(null);
+    setLogoMessage('Logo will be removed when you click Save.');
+  });
+
+  // Apply the staged logo change. The overlay updates even if persisting fails
+  // (e.g. browser-only dev mode), so the change is visible this session.
+  async function applyPendingLogo() {
+    if (logoProcessing) await logoProcessing; // Save clicked mid-processing
+    if (pendingLogo === undefined) return;
+    if (pendingLogo === null) {
+      hideLogo();
+      try { await invoke('remove_logo'); } catch (error) { console.error('Failed to remove saved logo:', error); }
+    } else {
+      const { bytes, url } = pendingLogo;
+      showLogo(url);
+      try { await invoke('save_logo', bytes); } catch (error) { console.error('Failed to save logo:', error); }
+    }
+    pendingLogo = undefined; // ownership of the blob URL passed to the overlay
+  }
 
   if (!settingsBtn || !settingsModal || !settingsCloseBtn || !settingsSaveBtn || !settingsCancelBtn) {
     console.error('API Settings modal elements not found');
@@ -262,17 +360,20 @@ async function setupSettingsModal() {
 
   // Open settings modal
   settingsBtn.addEventListener('click', async () => {
+    resetLogoSetting();
     await loadPreferences();
     settingsModal.classList.remove('hidden');
   });
 
   // Close settings modal (X button)
   settingsCloseBtn.addEventListener('click', () => {
+    resetLogoSetting();
     settingsModal.classList.add('hidden');
   });
 
   // Cancel button
   settingsCancelBtn.addEventListener('click', () => {
+    resetLogoSetting();
     settingsModal.classList.add('hidden');
   });
 
@@ -304,6 +405,8 @@ async function setupSettingsModal() {
         stopAutoSelect();
         startAutoSelect(globePrefs.auto_select_interval * 1000);
       }
+
+      await applyPendingLogo();
 
       console.log('Preferences saved successfully');
       settingsModal.classList.add('hidden');
@@ -547,6 +650,9 @@ async function selectCountry(iso2: string, isAutoSelect: boolean = false, clicke
 
   const seq = ++selectionSeq;
   const isCurrent = () => seq === selectionSeq;
+
+  // The custom logo hops to a different corner on every country selection
+  moveLogoToNextCorner();
 
   // 1. Instant: bundled metadata + World Bank snapshot (no network). Falls back to
   //    the GeoJSON name (never the ISO2 code) if the country isn't in the dataset.

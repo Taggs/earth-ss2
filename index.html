@@ -14,6 +14,8 @@
         <line id="callout-line" x1="0" y1="0" x2="0" y2="0" stroke="#e53935" stroke-width="1.5" opacity="0" stroke-dasharray="6 4"/>
         <circle id="callout-dot" cx="0" cy="0" r="4" fill="#e53935" opacity="0"/>
       </svg>
+      <!-- Custom logo overlay (Settings → Branding); corner set by src/logo.ts -->
+      <img id="brand-logo" class="brand-logo" alt="" aria-hidden="true">
       <div id="loading-overlay">
         <div class="loading-spinner"></div>
         <p class="loading-text">Loading Earth Screensaver...</p>
@@ -49,6 +51,25 @@
             <button id="settings-close-btn" class="close-btn">&times;</button>
           </div>
           <div class="modal-body">
+            <div class="settings-section">
+              <h4 class="settings-section-title">Branding — Logo (optional)</h4>
+              <div class="logo-setting">
+                <div id="logo-preview" class="logo-preview empty" aria-live="polite">
+                  <img id="logo-preview-img" alt="Logo preview">
+                  <span class="logo-preview-placeholder">No logo</span>
+                </div>
+                <div class="logo-controls">
+                  <label for="logo-file-input" class="btn-secondary logo-upload-btn">Upload logo…</label>
+                  <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+                  <button type="button" id="logo-remove-btn" class="btn-secondary" disabled>Remove</button>
+                </div>
+              </div>
+              <p id="logo-message" class="help-text logo-message" role="status"></p>
+              <p class="help-text">
+                A square image works best (PNG, JPEG, WebP or SVG). It fades into a corner of the
+                screen and moves to another corner each time a country is selected.
+              </p>
+            </div>
             <div class="settings-section">
               <h4 class="settings-section-title">News (NewsAPI — optional)</h4>
               <div class="form-group">

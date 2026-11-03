@@ -676,3 +676,97 @@ input[type="range"] {
 }
 
 /* .weather-icon removed — replaced by .weather-current-icon in dark card */
+
+/* ── Custom logo overlay (src/logo.ts) ─────────────────────────────────────── */
+/* Square slot; non-square logos are letterboxed. Fade time = LOGO_FADE_MS. */
+.brand-logo {
+  position: fixed;
+  width: clamp(64px, 10vmin, 160px);
+  height: clamp(64px, 10vmin, 160px);
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none; /* never block clicks on the globe */
+  z-index: 4;           /* above the globe, below the callout line/callout/modal */
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+.brand-logo:not([src]) {
+  display: none;
+}
+
+.brand-logo.visible {
+  opacity: 1;
+}
+
+.brand-logo.corner-top-left     { top: 28px;    left: 28px; }
+.brand-logo.corner-bottom-left  { bottom: 28px; left: 28px; }
+.brand-logo.corner-bottom-right { bottom: 28px; right: 28px; }
+
+/* Settings → Branding */
+.logo-setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo-preview {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border: 1px dashed #bbb;
+  border-radius: 6px;
+  /* checkerboard so transparent logos are visible */
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50% / 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.logo-preview.empty img {
+  display: none;
+}
+
+.logo-preview-placeholder {
+  font-size: 11px;
+  color: #999;
+}
+
+.logo-preview:not(.empty) .logo-preview-placeholder {
+  display: none;
+}
+
+.logo-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.logo-upload-btn {
+  display: inline-block;
+}
+
+.logo-controls .btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.logo-message:empty {
+  display: none;
+}
+
+.logo-message.warning {
+  color: #b26a00;
+}
+
+.logo-message.error {
+  color: #c62828;
+}

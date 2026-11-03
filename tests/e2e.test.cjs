@@ -156,10 +156,11 @@ async function runPlan1(page) {
     ? pass('T1.2 Settings modal opens')
     : fail('T1.2 Settings modal', 'not visible');
 
-  // T1.3 — Weather API fields
-  !!(await page.$('#weather-api-url'))
-    ? pass('T1.3a #weather-api-url input present')
-    : fail('T1.3a #weather-api-url', 'missing');
+  // T1.3 — Weather API fields. The API URL is fixed in code (no #weather-api-url
+  // input since the settings simplification); only the key is user-editable.
+  !(await page.$('#weather-api-url'))
+    ? pass('T1.3a API URL is not user-editable (no #weather-api-url input)')
+    : fail('T1.3a #weather-api-url', 'unexpected API URL input present');
 
   (await getAttribute(page, '#weather-api-key', 'type')) === 'password'
     ? pass('T1.3b #weather-api-key is type=password')
@@ -178,8 +179,7 @@ async function runPlan1(page) {
     ? pass('T1.4b #auto-select-interval present')
     : fail('T1.4b #auto-select-interval', 'missing');
 
-  // T1.4d — Day/Night lighting toggle (issue #4). Placed before the weather-tab
-  // step below, which crashes pre-existingly, so this still runs.
+  // T1.4d — Day/Night lighting toggle (issue #4)
   const dayNight = await page.$('#day-night-toggle');
   (dayNight && (await getAttribute(page, '#day-night-toggle', 'type')) === 'checkbox')
     ? pass('T1.4d #day-night-toggle checkbox present')
@@ -206,14 +206,44 @@ async function runPlan1(page) {
     ? pass('T1.6 X button closes modal')
     : fail('T1.6 X button', 'modal still visible');
 
-  // T1.7 — Tab navigation
-  await page.click('[data-tab="weather"]');
-  await page.waitForTimeout(200);
-  const wVis = await isVisible(page, '#weather-section');
-  const sHid = await isHidden(page, '#stats-section');
-  (wVis && sHid)
-    ? pass('T1.7a Weather tab: weather shown, stats hidden')
-    : fail('T1.7a', `weather=${wVis} stats-hidden=${sHid}`);
+  // T1.9 — Custom logo (Settings → Branding)
+  await page.click('#settings-btn');
+  await page.waitForTimeout(300);
+  const logoAccept = await getAttribute(page, '#logo-file-input', 'accept');
+  (logoAccept && logoAccept.includes('image/png') && logoAccept.includes('image/svg+xml'))
+    ? pass('T1.9a logo file input accepts PNG and SVG')
+    : fail('T1.9a logo input accept', `accept=${logoAccept}`);
+  (await page.$eval('#logo-remove-btn', b => b.disabled))
+    ? pass('T1.9b Remove disabled when no logo')
+    : fail('T1.9b Remove', 'enabled with no logo');
+  await page.setInputFiles('#logo-file-input', {
+    name: 'logo.svg', mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e65100"/></svg>'),
+  });
+  let logoReady = false;
+  for (let i = 0; i < 50 && !logoReady; i++) {
+    await page.waitForTimeout(100);
+    logoReady = await page.$eval('#logo-preview', e => !e.classList.contains('empty'));
+  }
+  logoReady
+    ? pass('T1.9c uploaded logo shows in preview')
+    : fail('T1.9c logo preview', 'preview still empty after 5s');
+  await page.click('#settings-cancel-btn');
+  await page.waitForTimeout(300);
+  !(await page.$eval('#brand-logo', e => e.getAttribute('src')))
+    ? pass('T1.9d Cancel discards the staged logo')
+    : fail('T1.9d', 'logo applied despite Cancel');
+  (await page.$eval('#brand-logo', e => getComputedStyle(e).pointerEvents)) === 'none'
+    ? pass('T1.9e logo overlay never blocks clicks')
+    : fail('T1.9e', 'pointer-events not none');
+
+  // T1.7 — Tab navigation. The Weather tab only exists for *city* selections
+  // (setTabMode('city')); for countries it is hidden by design, so it must not
+  // be clickable here.
+  const weatherTabHidden = await page.$eval('[data-tab="weather"]', b => b.classList.contains('hidden'));
+  weatherTabHidden
+    ? pass('T1.7a Weather tab hidden for country view (city-only)')
+    : fail('T1.7a', 'weather tab visible in country view');
 
   await page.click('[data-tab="news"]');
   await page.waitForTimeout(200);
@@ -402,10 +432,18 @@ async function runPlan3(page) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
   }
-  const flagInitDisplay = await page.$eval('#country-flag', el => el.style.display).catch(() => '');
-  flagInitDisplay === 'none'
-    ? pass('T3.2b #country-flag hidden before country selected (display:none)')
-    : fail('T3.2b initial flag hidden', `display="${flagInitDisplay}"`);
+  // Mid-suite a country has already been selected, so check the two things that
+  // matter: the served markup starts the flag hidden, and with the callout closed
+  // the flag is not visible (it lives inside the callout).
+  const servedHtml = await (await fetch(APP_URL)).text();
+  const flagTag = servedHtml.match(/<img[^>]*id="country-flag"[^>]*>/)?.[0] ?? '';
+  // .callout.hidden fades out via opacity:0 (not display:none), so test that.
+  await page.waitForTimeout(400); // let the fade-out transition finish
+  const flagInvisible = await page.$eval('#country-flag', el =>
+    getComputedStyle(el).display === 'none' || getComputedStyle(el.closest('#callout-container')).opacity === '0');
+  (/style="display:none"/.test(flagTag) && flagInvisible)
+    ? pass('T3.2b #country-flag starts hidden (markup) and is invisible with callout closed')
+    : fail('T3.2b initial flag hidden', `markup=${flagTag} invisibleNow=${flagInvisible}`);
 
   // T3.3 — h2 before img in .country-title
   const structure = await page.$eval('.country-title', el =>
@@ -528,10 +566,13 @@ async function runPlan3(page) {
     await runPlan3(page);
   } catch (err) {
     _log('\n  💥 Unexpected error:', err.message);
+    failCount++; // an abort is a failure, not a pass
   } finally {
     await browser.close();
     _log('\n══════════════════════════════════════════════');
     _log(` SUMMARY  ✅ ${passCount} passed   ❌ ${failCount} failed`);
     _log('══════════════════════════════════════════════');
+    // Non-zero exit so the suite can gate a release/CI step.
+    process.exitCode = failCount === 0 && passCount > 0 ? 0 : 1;
   }
 })();

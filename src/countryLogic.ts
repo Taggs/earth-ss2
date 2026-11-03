@@ -97,3 +97,35 @@ export function computeGdpPerCapita(
   if (gdp === undefined || !population) return undefined;
   return gdp / population;
 }
+
+/**
+ * Format large numbers for display (e.g., 1000000 -> "1.0M")
+ */
+export function formatNumber(num: number | null | undefined): string {
+  // null: bundled area data is null where upstream has none.
+  if (num == null || !Number.isFinite(num)) return 'N/A';
+
+  if (num >= 1_000_000_000_000) {
+    return `${(num / 1_000_000_000_000).toFixed(1)}T`;
+  }
+  if (num >= 1_000_000_000) {
+    return `${(num / 1_000_000_000).toFixed(1)}B`;
+  }
+  if (num >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(1)}M`;
+  }
+  if (num >= 1_000) {
+    return `${(num / 1_000).toFixed(1)}K`;
+  }
+  // Small values (e.g. GDP per capita of a low-income country) are raw floats.
+  return Math.round(num).toString();
+}
+
+/**
+ * Format currency amount
+ */
+export function formatCurrency(amount: number | null | undefined): string {
+  if (amount == null || !Number.isFinite(amount)) return 'N/A';
+
+  return `$${formatNumber(amount)}`;
+}

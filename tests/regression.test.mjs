@@ -13,6 +13,8 @@ import {
   computeGdpPerCapita,
   escapeHtml,
   isSafeExternalUrl,
+  formatNumber,
+  formatCurrency,
 } from '../src/countryLogic.ts';
 
 let passed = 0;
@@ -24,6 +26,16 @@ function assert(name, cond) {
 }
 function eq(name, actual, expected) {
   assert(`${name} (got ${JSON.stringify(actual)})`, actual === expected);
+}
+
+console.log('\nformatNumber / formatCurrency — callout display values');
+{
+  eq('small float rounded (GDP per capita)', formatCurrency(982.4931004284256), '$982');
+  eq('thousands', formatNumber(273_000), '273.0K');
+  eq('billions', formatCurrency(23.1e9), '$23.1B');
+  eq('null area -> N/A (not "null")', formatNumber(null), 'N/A');
+  eq('undefined -> N/A', formatCurrency(undefined), 'N/A');
+  eq('NaN -> N/A', formatNumber(NaN), 'N/A');
 }
 
 console.log('\nescapeHtml / isSafeExternalUrl — untrusted news content (XSS guard)');

@@ -17,7 +17,7 @@ const COUNTRIES = ['US', 'GB', 'JP', 'BR', 'IN', 'CN', 'DE', 'FR', 'AU', 'CA'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fetchIndicator(iso3, indicator, attempt = 0) {
-  const url = `https://api.worldbank.org/v2/country/${iso3}/indicator/${indicator}?format=json&per_page=5&date=2019:2024`;
+  const url = `https://api.worldbank.org/v2/country/${iso3}/indicator/${indicator}?format=json&mrnev=1`;
   const resp = await fetch(url);
   if (!resp.ok) {
     if (attempt < 3) { await sleep(500 * (attempt + 1)); return fetchIndicator(iso3, indicator, attempt + 1); }

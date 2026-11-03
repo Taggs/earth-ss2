@@ -2,8 +2,8 @@
 name = "earth-screensaver"
 version = "0.1.0"
 description = "Earth Screensaver 2.0"
-authors = ["you"]
-license = ""
+authors = ["Neil Taggart"]
+license = "MIT"
 repository = ""
 edition = "2021"
 

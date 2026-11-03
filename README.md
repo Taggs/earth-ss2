@@ -15,7 +15,8 @@ city yourself to explore.
   in your browser.
 - **Weather** (optional): click a city to see current conditions and a 5-day forecast.
 - **Auto-tour**: a random country is selected on a timer. Your own clicks pause it.
-- **Works offline**: country data is bundled, and the latest news, weather and statistics are cached locally.
+- **Works offline**: country data and a population/GDP snapshot are bundled, so cards fill instantly. Live
+  figures, news and weather refresh in the background and are cached locally.
 
 Press **Esc** to close the information card.
 
@@ -69,3 +70,8 @@ Country borders from [Natural Earth](https://www.naturalearthdata.com) (public d
 [mledoze/countries](https://github.com/mledoze/countries) (ODbL). Population and GDP from the
 [World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
 Full attributions are in [`NOTICE`](NOTICE).
+
+## License
+
+Code is released under the [MIT License](LICENSE). Bundled data keeps its own licence (ODbL for country
+metadata, CC BY 4.0 for World Bank figures, public domain for borders). See [`NOTICE`](NOTICE).

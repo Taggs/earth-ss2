@@ -15,6 +15,8 @@ import {
   isSafeExternalUrl,
   formatNumber,
   formatCurrency,
+  composeCountryData,
+  fillFromSnapshot,
 } from '../src/countryLogic.ts';
 
 let passed = 0;
@@ -26,6 +28,31 @@ function assert(name, cond) {
 }
 function eq(name, actual, expected) {
   assert(`${name} (got ${JSON.stringify(actual)})`, actual === expected);
+}
+
+console.log('\ncomposeCountryData / fillFromSnapshot — slow World Bank must not blank the callout');
+{
+  const meta = { iso2: 'BF', iso3: 'BFA', name: 'Burkina Faso', capital: 'Ouagadougou', languages: ['French'], area: 272967 };
+  const snap = { population: 24_000_000, populationYear: 2025, gdp: 27_000_000_000, gdpYear: 2025 };
+
+  const instant = composeCountryData('BF', meta, snap);
+  eq('instant: capital from bundled meta', instant.capital, 'Ouagadougou');
+  eq('instant: population from snapshot', instant.population, 24_000_000);
+  eq('instant: gdp from snapshot', instant.gdp, 27_000_000_000);
+
+  const timedOut = composeCountryData('BF', meta, snap, { population: undefined, gdp: undefined });
+  eq('live timed out: snapshot population kept', timedOut.population, 24_000_000);
+
+  const live = composeCountryData('BF', meta, snap, { population: 24_100_000, gdp: undefined });
+  eq('live wins where present', live.population, 24_100_000);
+  eq('snapshot fills the live gap', live.gdp, 27_000_000_000);
+
+  const noSnap = composeCountryData('XK', { iso2: 'XK', iso3: 'XKX', name: 'Kosovo' }, undefined);
+  eq('no snapshot entry -> undefined (renders N/A)', noSnap.population, undefined);
+
+  const oldCacheEntry = { name: 'Burkina Faso', iso2: 'BF', iso3: 'BFA', capital: 'Ouagadougou' };
+  eq('stale cache entry without stats is filled', fillFromSnapshot(oldCacheEntry, snap).population, 24_000_000);
+  eq('cached live value is not overwritten', fillFromSnapshot({ ...oldCacheEntry, gdp: 1 }, snap).gdp, 1);
 }
 
 console.log('\nformatNumber / formatCurrency — callout display values');

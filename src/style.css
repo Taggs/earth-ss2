@@ -686,7 +686,7 @@ input[type="range"] {
   object-fit: contain;
   opacity: 0;
   transition: opacity 0.5s ease;
-  pointer-events: none; /* never block clicks on the globe */
+  pointer-events: none; /* only clickable when it has a link and is visible (below) */
   z-index: 4;           /* above the globe, below the callout line/callout/modal */
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
@@ -697,6 +697,18 @@ input[type="range"] {
 
 .brand-logo.visible {
   opacity: 1;
+}
+
+/* Clickable logo: opens the Settings → Branding link in the default browser. */
+.brand-logo.linked.visible {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.brand-logo.linked:focus-visible {
+  outline: 2px solid #4fc3f7;
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .brand-logo.corner-top-left     { top: 28px;    left: 28px; }
@@ -769,4 +781,105 @@ input[type="range"] {
 
 .logo-message.error {
   color: #c62828;
+}
+
+/* "Default" tag on the logo preview when no custom logo is set */
+.logo-preview-badge {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.logo-preview-badge[hidden] {
+  display: none;
+}
+
+/* ── Settings modal: wider, sections behind tabs ──────────────────────────── */
+.settings-modal-content {
+  width: 680px;
+  max-width: 92vw;
+}
+
+.settings-modal-content .modal-body {
+  /* Fixed height so switching tabs doesn't resize the dialog */
+  height: min(440px, calc(90vh - 190px));
+  padding: 24px 28px;
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  background-color: #f8f8f8;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.settings-tab {
+  position: relative;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #777;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.settings-tab:hover {
+  color: #333;
+}
+
+.settings-tab.active {
+  color: #2196F3;
+}
+
+.settings-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #2196F3;
+}
+
+.settings-tab:focus-visible {
+  outline: 2px solid #2196F3;
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+/* One section per tab, so the between-sections divider is no longer needed */
+.settings-panel {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.settings-panel[hidden] {
+  display: none;
+}
+
+.form-group-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.form-group-inline label {
+  margin: 0;
+}
+
+.form-group-inline input[type="checkbox"] {
+  width: auto;
 }

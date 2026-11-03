@@ -6,7 +6,8 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, getCountryBasics, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
-import { initLogo, showLogo, hideLogo, moveLogoToNextCorner, getCurrentLogoUrl, prepareLogoFile, PreparedLogo } from './logo';
+import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
+import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -98,8 +99,13 @@ async function init() {
       loadingOverlay.addEventListener('transitionend', () => loadingOverlay.remove(), { once: true });
     }
 
-    // Custom logo (Settings → Branding), if one has been saved
-    initLogo();
+    // Logo overlay (Settings → Branding): the saved logo, or the bundled default
+    invoke<GlobePreferences>('get_globe_preferences')
+      .catch(() => ({} as Partial<GlobePreferences>))
+      .then(p => initLogo({
+        enabled: p.logo_enabled ?? true,
+        link: normalizeLogoLink(p.logo_link_url ?? DEFAULT_LOGO_LINK) ?? '',
+      }));
 
     // Add click handler to globe
     const container = document.getElementById('globe-container');
@@ -212,6 +218,8 @@ interface GlobePreferences {
   auto_select_interval: number;
   temperature_unit?: string;
   day_night_lighting?: boolean;
+  logo_enabled?: boolean;
+  logo_link_url?: string;   // '' = logo not clickable
 }
 
 // Set up settings modal handlers
@@ -233,6 +241,41 @@ async function setupSettingsModal() {
   const logoPreview = document.getElementById('logo-preview');
   const logoPreviewImg = document.getElementById('logo-preview-img') as HTMLImageElement | null;
   const logoMessage = document.getElementById('logo-message');
+  const logoPreviewBadge = document.getElementById('logo-preview-badge');
+  const logoEnabledToggle = document.getElementById('logo-enabled-toggle') as HTMLInputElement | null;
+  const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
+  const logoLinkMessage = document.getElementById('logo-link-message');
+  const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.settings-tab'));
+  const settingsPanels = Array.from(document.querySelectorAll<HTMLElement>('.settings-panel'));
+
+  // Settings sections sit behind tabs; only the active panel is shown.
+  function showSettingsTab(name: string, focus = false) {
+    for (const tab of settingsTabs) {
+      const active = tab.dataset.settingsTab === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focus) tab.focus();
+    }
+    for (const panel of settingsPanels) panel.hidden = panel.dataset.settingsPanel !== name;
+  }
+  settingsTabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showSettingsTab(tab.dataset.settingsTab!));
+    tab.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const next = settingsTabs[(i + step + settingsTabs.length) % settingsTabs.length];
+      showSettingsTab(next.dataset.settingsTab!, true);
+    });
+  });
+
+  function setLogoLinkMessage(text: string) {
+    if (!logoLinkMessage) return;
+    logoLinkMessage.textContent = text;
+    logoLinkMessage.className = `help-text logo-message ${text ? 'error' : ''}`.trim();
+  }
+  logoLinkInput?.addEventListener('input', () => setLogoLinkMessage(''));
 
   // Logo edits are staged and only applied on Save (Cancel discards them), like the
   // other settings. undefined = unchanged, null = remove, PreparedLogo = new logo.
@@ -248,16 +291,13 @@ async function setupSettingsModal() {
     logoMessage.className = `help-text logo-message ${kind}`.trim();
   }
 
+  // `url` = the user's logo, or null to preview the bundled default.
   function renderLogoPreview(url: string | null) {
-    if (!logoPreview || !logoPreviewImg) return;
-    if (url) {
-      logoPreviewImg.src = url;
-      logoPreview.classList.remove('empty');
-    } else {
-      logoPreviewImg.removeAttribute('src');
-      logoPreview.classList.add('empty');
-    }
     if (logoRemoveBtn) logoRemoveBtn.disabled = !url;
+    if (logoPreviewBadge) logoPreviewBadge.hidden = !!url;
+    if (!logoPreview || !logoPreviewImg) return;
+    logoPreviewImg.src = url ?? DEFAULT_LOGO_URL;
+    logoPreview.classList.remove('empty');
   }
 
   function resetLogoSetting() {
@@ -267,7 +307,7 @@ async function setupSettingsModal() {
     pendingLogo = undefined;
     if (logoFileInput) logoFileInput.value = '';
     setLogoMessage('');
-    renderLogoPreview(getCurrentLogoUrl());
+    renderLogoPreview(getCustomLogoUrl());
   }
 
   logoFileInput?.addEventListener('change', () => {
@@ -304,7 +344,7 @@ async function setupSettingsModal() {
     if (pendingLogo) URL.revokeObjectURL(pendingLogo.url);
     pendingLogo = null;
     renderLogoPreview(null);
-    setLogoMessage('Logo will be removed when you click Save.');
+    setLogoMessage('The default logo will be restored when you click Save.');
   });
 
   // Apply the staged logo change. The overlay updates even if persisting fails
@@ -313,11 +353,11 @@ async function setupSettingsModal() {
     if (logoProcessing) await logoProcessing; // Save clicked mid-processing
     if (pendingLogo === undefined) return;
     if (pendingLogo === null) {
-      hideLogo();
+      setCustomLogo(null);
       try { await invoke('remove_logo'); } catch (error) { console.error('Failed to remove saved logo:', error); }
     } else {
       const { bytes, url } = pendingLogo;
-      showLogo(url);
+      setCustomLogo(url);
       try { await invoke('save_logo', bytes); } catch (error) { console.error('Failed to save logo:', error); }
     }
     pendingLogo = undefined; // ownership of the blob URL passed to the overlay
@@ -337,6 +377,8 @@ async function setupSettingsModal() {
 
   // Load current preferences
   async function loadPreferences() {
+    // Start from what's live, so a failed prefs read can't blank these on Save
+    if (logoLinkInput) logoLinkInput.value = getLogoLink();
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
@@ -353,6 +395,8 @@ async function setupSettingsModal() {
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
       if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
       if (dayNightToggle) dayNightToggle.checked = globePrefs.day_night_lighting ?? true;
+      if (logoEnabledToggle) logoEnabledToggle.checked = globePrefs.logo_enabled ?? true;
+      if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
@@ -361,6 +405,8 @@ async function setupSettingsModal() {
   // Open settings modal
   settingsBtn.addEventListener('click', async () => {
     resetLogoSetting();
+    setLogoLinkMessage('');
+    showSettingsTab('branding');
     await loadPreferences();
     settingsModal.classList.remove('hidden');
   });
@@ -379,6 +425,13 @@ async function setupSettingsModal() {
 
   // Save button
   settingsSaveBtn.addEventListener('click', async () => {
+    const logoLink = normalizeLogoLink(logoLinkInput?.value);
+    if (logoLink === null) {
+      showSettingsTab('branding');
+      setLogoLinkMessage('Enter a web address such as www.example.com, or leave it blank.');
+      logoLinkInput?.focus();
+      return;
+    }
     const prefs: WeatherPreferences = {
       api_url: 'https://api.openweathermap.org/data/2.5',
       api_key: weatherApiKeyInput?.value || '',
@@ -394,12 +447,17 @@ async function setupSettingsModal() {
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
         temperature_unit: selectedUnit,
         day_night_lighting: dayNightToggle?.checked ?? true,
+        logo_enabled: logoEnabledToggle?.checked ?? true,
+        logo_link_url: logoLink,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
       globe?.setRotationSpeed(globePrefs.rotation_speed);
       globe?.setDayNightLighting(globePrefs.day_night_lighting ?? true);
+      if (logoLinkInput) logoLinkInput.value = logoLink;
+      setLogoLink(logoLink);
+      setLogoEnabled(globePrefs.logo_enabled ?? true);
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
@@ -434,6 +492,7 @@ async function setupSettingsModal() {
   // Close modal when clicking outside
   settingsModal.addEventListener('click', (e) => {
     if (e.target === settingsModal) {
+      resetLogoSetting();
       settingsModal.classList.add('hidden');
     }
   });

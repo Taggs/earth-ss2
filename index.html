@@ -27,7 +27,7 @@
             <img id="country-flag" class="country-flag" alt="" aria-hidden="true" style="display:none">
           </div>
           <div class="header-buttons">
-            <button id="settings-btn" class="settings-btn" title="API Settings">&#9881;</button>
+            <button id="settings-btn" class="settings-btn" title="Settings">&#9881;</button>
             <button id="close-btn" class="close-btn">&times;</button>
           </div>
         </div>
@@ -45,23 +45,30 @@
 
       <!-- Settings Modal -->
       <div id="settings-modal" class="modal hidden">
-        <div class="modal-content">
+        <div class="modal-content settings-modal-content">
           <div class="modal-header">
-            <h3>API Settings</h3>
+            <h3>Settings</h3>
             <button id="settings-close-btn" class="close-btn">&times;</button>
           </div>
+          <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+            <button type="button" class="settings-tab active" role="tab" id="settings-tab-branding" data-settings-tab="branding" aria-controls="settings-panel-branding" aria-selected="true">Branding</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-news" data-settings-tab="news" aria-controls="settings-panel-news" aria-selected="false" tabindex="-1">News</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-weather" data-settings-tab="weather" aria-controls="settings-panel-weather" aria-selected="false" tabindex="-1">Weather</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-globe" data-settings-tab="globe" aria-controls="settings-panel-globe" aria-selected="false" tabindex="-1">Globe</button>
+          </div>
           <div class="modal-body">
-            <div class="settings-section">
-              <h4 class="settings-section-title">Branding — Logo (optional)</h4>
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-branding" data-settings-panel="branding" aria-labelledby="settings-tab-branding">
+              <h4 class="settings-section-title">Branding — Logo</h4>
               <div class="logo-setting">
                 <div id="logo-preview" class="logo-preview empty" aria-live="polite">
                   <img id="logo-preview-img" alt="Logo preview">
                   <span class="logo-preview-placeholder">No logo</span>
+                  <span id="logo-preview-badge" class="logo-preview-badge">Default</span>
                 </div>
                 <div class="logo-controls">
                   <label for="logo-file-input" class="btn-secondary logo-upload-btn">Upload logo…</label>
                   <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
-                  <button type="button" id="logo-remove-btn" class="btn-secondary" disabled>Remove</button>
+                  <button type="button" id="logo-remove-btn" class="btn-secondary" disabled>Use default logo</button>
                 </div>
               </div>
               <p id="logo-message" class="help-text logo-message" role="status"></p>
@@ -69,8 +76,19 @@
                 A square image works best (PNG, JPEG, WebP or SVG). It fades into a corner of the
                 screen and moves to another corner each time a country is selected.
               </p>
+              <div class="form-group form-group-inline">
+                <input type="checkbox" id="logo-enabled-toggle" checked>
+                <label for="logo-enabled-toggle">Show logo on screen</label>
+              </div>
+              <div class="form-group">
+                <label for="logo-link-url">Logo link</label>
+                <input type="url" id="logo-link-url" inputmode="url" spellcheck="false"
+                       placeholder="https://www.adaptive-online.com/">
+                <p id="logo-link-message" class="help-text logo-message" role="status"></p>
+                <p class="help-text">Clicking the logo opens this page in your default browser. Leave blank to make the logo not clickable.</p>
+              </div>
             </div>
-            <div class="settings-section">
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-news" data-settings-panel="news" aria-labelledby="settings-tab-news" hidden>
               <h4 class="settings-section-title">News (NewsAPI — optional)</h4>
               <div class="form-group">
                 <label for="news-api-key">API Key</label>
@@ -88,7 +106,7 @@
                 Without a key, RSS feeds are used.
               </p>
             </div>
-            <div class="settings-section">
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-weather" data-settings-panel="weather" aria-labelledby="settings-tab-weather" hidden>
               <h4 class="settings-section-title">Weather (OpenWeatherMap — optional)</h4>
               <div class="form-group">
                 <label for="weather-api-key">API Key</label>
@@ -109,7 +127,7 @@
               </div>
               <p class="help-text">Free at openweathermap.org (1000 req/day). New keys can take up to 2 hours to activate.</p>
             </div>
-            <div class="settings-section">
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-globe" data-settings-panel="globe" aria-labelledby="settings-tab-globe" hidden>
               <h4 class="settings-section-title">Globe Behavior</h4>
               <div class="form-group">
                 <label for="rotation-speed">Rotation Speed</label>
@@ -120,9 +138,9 @@
                 <label for="auto-select-interval">Auto-Select Interval (seconds)</label>
                 <input type="number" id="auto-select-interval" min="5" max="120" step="5" value="20">
               </div>
-              <div class="form-group">
-                <label for="day-night-toggle">Day/Night Lighting</label>
+              <div class="form-group form-group-inline">
                 <input type="checkbox" id="day-night-toggle">
+                <label for="day-night-toggle">Day/Night Lighting</label>
               </div>
             </div>
           </div>

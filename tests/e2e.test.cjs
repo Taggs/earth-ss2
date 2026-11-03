@@ -206,16 +206,55 @@ async function runPlan1(page) {
     ? pass('T1.6 X button closes modal')
     : fail('T1.6 X button', 'modal still visible');
 
-  // T1.9 — Custom logo (Settings → Branding)
+  // T1.8 — Settings sections sit behind tabs in a wider dialog
   await page.click('#settings-btn');
   await page.waitForTimeout(300);
+  const tabNames = await page.$$eval('.settings-tab', ts => ts.map(t => t.dataset.settingsTab));
+  JSON.stringify(tabNames) === JSON.stringify(['branding', 'news', 'weather', 'globe'])
+    ? pass('T1.8a Settings has Branding / News / Weather / Globe tabs')
+    : fail('T1.8a settings tabs', `got [${tabNames}]`);
+  const visiblePanels = async () => page.$$eval('.settings-panel', ps => ps.filter(p => !p.hidden && p.offsetParent !== null).map(p => p.dataset.settingsPanel));
+  JSON.stringify(await visiblePanels()) === '["branding"]'
+    ? pass('T1.8b only the Branding panel shows on open')
+    : fail('T1.8b', `visible panels: ${await visiblePanels()}`);
+  await page.click('.settings-tab[data-settings-tab="globe"]');
+  const afterClick = await visiblePanels();
+  (JSON.stringify(afterClick) === '["globe"]' && await isVisible(page, '#rotation-speed'))
+    ? pass('T1.8c clicking Globe tab shows only the Globe panel')
+    : fail('T1.8c', `visible panels: ${afterClick}`);
+  await page.focus('.settings-tab[data-settings-tab="globe"]');
+  await page.keyboard.press('ArrowRight'); // wraps to Branding
+  JSON.stringify(await visiblePanels()) === '["branding"]'
+    ? pass('T1.8d arrow keys move between tabs (wrapping)')
+    : fail('T1.8d', `visible panels: ${await visiblePanels()}`);
+  const modalWidth = await page.$eval('#settings-modal .modal-content', e => e.getBoundingClientRect().width);
+  modalWidth >= 600
+    ? pass(`T1.8e settings dialog is wide (${Math.round(modalWidth)}px)`)
+    : fail('T1.8e settings width', `${modalWidth}px`);
+  await page.click('.settings-tab[data-settings-tab="news"]');
+  await page.click('#settings-cancel-btn');
+  await page.waitForTimeout(300);
+  await page.click('#settings-btn');
+  await page.waitForTimeout(300);
+  JSON.stringify(await visiblePanels()) === '["branding"]'
+    ? pass('T1.8f reopening Settings starts on Branding')
+    : fail('T1.8f', `visible panels: ${await visiblePanels()}`);
+
+  // T1.9 — Logo (Settings → Branding): bundled default, custom upload, link
+  const brandSrc = () => page.$eval('#brand-logo', e => e.getAttribute('src') || '');
+  (await brandSrc()).includes('default-logo')
+    ? pass('T1.9 default logo shown when no custom logo is saved')
+    : fail('T1.9 default logo', `src=${await brandSrc()}`);
   const logoAccept = await getAttribute(page, '#logo-file-input', 'accept');
   (logoAccept && logoAccept.includes('image/png') && logoAccept.includes('image/svg+xml'))
     ? pass('T1.9a logo file input accepts PNG and SVG')
     : fail('T1.9a logo input accept', `accept=${logoAccept}`);
-  (await page.$eval('#logo-remove-btn', b => b.disabled))
-    ? pass('T1.9b Remove disabled when no logo')
-    : fail('T1.9b Remove', 'enabled with no logo');
+  (await page.$eval('#logo-remove-btn', b => b.disabled) && await isVisible(page, '#logo-preview-badge'))
+    ? pass('T1.9b preview marked Default; "Use default logo" disabled')
+    : fail('T1.9b default preview', 'badge hidden or button enabled');
+  (await page.$eval('#logo-link-url', i => i.value)) === 'https://www.adaptive-online.com/'
+    ? pass('T1.9f logo link defaults to www.adaptive-online.com')
+    : fail('T1.9f logo link', `value=${await page.$eval('#logo-link-url', i => i.value)}`);
   await page.setInputFiles('#logo-file-input', {
     name: 'logo.svg', mimeType: 'image/svg+xml',
     buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#e65100"/></svg>'),
@@ -223,19 +262,37 @@ async function runPlan1(page) {
   let logoReady = false;
   for (let i = 0; i < 50 && !logoReady; i++) {
     await page.waitForTimeout(100);
-    logoReady = await page.$eval('#logo-preview', e => !e.classList.contains('empty'));
+    logoReady = await page.$eval('#logo-preview-img', e => (e.getAttribute('src') || '').startsWith('blob:'));
   }
   logoReady
     ? pass('T1.9c uploaded logo shows in preview')
-    : fail('T1.9c logo preview', 'preview still empty after 5s');
+    : fail('T1.9c logo preview', 'preview not updated after 5s');
+  // An unusable link blocks Save and explains why
+  await page.fill('#logo-link-url', 'javascript:alert(1)');
+  await page.click('#settings-save-btn');
+  await page.waitForTimeout(200);
+  ((await isVisible(page, '#settings-modal')) && (await getText(page, '#logo-link-message')).length > 0)
+    ? pass('T1.9g invalid logo link blocks Save with a message')
+    : fail('T1.9g invalid link', 'modal closed or no message');
   await page.click('#settings-cancel-btn');
   await page.waitForTimeout(300);
-  !(await page.$eval('#brand-logo', e => e.getAttribute('src')))
+  (await brandSrc()).includes('default-logo')
     ? pass('T1.9d Cancel discards the staged logo')
-    : fail('T1.9d', 'logo applied despite Cancel');
-  (await page.$eval('#brand-logo', e => getComputedStyle(e).pointerEvents)) === 'none'
-    ? pass('T1.9e logo overlay never blocks clicks')
-    : fail('T1.9e', 'pointer-events not none');
+    : fail('T1.9d', `logo applied despite Cancel (src=${await brandSrc()})`);
+  const logoState = await page.$eval('#brand-logo', e => ({
+    pe: getComputedStyle(e).pointerEvents, linked: e.classList.contains('linked'),
+    visible: e.classList.contains('visible'), title: e.title, role: e.getAttribute('role'),
+  }));
+  (logoState.linked && logoState.role === 'link' && logoState.title === 'https://www.adaptive-online.com/' &&
+    logoState.pe === (logoState.visible ? 'auto' : 'none'))
+    ? pass(`T1.9e logo is a link, clickable only while visible (visible=${logoState.visible}, pointer-events=${logoState.pe})`)
+    : fail('T1.9e logo link', JSON.stringify(logoState));
+  const hiddenPe = await page.$eval('#brand-logo', e => {
+    e.classList.remove('visible'); const pe = getComputedStyle(e).pointerEvents; e.classList.add('visible'); return pe;
+  });
+  hiddenPe === 'none'
+    ? pass('T1.9h faded-out logo never blocks globe clicks')
+    : fail('T1.9h', `pointer-events=${hiddenPe} while hidden`);
 
   // T1.7 — Tab navigation. The Weather tab only exists for *city* selections
   // (setTabMode('city')); for countries it is hidden by design, so it must not

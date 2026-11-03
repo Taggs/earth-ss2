@@ -7,6 +7,8 @@ import {
   pickNextCorner,
   fitWithin,
   isRoughlySquare,
+  normalizeLogoLink,
+  DEFAULT_LOGO_LINK,
 } from '../src/logoLogic.ts';
 import fs from 'node:fs';
 
@@ -75,7 +77,26 @@ console.log('\nfade timing — CSS matches LOGO_FADE_MS (0.5s)');
   const rule = css.match(/\.brand-logo\s*\{[^}]*\}/)?.[0] ?? '';
   eq('LOGO_FADE_MS', LOGO_FADE_MS, 500);
   assert('.brand-logo transitions opacity over 0.5s', /transition:\s*opacity\s+0\.5s/.test(rule));
-  assert('.brand-logo ignores pointer events', /pointer-events:\s*none/.test(rule));
+  assert('.brand-logo ignores pointer events by default', /pointer-events:\s*none/.test(rule));
+  const linked = css.match(/\.brand-logo\.linked\.visible\s*\{[^}]*\}/)?.[0] ?? '';
+  assert('only a visible, linked logo takes clicks', /pointer-events:\s*auto/.test(linked));
+}
+
+console.log('\nnormalizeLogoLink — only http(s) links reach the browser');
+{
+  eq('default link', DEFAULT_LOGO_LINK, 'https://www.adaptive-online.com/');
+  eq('default normalises to itself', normalizeLogoLink(DEFAULT_LOGO_LINK), DEFAULT_LOGO_LINK);
+  eq('bare host gets https://', normalizeLogoLink('www.adaptive-online.com'), 'https://www.adaptive-online.com/');
+  eq('whitespace trimmed', normalizeLogoLink('  example.com/about  '), 'https://example.com/about');
+  eq('http kept', normalizeLogoLink('http://example.com'), 'http://example.com/');
+  eq('host:port is not a scheme', normalizeLogoLink('example.com:8080/x'), 'https://example.com:8080/x');
+  eq('blank → no link', normalizeLogoLink('   '), '');
+  eq('null → no link', normalizeLogoLink(null), '');
+  eq('javascript: rejected', normalizeLogoLink('javascript:alert(1)'), null);
+  eq('file: rejected', normalizeLogoLink('file:///C:/Windows/calc.exe'), null);
+  eq('mailto: rejected', normalizeLogoLink('mailto:a@b.com'), null);
+  eq('single word rejected', normalizeLogoLink('adaptive'), null);
+  eq('spaces rejected', normalizeLogoLink('exa mple.com'), null);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

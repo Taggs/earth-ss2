@@ -74,9 +74,37 @@ struct GlobePreferences {
     // globe-preferences.json files (which lack this field) loading cleanly.
     #[serde(default = "default_day_night")]
     day_night_lighting: bool,
+    // Branding overlay (Settings → Branding). Defaults apply to older files.
+    #[serde(default = "default_logo_enabled")]
+    logo_enabled: bool,
+    /// Opened in the default browser when the logo is clicked; "" = not clickable.
+    #[serde(default = "default_logo_link_url")]
+    logo_link_url: String,
 }
 
 fn default_day_night() -> bool { true }  // marquee feature on by default
+fn default_logo_enabled() -> bool { true }
+fn default_logo_link_url() -> String { DEFAULT_LOGO_LINK_URL.to_string() }
+
+const DEFAULT_LOGO_LINK_URL: &str = "https://www.adaptive-online.com/";
+
+/// The logo link is handed to the OS browser, so only plain web URLs are stored.
+fn validate_logo_link(url: &str) -> Result<(), String> {
+    if url.is_empty() {
+        return Ok(());
+    }
+    if url.len() > 2048 {
+        return Err("Logo link is too long".into());
+    }
+    let lower = url.to_ascii_lowercase();
+    if !(lower.starts_with("https://") || lower.starts_with("http://")) {
+        return Err("Logo link must be an http(s) URL".into());
+    }
+    if url.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("Logo link contains invalid characters".into());
+    }
+    Ok(())
+}
 
 impl Default for GlobePreferences {
     fn default() -> Self {
@@ -85,6 +113,8 @@ impl Default for GlobePreferences {
             auto_select_interval: 20,
             temperature_unit: String::new(),
             day_night_lighting: default_day_night(),
+            logo_enabled: default_logo_enabled(),
+            logo_link_url: default_logo_link_url(),
         }
     }
 }
@@ -109,6 +139,7 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 // Save globe preferences
 #[tauri::command]
 async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
+    validate_logo_link(&prefs.logo_link_url)?;
     let config_dir = get_config_dir(&app)?;
     let prefs_file = config_dir.join("globe-preferences.json");
 
@@ -211,6 +242,26 @@ mod logo_tests {
         assert!(validate_logo_bytes(&[0xFF, 0xD8, 0xFF, 0xE0]).is_err()); // JPEG
         assert!(validate_logo_bytes(&png(LOGO_MAX_BYTES + 1)).is_err());
         assert!(validate_logo_bytes(&png(LOGO_MAX_BYTES)).is_ok());
+    }
+
+    #[test]
+    fn logo_link_only_allows_web_urls() {
+        assert!(validate_logo_link("").is_ok());
+        assert!(validate_logo_link(DEFAULT_LOGO_LINK_URL).is_ok());
+        assert!(validate_logo_link("http://example.com/a?b=c").is_ok());
+        assert!(validate_logo_link("javascript:alert(1)").is_err());
+        assert!(validate_logo_link("file:///C:/Windows/System32/calc.exe").is_err());
+        assert!(validate_logo_link("https://example.com/\ncalc").is_err()); // control chars
+        assert!(validate_logo_link("https://exa mple.com").is_err());
+        assert!(validate_logo_link(&format!("https://e.com/{}", "a".repeat(2048))).is_err());
+    }
+
+    #[test]
+    fn older_globe_prefs_get_logo_defaults() {
+        let p: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.001,"auto_select_interval":20}"#).unwrap();
+        assert!(p.logo_enabled);
+        assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
     }
 }
 

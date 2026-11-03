@@ -15,8 +15,9 @@ city yourself to explore.
   in your browser.
 - **Weather** (optional): click a city to see current conditions and a 5-day forecast.
 - **Auto-tour**: a random country is selected on a timer. Your own clicks pause it.
-- **Your logo** (optional): upload a square logo in Settings. It fades into a corner of the screen and moves
-  to a different corner every time a country is selected, so it never burns into one spot.
+- **Logo**: the Adaptive logo by default, or upload your own square logo in Settings. It fades into a corner
+  of the screen and moves to a different corner every time a country is selected, so it never burns into one
+  spot. Click it to open a web page of your choice (default [www.adaptive-online.com](https://www.adaptive-online.com)).
 - **Works offline**: country data and a population/GDP snapshot are bundled, so cards fill instantly. Live
   figures, news and weather refresh in the background and are cached locally.
 
@@ -33,17 +34,19 @@ See [all releases](https://github.com/Taggs/earth-ss2/releases) for release note
 
 ## Configuration
 
-Open **Settings** with the ⚙ button.
+Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 
-| Setting | What it does |
-|---|---|
-| **Logo** *(optional)* | Show your own logo on screen (see below). |
-| **NewsAPI key** *(optional)* | Wider news coverage with author bylines. Without a key, news comes from built-in RSS feeds. |
-| **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
-| **Temperature unit** | °F or °C. |
-| **Rotation speed** | How fast the globe spins. |
-| **Auto-select interval** | Seconds between automatic country picks (default 20). |
-| **Day/night lighting** | Toggle the real-time sunlight shading. |
+| Tab | Setting | What it does |
+|---|---|---|
+| **Branding** | **Logo** | The default Adaptive logo, or your own (see below). |
+| | **Show logo on screen** | Turn the logo overlay off entirely. |
+| | **Logo link** | Page opened in your default browser when the logo is clicked (default `https://www.adaptive-online.com/`). Leave blank to make the logo not clickable. |
+| **News** | **NewsAPI key** *(optional)* | Wider news coverage with author bylines. Without a key, news comes from built-in RSS feeds. |
+| **Weather** | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
+| | **Temperature unit** | °F or °C. |
+| **Globe** | **Rotation speed** | How fast the globe spins. |
+| | **Auto-select interval** | Seconds between automatic country picks (default 20). |
+| | **Day/night lighting** | Toggle the real-time sunlight shading. |
 
 Both API keys are free, and the app works fully without them. The Settings page links straight to each
 provider's sign-up and key pages:
@@ -54,7 +57,7 @@ provider's sign-up and key pages:
 
 ### Adding your logo
 
-1. Open **Settings** (⚙) and, under **Branding — Logo**, click **Upload logo…**.
+1. Open **Settings** (⚙), go to the **Branding** tab and click **Upload logo…**.
 2. Choose an image: PNG, JPEG, WebP or SVG. **Square works best**. Other shapes are shown letterboxed, and
    Settings tells you so.
 3. Click **Save**. The logo fades in (0.5s) at a random corner: top left, bottom left or bottom right. Top right
@@ -62,8 +65,9 @@ provider's sign-up and key pages:
 4. Each time a country is selected, automatically or by you, the logo fades out and reappears in one of the
    other corners.
 
-To take it off, click **Remove** and then **Save**. The logo is scaled to at most 512 px and kept on your
-machine. It never blocks clicks on the globe.
+To go back to the Adaptive logo, click **Use default logo** and then **Save**; to hide the logo altogether,
+untick **Show logo on screen**. Your logo is scaled to at most 512 px and kept on your machine. Only the logo
+itself is clickable; while it is faded out it never blocks clicks on the globe.
 
 Settings, including your logo, are stored on your machine only, in `%APPDATA%\com.earthscreensaver.app\config\`.
 

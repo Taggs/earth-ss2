@@ -55,3 +55,6 @@ data/config/preferences.json
 
 # Runtime caches — regenerated on demand; get_cache_dir() creates the directory.
 data/cache/
+
+# Personal Claude Code settings (machine-specific permissions)
+.claude/settings.local.json

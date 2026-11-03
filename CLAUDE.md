@@ -206,12 +206,14 @@ fetchNewsData(countryCode)
   Not a `https://**` catch-all. Flag images go through `window.fetch`, so they are governed by CSP, not this scope.
 - FS allowlist: Allows reading/writing APPDATA and RESOURCE directories
 - Window config: Fullscreen, unresizable, no decorations (screensaver mode)
-- Bundle resources: `data/static/*`, `data/rss-feeds.json`, `data/scrape-targets.json`.
+- Bundle resources (map form, so they install at `data/...` where `BaseDirectory::Resource`
+  lookups expect them; the list form put them under `_up_/data/...` and broke the release build):
+  `data/static/`, `data/rss-feeds.json`, `data/scrape-targets.json`.
   Deliberately **not** `data/**/*` — that shipped the developer's `data/config/preferences.json`
   (API keys) and local caches into the installer. Cache and config dirs are created at
   runtime under `%APPDATA%`, so they must not be bundled.
 
-**Preferences files** (in `data/config/` dev / `%APPDATA%/earth-screensaver/config/` prod):
+**Preferences files** (in `data/config/` dev / `%APPDATA%\com.earthscreensaver.app\config\` prod):
 - `preferences.json` — OpenWeatherMap API key + URL, NewsAPI key.
   **Git-ignored: it holds live credentials.** Copy `preferences.example.json` to
   `preferences.json`, or just leave it absent and enter the keys in the Settings modal —

@@ -227,35 +227,9 @@ export async function getCountryData(iso2Code: string): Promise<CountryData | nu
   }
 }
 
-/**
- * Format large numbers for display (e.g., 1000000 -> "1.0M")
- */
-export function formatNumber(num: number | undefined): string {
-  if (num === undefined) return 'N/A';
+// Pure formatters live in countryLogic.ts (unit-testable without Tauri).
+export { formatNumber, formatCurrency } from './countryLogic';
 
-  if (num >= 1_000_000_000_000) {
-    return `${(num / 1_000_000_000_000).toFixed(1)}T`;
-  }
-  if (num >= 1_000_000_000) {
-    return `${(num / 1_000_000_000).toFixed(1)}B`;
-  }
-  if (num >= 1_000_000) {
-    return `${(num / 1_000_000).toFixed(1)}M`;
-  }
-  if (num >= 1_000) {
-    return `${(num / 1_000).toFixed(1)}K`;
-  }
-  return num.toString();
-}
-
-/**
- * Format currency amount
- */
-export function formatCurrency(amount: number | undefined): string {
-  if (amount === undefined) return 'N/A';
-
-  return `$${formatNumber(amount)}`;
-}
 
 /**
  * Format timestamp to relative time (e.g., "2 hours ago")

@@ -561,6 +561,41 @@ input[type="range"] {
   margin-top: 8px;
 }
 
+/* "Get a free API key" / "View my existing keys" links under each key field */
+.api-key-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 8px 0 16px;
+}
+
+.api-key-link {
+  font-size: 13px;
+  color: #2196F3;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.api-key-link:hover,
+.api-key-link:focus-visible {
+  text-decoration: underline;
+}
+
+.api-key-link-primary {
+  padding: 4px 10px;
+  border: 1px solid #2196F3;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.api-key-link-primary:hover,
+.api-key-link-primary:focus-visible {
+  background: #2196F3;
+  color: #fff;
+  text-decoration: none;
+}
+
 .help-text a {
   color: #2196F3;
   text-decoration: none;

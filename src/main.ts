@@ -217,8 +217,6 @@ async function setupSettingsModal() {
   const settingsCloseBtn = document.getElementById('settings-close-btn');
   const settingsSaveBtn = document.getElementById('settings-save-btn');
   const settingsCancelBtn = document.getElementById('settings-cancel-btn');
-  const newsapiLink = document.getElementById('newsapi-link');
-  const openweatherLink = document.getElementById('openweather-link');
   const newsApiKeyInput = document.getElementById('news-api-key') as HTMLInputElement;
   const weatherApiKeyInput = document.getElementById('weather-api-key') as HTMLInputElement;
   const temperatureUnitSelect = document.getElementById('temperature-unit') as HTMLSelectElement;
@@ -315,29 +313,20 @@ async function setupSettingsModal() {
     }
   });
 
-  // Open NewsAPI link in browser
-  if (newsapiLink) {
-    newsapiLink.addEventListener('click', async (e) => {
+  // "Get a free API key" / "View my existing keys" links: open data-url in the
+  // system browser (the app window is fullscreen and has no navigation).
+  document.querySelectorAll<HTMLAnchorElement>('.api-key-link').forEach(link => {
+    link.addEventListener('click', async (e) => {
       e.preventDefault();
+      const url = link.dataset.url;
+      if (!url) return;
       try {
-        await open('https://newsapi.org');
+        await open(url);
       } catch (error) {
         console.error('Failed to open URL:', error);
       }
     });
-  }
-
-  // Open OpenWeatherMap link in browser
-  if (openweatherLink) {
-    openweatherLink.addEventListener('click', async (e) => {
-      e.preventDefault();
-      try {
-        await open('https://openweathermap.org/api');
-      } catch (error) {
-        console.error('Failed to open URL:', error);
-      }
-    });
-  }
+  });
 
   // Close modal when clicking outside
   settingsModal.addEventListener('click', (e) => {

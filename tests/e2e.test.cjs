@@ -344,6 +344,19 @@ async function runPlan2(page) {
     ? pass('T2.6d #newsapi-link anchor present')
     : fail('T2.6d #newsapi-link', 'missing');
 
+  // Each key field links straight to its provider's sign-up and key-management pages.
+  const keyLinks = await page.$$eval('.api-key-link', els => els.map(e => e.getAttribute('data-url')));
+  for (const url of [
+    'https://newsapi.org/register',
+    'https://newsapi.org/account',
+    'https://home.openweathermap.org/users/sign_up',
+    'https://home.openweathermap.org/api_keys',
+  ]) {
+    keyLinks.includes(url)
+      ? pass(`T2.6e API key link → ${url}`)
+      : fail('T2.6e API key link', `missing ${url} (found: ${keyLinks.join(', ')})`);
+  }
+
   // T2.7 — Settings section title + help text
   const titles = await page.$$eval('.settings-section-title', els => els.map(e => e.textContent?.trim() ?? ''));
   titles.find(t => t.includes('NewsAPI'))

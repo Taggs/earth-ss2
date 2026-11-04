@@ -1,7 +1,11 @@
-// Custom logo overlay: an uploaded square logo that fades into a random free
-// corner and hops to a different corner after every country selection.
+// Logo overlay: the user's uploaded logo (or the bundled default) fades into a
+// random free corner, hops to a different corner after every country selection,
+// and opens a configurable URL in the default browser when clicked.
 import { invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-shell';
+import defaultLogoUrl from './assets/default-logo.png';
 import {
+  DEFAULT_LOGO_LINK,
   LOGO_CORNERS,
   LOGO_FADE_MS,
   LOGO_MAX_UPLOAD_BYTES,
@@ -13,9 +17,15 @@ import {
 } from './logoLogic';
 
 let logoEl: HTMLImageElement | null = null;
-let currentUrl: string | null = null;
+let currentUrl: string | null = null;    // URL on screen right now (null = hidden)
 let currentCorner: LogoCorner | null = null;
 let moveTimer: number | null = null;
+let customUrl: string | null = null;     // blob: URL of the user's saved logo, if any
+let enabled = true;                      // Settings → Branding → "Show logo"
+let linkUrl: string = DEFAULT_LOGO_LINK; // '' = not clickable
+
+/** Bundled default logo, shown until the user uploads their own. */
+export const DEFAULT_LOGO_URL: string = defaultLogoUrl;
 
 function el(): HTMLImageElement {
   if (!logoEl) {
@@ -25,11 +35,40 @@ function el(): HTMLImageElement {
       logoEl.id = 'brand-logo';
       logoEl.className = 'brand-logo';
       logoEl.alt = '';
-      logoEl.setAttribute('aria-hidden', 'true');
       document.getElementById('app')?.appendChild(logoEl);
     }
+    logoEl.addEventListener('click', onLogoClick);
+    logoEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onLogoClick(e); }
+    });
   }
   return logoEl;
+}
+
+function onLogoClick(e: Event): void {
+  e.stopPropagation(); // never also counts as a globe click
+  if (!linkUrl || !currentUrl) return;
+  open(linkUrl).catch(error => console.error('Failed to open logo link:', error));
+}
+
+/** Reflect `linkUrl` on the element: clickable + accessible only when there is a link. */
+function applyLink(): void {
+  const img = el();
+  if (linkUrl) {
+    img.classList.add('linked');
+    img.setAttribute('role', 'link');
+    img.tabIndex = 0;
+    img.title = linkUrl;
+    img.alt = `Open ${linkUrl}`;
+    img.removeAttribute('aria-hidden');
+  } else {
+    img.classList.remove('linked');
+    img.removeAttribute('role');
+    img.removeAttribute('tabindex');
+    img.removeAttribute('title');
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+  }
 }
 
 function setCorner(corner: LogoCorner): void {
@@ -47,16 +86,15 @@ function cancelMove(): void {
   }
 }
 
-/** URL of the logo currently shown (for the Settings preview), or null. */
-export function getCurrentLogoUrl(): string | null {
-  return currentUrl;
+/** The user's saved logo (for the Settings preview), or null when the default is in use. */
+export function getCustomLogoUrl(): string | null {
+  return customUrl;
 }
 
-/** Show `url` as the logo, fading in (0.5s) at a random corner. */
-export function showLogo(url: string): void {
+/** Fade `url` in (0.5s) at a random corner. */
+function showLogo(url: string): void {
   cancelMove();
   const img = el();
-  if (currentUrl && currentUrl !== url && currentUrl.startsWith('blob:')) URL.revokeObjectURL(currentUrl);
   currentUrl = url;
   img.classList.remove('visible');
   setCorner(pickInitialCorner());
@@ -74,23 +112,54 @@ export function showLogo(url: string): void {
     .catch(error => console.warn('Logo image failed to load:', error));
 }
 
-/** Fade the logo out and forget it. */
-export function hideLogo(): void {
+/** Fade the logo out. */
+function hideLogo(): void {
   cancelMove();
   const img = el();
   img.classList.remove('visible');
-  if (currentUrl?.startsWith('blob:')) {
-    const old = currentUrl;
-    window.setTimeout(() => URL.revokeObjectURL(old), LOGO_FADE_MS);
-  }
   currentUrl = null;
   currentCorner = null;
   window.setTimeout(() => { if (!currentUrl) img.removeAttribute('src'); }, LOGO_FADE_MS);
 }
 
+/** Show whichever logo should be on screen (custom > default), or nothing if disabled. */
+function refresh(): void {
+  const want = enabled ? (customUrl ?? DEFAULT_LOGO_URL) : null;
+  if (want === currentUrl) return;
+  if (want) showLogo(want); else hideLogo();
+}
+
+/**
+ * Replace the user's logo (`url` is a blob: URL the overlay now owns) or pass
+ * null to go back to the default logo.
+ */
+export function setCustomLogo(url: string | null): void {
+  const old = customUrl;
+  customUrl = url;
+  refresh();
+  if (old && old !== url) window.setTimeout(() => URL.revokeObjectURL(old), LOGO_FADE_MS);
+}
+
+/** Show or hide the logo overlay entirely. */
+export function setLogoEnabled(on: boolean): void {
+  enabled = on;
+  refresh();
+}
+
+/** Where clicking the logo currently goes ('' = not clickable). */
+export function getLogoLink(): string {
+  return linkUrl;
+}
+
+/** Set where clicking the logo goes ('' = not clickable). Callers pass a normalised URL. */
+export function setLogoLink(url: string): void {
+  linkUrl = url;
+  applyLink();
+}
+
 /**
  * Move the logo to one of the other corners: fade out, jump, fade in (0.5s each).
- * Called on every country selection; a no-op when no logo is set.
+ * Called on every country selection; a no-op when no logo is shown.
  */
 export function moveLogoToNextCorner(): void {
   if (!currentUrl || !currentCorner) return;
@@ -106,16 +175,19 @@ export function moveLogoToNextCorner(): void {
   }, LOGO_FADE_MS);
 }
 
-/** Load the saved logo (if any) from the backend and show it. */
-export async function initLogo(): Promise<void> {
+/** Apply the saved logo settings and show the saved logo (or the default). */
+export async function initLogo(opts: { enabled?: boolean; link?: string } = {}): Promise<void> {
+  enabled = opts.enabled ?? true;
+  setLogoLink(opts.link ?? DEFAULT_LOGO_LINK);
   try {
     const bytes = await invoke<ArrayBuffer>('load_logo');
     if (bytes && bytes.byteLength > 0) {
-      showLogo(URL.createObjectURL(new Blob([bytes], { type: 'image/png' })));
+      customUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
     }
   } catch (error) {
     console.warn('No saved logo loaded:', error);
   }
+  refresh();
 }
 
 export interface PreparedLogo {

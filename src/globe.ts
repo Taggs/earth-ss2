@@ -1035,9 +1035,10 @@ export class Globe {
         },
         onComplete: () => {
           this.isAnimating = false;
-                console.log('Camera animation complete');
+          console.log('Camera animation complete');
           resolve();
-        }
+        },
+        onInterrupt: () => resolve(), // killed by resetCamera (callout closed mid-flight)
       });
     });
   }
@@ -1262,8 +1263,10 @@ export class Globe {
       mesh.visible = !clashes;
       if (!clashes) placed.push(box);
     }
-  }
-
+  }
+
+
+
   private applyZoomScaling(distance: number): void {
     const f = this.zoomScaleFactor(distance);
     for (const entry of this.zoomScaledCountry) {
@@ -1284,6 +1287,26 @@ export class Globe {
     this.isPaused = false;
   }
 
+  /**
+   * Fold the camera's longitude (azimuth around the spin axis) into the globe's
+   * rotation.y: rotate the camera back to the +z axis and the globe by the same
+   * angle. On screen nothing moves, but the place being viewed now faces the
+   * camera's home position, so zooming out and resuming the spin continues from
+   * where the user was looking instead of swinging back to the pre-selection
+   * longitude. (Exact while untilted; drag tilt is reset separately.)
+   */
+  private rebaseCameraAzimuth(): void {
+    const p = this.camera.position;
+    const theta = Math.atan2(p.x, p.z);
+    if (!Number.isFinite(theta) || Math.abs(theta) < 1e-9) return;
+    for (const obj of [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup, this.citiesGroup]) {
+      obj.rotation.y -= theta;
+    }
+    const r = Math.hypot(p.x, p.z);
+    p.set(0, p.y, r);
+    this.camera.lookAt(0, 0, 0);
+  }
+
   public resetTilt(duration: number = 1000): void {
     const targets = [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup, this.citiesGroup];
     targets.forEach(obj => {
@@ -1297,6 +1320,10 @@ export class Globe {
 
   public resetCamera(duration: number = 1500): Promise<void> {
     this.cameraDistance = 3;
+    // A close can land mid-flight; stop that tween so it can't fight this one.
+    gsap.killTweensOf(this.camera.position);
+    this.isAnimating = false;
+    this.rebaseCameraAzimuth();
     return new Promise((resolve) => {
       gsap.to(this.camera.position, {
         x: 0,

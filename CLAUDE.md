@@ -154,6 +154,11 @@ earth-ss2/
 - Calculates target position as normalized country position * distance
 - Sets `isAnimating` flag to pause globe rotation during animation
 - Camera always looks at origin (0,0,0) where globe is centered
+- The camera flies *around* a fixed globe, so on close `resetCamera()` first calls `rebaseCameraAzimuth()`:
+  the camera's azimuth is folded into the globe's `rotation.y` (camera back to the +z axis, globe turned by
+  the same angle — nothing moves on screen). Without it, zooming out to (0,0,3) swung the globe back to the
+  pre-selection longitude. It also kills an in-flight fly-to tween (`onInterrupt` resolves its promise).
+- `window.__globe` is exposed **in dev only** (`import.meta.env.DEV`) for E2E (T1.8i); it is not in release builds
 
 ### Data Loading (dataService.ts)
 
@@ -290,6 +295,12 @@ fetchNewsData(countryCode)
 ### Completed (no longer TODO)
 
 - ✅ **Custom logo (1.0.0)**: Settings → Branding uploads a logo. `src/logo.ts` (DOM) + `src/logoLogic.ts` (pure, tested).
+  - **Default logo**: `src/assets/default-logo.png` (512px, cropped from `src-tauri/icons/Adaptive-icon-black.png`),
+    shown whenever no custom `logo.png` is saved. "Use default logo" = `remove_logo`.
+  - **Click-through link**: `logo_link_url` in `globe-preferences.json` (default `https://www.adaptive-online.com/`,
+    `''` = not clickable), opened with plugin-shell `open`. Normalised by `normalizeLogoLink` (bare host → https,
+    non-http(s) rejected) and re-validated by `validate_logo_link` in Rust. `logo_enabled` hides the overlay.
+    The logo takes pointer events **only** when `.linked.visible`, so a faded-out logo never blocks the globe.
   - Upload is re-encoded in the webview to a PNG ≤512px (~1s in WebView2 — Save awaits it; a token drops
     superseded uploads). Backend `save_logo` takes the **raw PNG body** (`invoke('save_logo', uint8Array)`),
     validates PNG signature + 5MB cap, writes `config/logo.png` atomically; `load_logo` returns raw bytes
@@ -297,7 +308,14 @@ fetchNewsData(countryCode)
   - Overlay: `#brand-logo`, fades 0.5s (`LOGO_FADE_MS` must match `.brand-logo` in style.css — tested).
     Corners: top-left / bottom-left / bottom-right only (**top-right is the callout's**). `moveLogoToNextCorner()`
     runs at the start of every `selectCountry` (auto or manual; not city clicks): fade out → jump → fade in.
-  - Staged like other settings: applied on Save, discarded on Cancel/close. `pointer-events: none`.
+  - Staged like other settings: applied on Save, discarded on Cancel/close.
+- ✅ **News / Weather toggles**: `news_enabled` / `weather_enabled` in `globe-preferences.json` (default on).
+  Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
+  `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
+  re-applies live on Save. A city with both off shows a "turned off in Settings" message.
+- ✅ **Tabbed Settings**: 680px dialog, Branding / News / Weather / Globe tabs (`.settings-tab` / `.settings-panel`,
+  separate from the callout's `.tab-button`). Opens on Branding; arrow keys switch tabs. Hidden panels need a tab
+  click before Playwright can interact with their inputs.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
@@ -333,7 +351,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 52 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+**Baseline: 66 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

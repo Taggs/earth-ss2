@@ -40,3 +40,27 @@ export function isRoughlySquare(width: number, height: number, tolerance = 0.05)
   if (!(width > 0) || !(height > 0)) return true; // unknown size — don't nag
   return Math.abs(width - height) / Math.max(width, height) <= tolerance;
 }
+
+/** Where clicking the logo goes unless the user sets another URL in Settings. */
+export const DEFAULT_LOGO_LINK = 'https://www.adaptive-online.com/';
+
+/**
+ * Normalise a user-entered logo link. Returns '' for "no link" (blank input),
+ * an absolute http(s) URL, or null when the input can't be used as a web link.
+ * A bare host such as `www.example.com` gets `https://` prepended.
+ */
+export function normalizeLogoLink(input: string | null | undefined): string | null {
+  const raw = (input ?? '').trim();
+  if (!raw) return '';
+  // `host:8080/…` looks like a scheme but is a bare host with a port.
+  const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[^/:]+:\d+(\/|$)/.test(raw);
+  const withScheme = hasScheme ? raw : `https://${raw}`;
+  try {
+    const u = new URL(withScheme);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    if (!u.hostname.includes('.') && u.hostname !== 'localhost') return null;
+    return u.href;
+  } catch {
+    return null;
+  }
+}

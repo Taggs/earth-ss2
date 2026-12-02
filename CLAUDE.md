@@ -276,9 +276,8 @@ fetchNewsData(countryCode)
 
 ## Known Limitations & TODOs
 
-1. **Windows screensaver integration incomplete**: App runs fullscreen but doesn't register as a Windows screensaver
-   - Need to handle `/s`, `/c`, `/p <hwnd>` command-line args in `src-tauri/src/main.rs`
-   - Post-build: rename `.exe` → `.scr` for Windows screensaver installation
+1. **Screensaver preview (`/p`) is a no-op**: Windows' little preview pane stays blank (rendering into a foreign
+   HWND is not implemented). `/s` and `/c` work.
 
 2. **Country cache gaps**: `country-cache-v2.json` (30-day TTL) exists and works, but:
    - No **stale offline fallback** — `getCountryData` returns `null` on a cache miss when the
@@ -293,6 +292,20 @@ fetchNewsData(countryCode)
    **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. The icon half is gone; the fetch/cache half survives and is what powers the callout. Do not reinstate on-globe icons without first solving placement and scale. The remaining live work is the **cloud overlay** half of issue #5 — see `docs/research-cloud-overlay.md` (OpenWeatherMap `clouds_new` recommended over NASA GIBS).
 
 ### Completed (no longer TODO)
+
+- ✅ **Windows screensaver registration (1.2.0)**: the Screen Saver Settings list only shows `.scr` files in
+  `System32`, so the NSIS installer (`src-tauri/windows/installer-hooks.nsh`, `installMode: perMachine` → UAC)
+  copies the exe to `System32\Earth Screensaver.scr` and writes `HKLM\Software\Earth Screensaver\InstallDir`.
+  That copy can't find `data/...`, so `screensaver::relaunch_from_install_dir` runs the installed exe with the
+  same args and **waits** (Windows locks on resume when the launched process exits). First normal launch shows
+  a "use as your screensaver?" prompt (`src/screensaverPrompt.ts`; answered once, marker `config/screensaver-prompted`);
+  "Set" calls `rundll32 desk.cpl,InstallScreenSaver` (Explorer's own "Install" verb). Settings → Globe has the same button.
+  **MSI dropped** (`targets: ["nsis"]`): doing the System32 copy in WiX wasn't worth it.
+- ✅ **City callouts show the country's stats**: a tiny country's capital label covers the country (Bridgetown/Barbados),
+  so the click lands on the city. City mode tabs are Weather · Stats · News; `renderStatsSection()` is shared.
+- ✅ **Backend helpers (issue #8)**: `read_data_file()` (dev/prod resource path), `write_json_atomic()` (unique temp
+  name per write) + `lock_cache_writes()` around cache read-modify-write, `read_news_cache` / `read_weather_cache`
+  with an optional `max_age` behind the fresh/stale commands. `Globe.applyDragTo()` shared by mouse and touch.
 
 - ✅ **Custom logo (1.0.0)**: Settings → Branding uploads a logo. `src/logo.ts` (DOM) + `src/logoLogic.ts` (pure, tested).
   - **Default logo**: `src/assets/default-logo.png` (512px, cropped from `src-tauri/icons/Adaptive-icon-black.png`),
@@ -339,6 +352,14 @@ fetchNewsData(countryCode)
   - Use requestAnimationFrame for smooth animation
   - Pause rendering when window minimized (not yet implemented)
   - Simplify GeoJSON borders if needed (currently using Natural Earth 50m resolution)
+
+## Releasing
+
+Push a tag `vX.Y.Z` (after bumping `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
+`.github/workflows/release.yml` builds the NSIS installer on `windows-latest`, signs it through SignPath when the
+`SIGNPATH_*` repo variables/secret exist (SignPath Foundation OSS application — see README "Code signing policy"),
+and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`. Then update the winget manifest
+(`Taggs.EarthScreensaver` in microsoft/winget-pkgs) with the new URL and SHA256.
 
 ## Testing the Application
 

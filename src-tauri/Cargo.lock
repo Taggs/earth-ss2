@@ -952,6 +952,7 @@ dependencies = [
  "tauri-plugin-http",
  "tauri-plugin-shell",
  "tokio",
+ "winreg 0.55.0",
 ]
 
 [[package]]

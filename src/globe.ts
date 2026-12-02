@@ -749,31 +749,33 @@ export class Globe {
     this.onInteractionStart?.();
   }
 
-  private onMouseMove(e: MouseEvent): void {
-    if (!this._mouseIsDown || this.isAnimating) return;
-    const dx = e.clientX - this._dragLastX;
-    const dy = e.clientY - this._dragLastY;
-    const totalMoved = Math.abs(e.clientX - this._dragStartX) + Math.abs(e.clientY - this._dragStartY);
+  /**
+   * Shared by mouse and touch drags: once the pointer has moved past DRAG_THRESHOLD,
+   * rotate every globe layer by the movement since the last event (tilt clamped).
+   */
+  private applyDragTo(x: number, y: number): void {
+    const dx = x - this._dragLastX;
+    const dy = y - this._dragLastY;
+    const totalMoved = Math.abs(x - this._dragStartX) + Math.abs(y - this._dragStartY);
     if (totalMoved > this.DRAG_THRESHOLD) {
       this._isDragging = true;
     }
     if (this._isDragging) {
       const deltaX = dx * this.DRAG_SENSITIVITY;
       const deltaY = dy * this.DRAG_SENSITIVITY;
-      this.globe.rotation.y += deltaX;
-      this.bordersGroup.rotation.y += deltaX;
-      this.countriesGroup.rotation.y += deltaX;
-      this.labelsGroup.rotation.y += deltaX;
-      this.citiesGroup.rotation.y += deltaX;
       const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
-      this.globe.rotation.x = newTilt;
-      this.bordersGroup.rotation.x = newTilt;
-      this.countriesGroup.rotation.x = newTilt;
-      this.labelsGroup.rotation.x = newTilt;
-      this.citiesGroup.rotation.x = newTilt;
+      for (const obj of [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup, this.citiesGroup]) {
+        obj.rotation.y += deltaX;
+        obj.rotation.x = newTilt;
+      }
     }
-    this._dragLastX = e.clientX;
-    this._dragLastY = e.clientY;
+    this._dragLastX = x;
+    this._dragLastY = y;
+  }
+
+  private onMouseMove(e: MouseEvent): void {
+    if (!this._mouseIsDown || this.isAnimating) return;
+    this.applyDragTo(e.clientX, e.clientY);
   }
 
   private onMouseUp(): void {
@@ -809,29 +811,7 @@ export class Globe {
 
   private onTouchMove(e: TouchEvent): void {
     if (e.touches.length !== 1 || !this._mouseIsDown || this.isAnimating) return;
-    const dx = e.touches[0].clientX - this._dragLastX;
-    const dy = e.touches[0].clientY - this._dragLastY;
-    const totalMoved = Math.abs(e.touches[0].clientX - this._dragStartX) + Math.abs(e.touches[0].clientY - this._dragStartY);
-    if (totalMoved > this.DRAG_THRESHOLD) {
-      this._isDragging = true;
-    }
-    if (this._isDragging) {
-      const deltaX = dx * this.DRAG_SENSITIVITY;
-      const deltaY = dy * this.DRAG_SENSITIVITY;
-      this.globe.rotation.y += deltaX;
-      this.bordersGroup.rotation.y += deltaX;
-      this.countriesGroup.rotation.y += deltaX;
-      this.labelsGroup.rotation.y += deltaX;
-      this.citiesGroup.rotation.y += deltaX;
-      const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
-      this.globe.rotation.x = newTilt;
-      this.bordersGroup.rotation.x = newTilt;
-      this.countriesGroup.rotation.x = newTilt;
-      this.labelsGroup.rotation.x = newTilt;
-      this.citiesGroup.rotation.x = newTilt;
-    }
-    this._dragLastX = e.touches[0].clientX;
-    this._dragLastY = e.touches[0].clientY;
+    this.applyDragTo(e.touches[0].clientX, e.touches[0].clientY);
   }
 
   private onTouchEnd(): void {

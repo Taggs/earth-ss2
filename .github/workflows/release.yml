@@ -1,0 +1,84 @@
+# Builds the Windows installer on a GitHub-hosted runner, optionally signs it via
+# SignPath (once the SignPath Foundation application is approved), and publishes a
+# GitHub release. Triggered by pushing a tag like v1.2.0.
+#
+# SignPath setup (after approval) — no workflow edits needed:
+#   Repo variables: SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG,
+#                   SIGNPATH_SIGNING_POLICY_SLUG (e.g. release-signing)
+#   Repo secret:    SIGNPATH_API_TOKEN
+#   SignPath artifact configuration (the upload is a zip holding the installer):
+#     <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+#       <zip-file><pe-file path="Earth-Screensaver-setup-x64.exe"><authenticode-sign/></pe-file></zip-file>
+#     </artifact-configuration>
+# Until the variables exist, the release is published unsigned.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run build
+      - name: Collect installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $installer.FullName out/Earth-Screensaver-setup-x64.exe
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: out/Earth-Screensaver-setup-x64.exe
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Sign with SignPath
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
+      - name: Use unsigned installer
+        if: vars.SIGNPATH_ORGANIZATION_ID == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum Earth-Screensaver-setup-x64.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" Earth-Screensaver-setup-x64.exe SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --title "Earth Screensaver ${GITHUB_REF_NAME#v}" --generate-notes

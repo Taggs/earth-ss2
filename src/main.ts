@@ -8,6 +8,7 @@ import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, getCountryBasics, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
 import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
+import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -155,6 +156,10 @@ async function init() {
   // Set up ESC key to close callout or exit app
   document.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') {
+      if (isScreensaverPromptOpen()) {
+        await dismissScreensaverPrompt();
+        return;
+      }
       const callout = document.getElementById('callout-container');
       if (callout && !callout.classList.contains('hidden')) {
         // Close callout if it's open
@@ -181,10 +186,14 @@ async function init() {
   // Set up settings modal
   setupSettingsModal();
 
+  // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
+  initScreensaverPrompt();
+
   // Windows screensaver /c mode: open settings immediately when signaled by Rust backend
   window.addEventListener('screensaver-configure', () => {
     const settingsModal = document.getElementById('settings-modal');
     if (settingsModal) {
+      refreshScreensaverSettings();
       settingsModal.classList.remove('hidden');
     }
   });
@@ -420,6 +429,7 @@ async function setupSettingsModal() {
 
   // Open settings modal
   settingsBtn.addEventListener('click', async () => {
+    refreshScreensaverSettings();
     resetLogoSetting();
     setLogoLinkMessage('');
     showSettingsTab('branding');
@@ -547,7 +557,9 @@ type CalloutTab = 'stats' | 'news' | 'weather';
 
 /** Tabs the callout offers for a mode, given the News / Weather settings. */
 function visibleTabs(mode: 'country' | 'city'): CalloutTab[] {
-  const tabs: CalloutTab[] = mode === 'country' ? ['stats'] : weatherEnabled ? ['weather'] : [];
+  // A city callout also shows its country's stats: a tiny country's capital label can
+  // cover the whole country (Bridgetown/Barbados), so the click lands on the city.
+  const tabs: CalloutTab[] = mode === 'country' ? ['stats'] : weatherEnabled ? ['weather', 'stats'] : ['stats'];
   if (newsEnabled) tabs.push('news');
   return tabs;
 }
@@ -570,7 +582,44 @@ function applyTabVisibility(): void {
 function setTabMode(mode: 'country' | 'city') {
   calloutMode = mode;
   applyTabVisibility();
-  switchTab(visibleTabs(mode)[0] ?? 'weather'); // city with both off → weather section explains
+  switchTab(visibleTabs(mode)[0]);
+}
+
+/** Render the Statistics tab. `heading` names the country when shown for one of its cities. */
+function renderStatsSection(data: CountryData | null, heading = 'Statistics'): void {
+  const statsSection = document.getElementById('stats-section');
+  if (!statsSection) return;
+  if (!data) {
+    statsSection.innerHTML = `<h3 class="section-title">${esc(heading)}</h3><p class="news-unavailable">Statistics unavailable</p>`;
+    return;
+  }
+  statsSection.innerHTML = `
+    <h3 class="section-title">${esc(heading)}</h3>
+    <div class="stat-item">
+      <span class="stat-label">Population:</span>
+      <span class="stat-value">${formatNumber(data.population)}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">GDP:</span>
+      <span class="stat-value">${formatCurrency(data.gdp)}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">GDP per capita:</span>
+      <span class="stat-value">${data.gdp !== undefined && data.population ? formatCurrency(data.gdp / data.population) : 'N/A'}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Capital:</span>
+      <span class="stat-value">${esc(data.capital || 'N/A')}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Languages:</span>
+      <span class="stat-value">${esc(data.languages?.join(', ') || 'N/A')}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Area:</span>
+      <span class="stat-value">${formatNumber(data.area)} km²</span>
+    </div>
+  `;
 }
 
 function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEntry[] | null = null): void {
@@ -659,6 +708,18 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
   }
 
   setTabMode('city');
+
+  // Country stats for the Stats tab: bundled data first (instant, offline), live figures when they land
+  renderStatsSection(null, 'Loading statistics…');
+  let liveStatsShown = false;
+  getCountryBasics(city.iso2).then(basics => {
+    if (seq === selectionSeq && !liveStatsShown) renderStatsSection(basics, basics ? `${basics.name} — Statistics` : 'Statistics');
+  });
+  getCountryData(city.iso2).then(live => {
+    if (!live || seq !== selectionSeq) return;
+    liveStatsShown = true;
+    renderStatsSection(live, `${live.name} — Statistics`);
+  }).catch(() => { /* keep the bundled figures */ });
 
   // Fetch weather, forecast, and news in parallel (skipping whatever is turned off)
   const [weather, forecast, news] = await Promise.all([
@@ -837,35 +898,7 @@ function updateCallout(
     }
   }
 
-  // Build stats section HTML
-  const statsHTML = `
-    <h3 class="section-title">Statistics</h3>
-    <div class="stat-item">
-      <span class="stat-label">Population:</span>
-      <span class="stat-value">${formatNumber(data.population)}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">GDP:</span>
-      <span class="stat-value">${formatCurrency(data.gdp)}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">GDP per capita:</span>
-      <span class="stat-value">${data.gdp !== undefined && data.population ? formatCurrency(data.gdp / data.population) : 'N/A'}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">Capital:</span>
-      <span class="stat-value">${esc(data.capital || 'N/A')}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">Languages:</span>
-      <span class="stat-value">${esc(data.languages?.join(', ') || 'N/A')}</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">Area:</span>
-      <span class="stat-value">${formatNumber(data.area)} km²</span>
-    </div>
-  `;
-  statsSection.innerHTML = statsHTML;
+  renderStatsSection(data);
 
   // Build news section HTML with feed type indicator
   const feedLabel = news?.feedType === 'country'

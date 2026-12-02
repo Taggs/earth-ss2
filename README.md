@@ -23,14 +23,33 @@ city yourself to explore.
 
 Press **Esc** to close the information card.
 
-## Releases
+## Install
 
-**[⬇ Download the latest Windows installer](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-setup-x64.exe)**
-(Windows 10/11, 64-bit)
+Windows 10/11, 64-bit.
 
-See [all releases](https://github.com/Taggs/earth-ss2/releases) for release notes and the `.msi` installer.
+### Recommended: winget
 
-> The installer is not code-signed yet, so Windows SmartScreen may warn you. Choose **More info → Run anyway**.
+```powershell
+winget install Taggs.EarthScreensaver
+```
+
+winget installs straight from this repo's GitHub release without a browser download, so you won't get
+the browser's "dangerous download" warning. Upgrade later with `winget upgrade Taggs.EarthScreensaver`.
+
+### Or download the installer
+
+**[⬇ Earth-Screensaver-setup-x64.exe](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-setup-x64.exe)**
+([all releases](https://github.com/Taggs/earth-ss2/releases), with `SHA256SUMS.txt` to verify the download)
+
+> Until code signing is approved (see [Code signing policy](#code-signing-policy)), browsers and Windows
+> SmartScreen may warn about the installer. Keep the download, then choose **More info → Run anyway**.
+
+The installer asks for administrator approval: it installs for all users and adds Earth Screensaver to the
+Windows **Screen Saver Settings** list. On first launch it offers to make it your screensaver; you can also
+do that later from **Settings → Globe**.
+
+> **Upgrading from 1.1.0 installed with the `.msi`?** Uninstall it first (Settings → Apps), then run the
+> new installer. The `.msi` is no longer published.
 
 ## Configuration
 
@@ -97,3 +116,26 @@ Full attributions are in [`NOTICE`](NOTICE).
 
 Code is released under the [MIT License](LICENSE). Bundled data keeps its own licence (ODbL for country
 metadata, CC BY 4.0 for World Bank figures, public domain for borders). See [`NOTICE`](NOTICE).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+(application in progress; releases are unsigned until it is approved).
+
+- Releases are built from this repository by the [release workflow](.github/workflows/release.yml) on
+  GitHub-hosted runners, and each signing request is approved manually.
+- Committers and reviewers: [Taggs](https://github.com/Taggs)
+- Approvers: [Taggs](https://github.com/Taggs)
+
+### Privacy
+
+Earth Screensaver has no telemetry and no accounts. To show its content it contacts only these services, sending
+nothing but the country or city being displayed (and your own API keys, if you add them):
+
+- World Bank Open Data (population and GDP), flagcdn.com (flags)
+- The news feeds listed in [`data/rss-feeds.json`](data/rss-feeds.json) and
+  [`data/scrape-targets.json`](data/scrape-targets.json), and NewsAPI.org if you add a key
+- OpenWeatherMap, only if you add a key
+
+News and weather can each be turned off in Settings, which stops those requests.
+

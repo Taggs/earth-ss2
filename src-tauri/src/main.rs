@@ -2,13 +2,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 #[cfg(not(debug_assertions))]
 use tauri::path::BaseDirectory;
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
+
+mod screensaver;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -150,19 +154,7 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
     let config_dir = get_config_dir(&app)?;
-    let prefs_file = config_dir.join("globe-preferences.json");
-
-    let temp_file = config_dir.join("globe-preferences.json.tmp");
-    let prefs_json = serde_json::to_string_pretty(&prefs)
-        .map_err(|e| format!("Failed to serialize globe preferences: {}", e))?;
-
-    fs::write(&temp_file, prefs_json)
-        .map_err(|e| format!("Failed to write temp globe preferences file: {}", e))?;
-
-    fs::rename(&temp_file, &prefs_file)
-        .map_err(|e| format!("Failed to rename globe preferences file: {}", e))?;
-
-    Ok(())
+    write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
 }
 
 // ---------------------------------------------------------------------------
@@ -326,78 +318,18 @@ struct ScrapeTarget {
 }
 
 #[tauri::command]
-fn load_cities_json(_app: AppHandle) -> Result<String, String> {
-    #[cfg(debug_assertions)]
-    {
-        let project_dir = std::env::current_dir()
-            .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        let project_root = project_dir.parent()
-            .ok_or("Failed to get parent directory")?;
-        let path = project_root.join("data/static/cities.json");
-        return fs::read_to_string(&path)
-            .map_err(|e| format!("Failed to read cities.json in dev mode: {} (path: {:?})", e, path));
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        let resource_path = _app.path()
-            .resolve("data/static/cities.json", BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve cities.json resource path: {}", e))?;
-        fs::read_to_string(resource_path)
-            .map_err(|e| format!("Failed to read cities.json: {}", e))
-    }
+fn load_cities_json(app: AppHandle) -> Result<String, String> {
+    read_data_file(&app, "data/static/cities.json")
 }
 
 #[tauri::command]
-fn load_countries_meta(_app: AppHandle) -> Result<String, String> {
-    #[cfg(debug_assertions)]
-    {
-        let project_dir = std::env::current_dir()
-            .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        let project_root = project_dir.parent()
-            .ok_or("Failed to get parent directory")?;
-        let path = project_root.join("data/static/countries-meta.json");
-        return fs::read_to_string(&path)
-            .map_err(|e| format!("Failed to read countries-meta.json in dev mode: {} (path: {:?})", e, path));
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        let resource_path = _app.path()
-            .resolve("data/static/countries-meta.json", BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve countries-meta.json resource path: {}", e))?;
-        fs::read_to_string(resource_path)
-            .map_err(|e| format!("Failed to read countries-meta.json: {}", e))
-    }
+fn load_countries_meta(app: AppHandle) -> Result<String, String> {
+    read_data_file(&app, "data/static/countries-meta.json")
 }
 
 #[tauri::command]
-fn load_countries_geojson(_app: AppHandle) -> Result<String, String> {
-    // In dev mode, read from project directory
-    #[cfg(debug_assertions)]
-    {
-        let project_dir = std::env::current_dir()
-            .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        // Go up one level from src-tauri to project root
-        let project_root = project_dir.parent()
-            .ok_or("Failed to get parent directory")?;
-        let geojson_path = project_root.join("data/static/countries.geojson");
-        println!("Dev mode: Looking for GeoJSON at: {:?}", geojson_path);
-        println!("File exists: {}", geojson_path.exists());
-        return fs::read_to_string(&geojson_path)
-            .map_err(|e| format!("Failed to read GeoJSON file in dev mode: {} (path: {:?})", e, geojson_path));
-    }
-
-    // In production, use bundled resources
-    #[cfg(not(debug_assertions))]
-    {
-        let resource_path = _app.path()
-            .resolve("data/static/countries.geojson", BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve resource path: {}", e))?;
-
-        fs::read_to_string(resource_path)
-            .map_err(|e| format!("Failed to read GeoJSON file: {}", e))
-    }
+fn load_countries_geojson(app: AppHandle) -> Result<String, String> {
+    read_data_file(&app, "data/static/countries.geojson")
 }
 
 // Helper function to get cache directory path
@@ -469,6 +401,49 @@ fn get_config_dir(_app: &AppHandle) -> Result<PathBuf, String> {
     }
 }
 
+/// Read a bundled data file, given relative to the project root (e.g. "data/static/cities.json"):
+/// from the source tree in dev, from the bundle's resources in release.
+fn read_data_file(_app: &AppHandle, rel_path: &str) -> Result<String, String> {
+    #[cfg(debug_assertions)]
+    let path = std::env::current_dir()
+        .map_err(|e| format!("Failed to get current directory: {}", e))?
+        .parent()
+        .ok_or("Failed to get parent directory")?
+        .join(rel_path);
+    #[cfg(not(debug_assertions))]
+    let path = _app.path()
+        .resolve(rel_path, BaseDirectory::Resource)
+        .map_err(|e| format!("Failed to resolve {} resource path: {}", rel_path, e))?;
+    fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read {}: {} (path: {:?})", rel_path, e, path))
+}
+
+/// Serialize `value` and atomically replace `path` with it (write a temp sibling, then rename).
+/// Each write gets its own temp name, so overlapping writes can't clobber each other's temp file.
+fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let json = serde_json::to_string_pretty(value)
+        .map_err(|e| format!("Failed to serialize {}: {}", name, e))?;
+    let temp = path.with_file_name(format!(
+        "{}.{}-{}.tmp", name, std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::write(&temp, json).map_err(|e| format!("Failed to write temp file for {}: {}", name, e))?;
+    fs::rename(&temp, path).map_err(|e| {
+        let _ = fs::remove_file(&temp);
+        format!("Failed to replace {}: {}", name, e)
+    })
+}
+
+/// Serializes read-modify-write of the cache files. The auto-select timer fires
+/// independently of user clicks, so two updates can overlap; without this, the later
+/// write would drop the entry the earlier one added.
+static CACHE_WRITE_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_cache_writes() -> std::sync::MutexGuard<'static, ()> {
+    CACHE_WRITE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 // Get weather preferences
 #[tauri::command]
 fn get_weather_preferences(app: AppHandle) -> Result<WeatherPreferences, String> {
@@ -490,82 +465,19 @@ fn get_weather_preferences(app: AppHandle) -> Result<WeatherPreferences, String>
 #[tauri::command]
 async fn save_weather_preferences(app: AppHandle, prefs: WeatherPreferences) -> Result<(), String> {
     let config_dir = get_config_dir(&app)?;
-    let prefs_file = config_dir.join("preferences.json");
-
-    // Write atomically using temp file
-    let temp_file = config_dir.join("preferences.json.tmp");
-    let prefs_json = serde_json::to_string_pretty(&prefs)
-        .map_err(|e| format!("Failed to serialize preferences: {}", e))?;
-
-    fs::write(&temp_file, prefs_json)
-        .map_err(|e| format!("Failed to write temp preferences file: {}", e))?;
-
-    fs::rename(&temp_file, &prefs_file)
-        .map_err(|e| format!("Failed to rename preferences file: {}", e))?;
-
-    Ok(())
+    write_json_atomic(&config_dir.join("preferences.json"), &prefs)
 }
 
 // Helper function to load RSS feeds list from JSON file
-fn load_rss_feeds_list(_app: &AppHandle) -> Result<RssFeedList, String> {
-    #[cfg(debug_assertions)]
-    {
-        let project_dir = std::env::current_dir()
-            .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        let project_root = project_dir.parent()
-            .ok_or("Failed to get parent directory")?;
-        let feeds_path = project_root.join("data/rss-feeds.json");
-
-        let feeds_content = fs::read_to_string(&feeds_path)
-            .map_err(|e| format!("Failed to read RSS feeds file: {}", e))?;
-
-        serde_json::from_str(&feeds_content)
-            .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        let resource_path = _app.path()
-            .resolve("data/rss-feeds.json", BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve RSS feeds resource path: {}", e))?;
-
-        let feeds_content = fs::read_to_string(resource_path)
-            .map_err(|e| format!("Failed to read RSS feeds file: {}", e))?;
-
-        serde_json::from_str(&feeds_content)
-            .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
-    }
+fn load_rss_feeds_list(app: &AppHandle) -> Result<RssFeedList, String> {
+    serde_json::from_str(&read_data_file(app, "data/rss-feeds.json")?)
+        .map_err(|e| format!("Failed to parse RSS feeds file: {}", e))
 }
 
 // Helper: load scrape targets from scrape-targets.json
-fn load_scrape_targets(_app: &AppHandle) -> Result<HashMap<String, Vec<ScrapeTarget>>, String> {
-    #[cfg(debug_assertions)]
-    {
-        let project_dir = std::env::current_dir()
-            .map_err(|e| format!("Failed to get current directory: {}", e))?;
-        let project_root = project_dir.parent()
-            .ok_or("Failed to get parent directory")?;
-        let path = project_root.join("data/scrape-targets.json");
-
-        let content = fs::read_to_string(&path)
-            .map_err(|e| format!("Failed to read scrape-targets.json: {}", e))?;
-
-        serde_json::from_str(&content)
-            .map_err(|e| format!("Failed to parse scrape-targets.json: {}", e))
-    }
-
-    #[cfg(not(debug_assertions))]
-    {
-        let resource_path = _app.path()
-            .resolve("data/scrape-targets.json", BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve scrape-targets.json resource path: {}", e))?;
-
-        let content = fs::read_to_string(resource_path)
-            .map_err(|e| format!("Failed to read scrape-targets.json: {}", e))?;
-
-        serde_json::from_str(&content)
-            .map_err(|e| format!("Failed to parse scrape-targets.json: {}", e))
-    }
+fn load_scrape_targets(app: &AppHandle) -> Result<HashMap<String, Vec<ScrapeTarget>>, String> {
+    serde_json::from_str(&read_data_file(app, "data/scrape-targets.json")?)
+        .map_err(|e| format!("Failed to parse scrape-targets.json: {}", e))
 }
 
 /// Extract up to `limit` news headlines from raw HTML.
@@ -1019,93 +931,57 @@ async fn fetch_newsapi(app: AppHandle, country_code: String) -> Result<NewsRespo
     })
 }
 
-// Get news from cache
-#[tauri::command]
-fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("news-cache.json");
-
+/// Read cached news for a country (or "GLOBAL"). With `max_age`, an entry fetched
+/// longer ago than that (or with no/unreadable fetch time) is a miss; without it, any age is returned.
+fn read_news_cache(app: &AppHandle, country_code: &str, max_age: Option<Duration>) -> Result<Option<NewsResponse>, String> {
+    let cache_file = get_cache_dir(app)?.join("news-cache.json");
     if !cache_file.exists() {
         return Ok(None);
     }
-
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read news cache: {}", e))?;
-
     // A corrupt cache is a miss, not an error — the caller just refetches.
-    let cache: NewsCache = serde_json::from_str(&cache_content).unwrap_or_default();
-
-    let headlines = if country_code.to_uppercase() == "GLOBAL" {
-        cache.global
-    } else {
-        cache.countries.get(&country_code.to_uppercase())
-            .cloned()
-            .unwrap_or_default()
-    };
-
-    if headlines.is_empty() {
-        return Ok(None);
-    }
-
-    // Check if cache is fresh (< 6 hours) based on when it was fetched, not article dates
-    let cache_key = country_code.to_uppercase();
-    if let Some(fetched_at_str) = cache.fetched_at.get(&cache_key) {
-        let fetched_at: DateTime<Utc> = DateTime::parse_from_rfc3339(fetched_at_str)
-            .map_err(|e| format!("Failed to parse fetched_at timestamp: {}", e))?
-            .into();
-
-        let age = Utc::now() - fetched_at;
-        if age < Duration::hours(6) {
-            let feed_type = if cache_key == "GLOBAL" {
-                "global".to_string()
-            } else {
-                cache.feed_types.get(&cache_key)
-                    .cloned()
-                    .unwrap_or_else(|| "global".to_string())
-            };
-            return Ok(Some(NewsResponse { headlines, feed_type }));
-        }
-    }
-
-    Ok(None)
-}
-
-// Get news from cache, ignoring TTL (used as offline fallback)
-#[tauri::command]
-fn get_stale_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("news-cache.json");
-
-    if !cache_file.exists() {
-        return Ok(None);
-    }
-
-    let cache_content = fs::read_to_string(&cache_file)
-        .map_err(|e| format!("Failed to read news cache: {}", e))?;
-
-    // A corrupt cache is a miss, not an error — the caller just refetches.
-    let cache: NewsCache = serde_json::from_str(&cache_content).unwrap_or_default();
+    let mut cache: NewsCache = serde_json::from_str(&cache_content).unwrap_or_default();
 
     let cache_key = country_code.to_uppercase();
     let headlines = if cache_key == "GLOBAL" {
-        cache.global.clone()
+        std::mem::take(&mut cache.global)
     } else {
-        cache.countries.get(&cache_key).cloned().unwrap_or_default()
+        cache.countries.remove(&cache_key).unwrap_or_default()
     };
-
     if headlines.is_empty() {
         return Ok(None);
+    }
+
+    // Freshness is based on when it was fetched, not article dates
+    if let Some(max_age) = max_age {
+        let fresh = cache.fetched_at.get(&cache_key)
+            .and_then(|t| DateTime::parse_from_rfc3339(t).ok())
+            .map(|t| Utc::now() - DateTime::<Utc>::from(t) < max_age)
+            .unwrap_or(false);
+        if !fresh {
+            return Ok(None);
+        }
     }
 
     let feed_type = if cache_key == "GLOBAL" {
         "global".to_string()
     } else {
-        cache.feed_types.get(&cache_key)
-            .cloned()
-            .unwrap_or_else(|| "global".to_string())
+        cache.feed_types.remove(&cache_key).unwrap_or_else(|| "global".to_string())
     };
-
     Ok(Some(NewsResponse { headlines, feed_type }))
+}
+
+// Get news from cache (fresh: fetched < 6 hours ago)
+#[tauri::command]
+fn get_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
+    read_news_cache(&app, &country_code, Some(Duration::hours(6)))
+}
+
+// Get news from cache, ignoring TTL (used as offline fallback)
+#[tauri::command]
+fn get_stale_news_cache(app: AppHandle, country_code: String) -> Result<Option<NewsResponse>, String> {
+    read_news_cache(&app, &country_code, None)
 }
 
 // Update news cache
@@ -1118,25 +994,15 @@ async fn update_news_cache(
 ) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("news-cache.json");
+    let _guard = lock_cache_writes();
 
-    // Load existing cache or create new one
-    let mut cache = if cache_file.exists() {
+    // Load existing cache or create new one (a corrupt cache starts over)
+    let mut cache: NewsCache = if cache_file.exists() {
         let cache_content = fs::read_to_string(&cache_file)
             .map_err(|e| format!("Failed to read news cache: {}", e))?;
-        serde_json::from_str::<NewsCache>(&cache_content)
-            .unwrap_or_else(|_| NewsCache {
-                global: Vec::new(),
-                countries: HashMap::new(),
-                feed_types: HashMap::new(),
-                fetched_at: HashMap::new(),
-            })
+        serde_json::from_str(&cache_content).unwrap_or_default()
     } else {
-        NewsCache {
-            global: Vec::new(),
-            countries: HashMap::new(),
-            feed_types: HashMap::new(),
-            fetched_at: HashMap::new(),
-        }
+        NewsCache::default()
     };
 
     // Update cache with new headlines and record fetch timestamp
@@ -1149,18 +1015,7 @@ async fn update_news_cache(
         cache.countries.insert(cache_key, headlines);
     }
 
-    // Write atomically using temp file
-    let temp_file = cache_dir.join("news-cache.json.tmp");
-    let cache_json = serde_json::to_string_pretty(&cache)
-        .map_err(|e| format!("Failed to serialize news cache: {}", e))?;
-
-    fs::write(&temp_file, cache_json)
-        .map_err(|e| format!("Failed to write temp cache file: {}", e))?;
-
-    fs::rename(&temp_file, &cache_file)
-        .map_err(|e| format!("Failed to rename cache file: {}", e))?;
-
-    Ok(())
+    write_json_atomic(&cache_file, &cache)
 }
 
 /// Return current time as Unix timestamp in seconds.
@@ -1202,6 +1057,7 @@ async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_
 async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("country-cache-v2.json");
+    let _guard = lock_cache_writes();
 
     let mut cache: HashMap<String, CountryCacheEntry> = if cache_file.exists() {
         let content = fs::read_to_string(&cache_file)
@@ -1213,17 +1069,7 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
 
     cache.insert(iso2.to_uppercase(), CountryCacheEntry { data, cached_at: current_unix_ts() });
 
-    let temp_file = cache_dir.join("country-cache-v2.json.tmp");
-    let cache_json = serde_json::to_string_pretty(&cache)
-        .map_err(|e| format!("Failed to serialize country cache: {}", e))?;
-
-    fs::write(&temp_file, cache_json)
-        .map_err(|e| format!("Failed to write temp country cache file: {}", e))?;
-
-    fs::rename(&temp_file, &cache_file)
-        .map_err(|e| format!("Failed to rename country cache file: {}", e))?;
-
-    Ok(())
+    write_json_atomic(&cache_file, &cache)
 }
 
 // Weather cache is keyed by "{city},{ISO2}" so same-named cities in different
@@ -1236,29 +1082,19 @@ fn weather_cache_key(city_name: &str, iso2: &str) -> String {
 async fn write_weather_cache_file(app: &AppHandle, city_name: &str, iso2: &str, weather_data: &WeatherData) -> Result<(), String> {
     let cache_dir = get_cache_dir(app)?;
     let cache_file = cache_dir.join("weather-cache-v2.json");
+    let _guard = lock_cache_writes();
 
-    let mut cache = if cache_file.exists() {
+    let mut cache: WeatherCache = if cache_file.exists() {
         let content = fs::read_to_string(&cache_file)
             .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-        serde_json::from_str::<WeatherCache>(&content)
-            .unwrap_or_else(|_| WeatherCache { cities: HashMap::new() })
+        serde_json::from_str(&content).unwrap_or_default()
     } else {
-        WeatherCache { cities: HashMap::new() }
+        WeatherCache::default()
     };
 
     cache.cities.insert(weather_cache_key(city_name, iso2), weather_data.clone());
 
-    let temp_file = cache_dir.join("weather-cache-v2.json.tmp");
-    let cache_json = serde_json::to_string_pretty(&cache)
-        .map_err(|e| format!("Failed to serialize weather cache: {}", e))?;
-
-    fs::write(&temp_file, cache_json)
-        .map_err(|e| format!("Failed to write temp weather cache file: {}", e))?;
-
-    fs::rename(&temp_file, &cache_file)
-        .map_err(|e| format!("Failed to rename weather cache file: {}", e))?;
-
-    Ok(())
+    write_json_atomic(&cache_file, &cache)
 }
 
 #[tauri::command]
@@ -1320,52 +1156,39 @@ async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Resul
     Ok(weather_data)
 }
 
-#[tauri::command]
-fn get_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache-v2.json");
-
+/// Read cached weather for a city. With `max_age`, older entries (or ones with an
+/// unreadable timestamp) are a miss; without it, any age is returned.
+fn read_weather_cache(app: &AppHandle, city_name: &str, iso2: &str, max_age: Option<Duration>) -> Result<Option<WeatherData>, String> {
+    let cache_file = get_cache_dir(app)?.join("weather-cache-v2.json");
     if !cache_file.exists() {
         return Ok(None);
     }
-
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-
     // A corrupt cache is a miss, not an error — the caller just refetches.
-    let cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
-
-    if let Some(data) = cache.cities.get(&weather_cache_key(&city_name, &iso2)) {
-        let Ok(parsed) = DateTime::parse_from_rfc3339(&data.last_updated) else {
-            return Ok(None);   // unreadable timestamp -> treat as a miss
-        };
-        let last_updated: DateTime<Utc> = parsed.into();
-
-        let age = Utc::now() - last_updated;
-        if age < Duration::hours(12) {
-            return Ok(Some(data.clone()));
+    let mut cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
+    let Some(data) = cache.cities.remove(&weather_cache_key(city_name, iso2)) else {
+        return Ok(None);
+    };
+    if let Some(max_age) = max_age {
+        let fresh = DateTime::parse_from_rfc3339(&data.last_updated)
+            .map(|t| Utc::now() - DateTime::<Utc>::from(t) < max_age)
+            .unwrap_or(false);
+        if !fresh {
+            return Ok(None);
         }
     }
+    Ok(Some(data))
+}
 
-    Ok(None)
+#[tauri::command]
+fn get_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
+    read_weather_cache(&app, &city_name, &iso2, Some(Duration::hours(12)))
 }
 
 #[tauri::command]
 fn get_stale_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("weather-cache-v2.json");
-
-    if !cache_file.exists() {
-        return Ok(None);
-    }
-
-    let cache_content = fs::read_to_string(&cache_file)
-        .map_err(|e| format!("Failed to read weather cache: {}", e))?;
-
-    // A corrupt cache is a miss, not an error — the caller just refetches.
-    let cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
-
-    Ok(cache.cities.get(&weather_cache_key(&city_name, &iso2)).cloned())
+    read_weather_cache(&app, &city_name, &iso2, None)
 }
 
 #[tauri::command]
@@ -1523,8 +1346,42 @@ fn parse_screensaver_args() -> ScreensaverMode {
     ScreensaverMode::Run
 }
 
+/// Whether this process was started by Windows as a screensaver (/s, /c or /p).
+struct LaunchedAsScreensaver(bool);
+
+#[tauri::command]
+fn get_screensaver_status(
+    app: AppHandle,
+    launched: tauri::State<'_, LaunchedAsScreensaver>,
+) -> Result<screensaver::ScreensaverStatus, String> {
+    let prompted = get_config_dir(&app)?.join(screensaver::PROMPTED_MARKER).exists();
+    Ok(screensaver::status(prompted, launched.0))
+}
+
+/// Record that the first-run "make this your screensaver?" prompt was answered.
+#[tauri::command]
+fn mark_screensaver_prompted(app: AppHandle) -> Result<(), String> {
+    let marker = get_config_dir(&app)?.join(screensaver::PROMPTED_MARKER);
+    fs::write(&marker, Utc::now().to_rfc3339())
+        .map_err(|e| format!("Failed to write {}: {}", marker.display(), e))
+}
+
+#[tauri::command]
+fn set_as_screensaver() -> Result<(), String> {
+    screensaver::install_as_current()
+}
+
 fn main() {
     let mode = parse_screensaver_args();
+
+    // Started as the System32 `.scr` copy: run the installed exe instead (it has the
+    // bundled data files next to it) and exit when it does.
+    screensaver::relaunch_from_install_dir(mode == ScreensaverMode::Preview);
+
+    let launched_as_screensaver = std::env::args().skip(1).any(|a| {
+        let l = a.to_lowercase();
+        ["/s", "-s", "/c", "-c", "/p", "-p"].iter().any(|f| l.starts_with(f))
+    });
 
     // /p preview: Windows embeds the screensaver into a tiny preview pane.
     // Full Tauri window rendering into an arbitrary HWND is non-trivial;
@@ -1546,6 +1403,7 @@ fn main() {
     });
 
     tauri::Builder::default()
+        .manage(LaunchedAsScreensaver(launched_as_screensaver))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .setup(move |app| {
@@ -1582,7 +1440,10 @@ fn main() {
             fetch_forecast,
             save_logo,
             load_logo,
-            remove_logo
+            remove_logo,
+            get_screensaver_status,
+            mark_screensaver_prompted,
+            set_as_screensaver
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

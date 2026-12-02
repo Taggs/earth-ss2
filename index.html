@@ -154,6 +154,11 @@
                 <input type="checkbox" id="day-night-toggle">
                 <label for="day-night-toggle">Day/Night Lighting</label>
               </div>
+              <div id="screensaver-settings" hidden>
+                <h4 class="settings-section-title">Windows Screensaver</h4>
+                <p class="help-text" id="screensaver-status-text"></p>
+                <button type="button" id="set-screensaver-btn" class="btn-secondary">Set as my screensaver…</button>
+              </div>
             </div>
           </div>
           <div class="modal-footer">
@@ -163,6 +168,21 @@
         </div>
       </div>
     </div>
+      <div id="screensaver-prompt" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="screensaver-prompt-title">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 id="screensaver-prompt-title">Use as your screensaver?</h3>
+          </div>
+          <div class="modal-body">
+            <p>Make Earth Screensaver your Windows screensaver? Screen Saver Settings will open so you can choose how long to wait before it starts.</p>
+            <p class="help-text">You can do this later from Settings → Globe.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="screensaver-prompt-yes" class="btn-primary">Set as screensaver</button>
+            <button type="button" id="screensaver-prompt-no" class="btn-secondary">Not now</button>
+          </div>
+        </div>
+      </div>
 <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

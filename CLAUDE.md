@@ -326,9 +326,17 @@ fetchNewsData(countryCode)
   Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
   `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
   re-applies live on Save. A city with both off shows a "turned off in Settings" message.
-- ✅ **Tabbed Settings**: 680px dialog, Branding / News / Weather / Globe tabs (`.settings-tab` / `.settings-panel`,
-  separate from the callout's `.tab-button`). Opens on Branding; arrow keys switch tabs. Hidden panels need a tab
-  click before Playwright can interact with their inputs.
+- ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Branding tabs (`.settings-tab` / `.settings-panel`,
+  separate from the callout's `.tab-button`). Opens on Globe (the most-used settings; Branding is one-time setup);
+  arrow keys switch tabs, wrapping at both ends. Hidden panels need a tab
+  click before Playwright can interact with their inputs. The footer shows `vX.Y.Z` (`#app-version`) from
+  `getVersion()` (tauri.conf.json), falling back to `__APP_VERSION__` (package.json, Vite `define`) in browser mode.
+- ✅ **Usage / exit hint**: `#exit-hint`, bottom centre, grey on black: "Mouse drag to move, scroll to zoom, click to
+  select." + "Press any key to exit." in `/s` mode ("Press Esc to exit." otherwise — Esc closes the callout first).
+  Shown on mousemove/touchstart, fades `EXIT_HINT_IDLE_MS` (3s) after input stops; hidden while Settings or the
+  screensaver prompt is open (MutationObserver on their `hidden` class). `src/exitHint.ts` (DOM) +
+  `src/exitHintLogic.ts` (pure, tested). `exitHintMaxWidth()` reserves the logo box (`LOGO_INSET_PX` +
+  `logoBoxPx()`, mirroring `.brand-logo` CSS) on **both** sides, so a logo corner hop can never cause an overlap.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
@@ -378,6 +386,7 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 **Unit / integration suites** (plain `node`, no framework):
 ```bash
 node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
+node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
 cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, size cap)
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms

@@ -16,6 +16,8 @@
       </svg>
       <!-- Custom logo overlay (Settings → Branding); corner set by src/logo.ts -->
       <img id="brand-logo" class="brand-logo" alt="" aria-hidden="true">
+      <!-- Usage / exit hint, bottom centre (src/exitHint.ts) -->
+      <div id="exit-hint" class="exit-hint" role="status"></div>
       <div id="loading-overlay">
         <div class="loading-spinner"></div>
         <p class="loading-text">Loading Earth Screensaver...</p>
@@ -51,41 +53,31 @@
             <button id="settings-close-btn" class="close-btn">&times;</button>
           </div>
           <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-            <button type="button" class="settings-tab active" role="tab" id="settings-tab-branding" data-settings-tab="branding" aria-controls="settings-panel-branding" aria-selected="true">Branding</button>
+            <button type="button" class="settings-tab active" role="tab" id="settings-tab-globe" data-settings-tab="globe" aria-controls="settings-panel-globe" aria-selected="true">Globe</button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-news" data-settings-tab="news" aria-controls="settings-panel-news" aria-selected="false" tabindex="-1">News</button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-weather" data-settings-tab="weather" aria-controls="settings-panel-weather" aria-selected="false" tabindex="-1">Weather</button>
-            <button type="button" class="settings-tab" role="tab" id="settings-tab-globe" data-settings-tab="globe" aria-controls="settings-panel-globe" aria-selected="false" tabindex="-1">Globe</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-branding" data-settings-tab="branding" aria-controls="settings-panel-branding" aria-selected="false" tabindex="-1">Branding</button>
           </div>
           <div class="modal-body">
-            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-branding" data-settings-panel="branding" aria-labelledby="settings-tab-branding">
-              <h4 class="settings-section-title">Branding — Logo</h4>
-              <div class="logo-setting">
-                <div id="logo-preview" class="logo-preview empty" aria-live="polite">
-                  <img id="logo-preview-img" alt="Logo preview">
-                  <span class="logo-preview-placeholder">No logo</span>
-                  <span id="logo-preview-badge" class="logo-preview-badge">Default</span>
-                </div>
-                <div class="logo-controls">
-                  <label for="logo-file-input" class="btn-secondary logo-upload-btn">Upload logo…</label>
-                  <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
-                  <button type="button" id="logo-remove-btn" class="btn-secondary" disabled>Use default logo</button>
-                </div>
-              </div>
-              <p id="logo-message" class="help-text logo-message" role="status"></p>
-              <p class="help-text">
-                A square image works best (PNG, JPEG, WebP or SVG). It fades into a corner of the
-                screen and moves to another corner each time a country is selected.
-              </p>
-              <div class="form-group form-group-inline">
-                <input type="checkbox" id="logo-enabled-toggle" checked>
-                <label for="logo-enabled-toggle">Show logo on screen</label>
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-globe" data-settings-panel="globe" aria-labelledby="settings-tab-globe">
+              <h4 class="settings-section-title">Globe Behavior</h4>
+              <div class="form-group">
+                <label for="rotation-speed">Rotation Speed</label>
+                <input type="range" id="rotation-speed" min="0" max="0.005" step="0.0001" value="0.001">
+                <span id="rotation-speed-value">0.001</span>
               </div>
               <div class="form-group">
-                <label for="logo-link-url">Logo link</label>
-                <input type="url" id="logo-link-url" inputmode="url" spellcheck="false"
-                       placeholder="https://www.adaptive-online.com/">
-                <p id="logo-link-message" class="help-text logo-message" role="status"></p>
-                <p class="help-text">Clicking the logo opens this page in your default browser. Leave blank to make the logo not clickable.</p>
+                <label for="auto-select-interval">Auto-Select Interval (seconds)</label>
+                <input type="number" id="auto-select-interval" min="5" max="120" step="5" value="20">
+              </div>
+              <div class="form-group form-group-inline">
+                <input type="checkbox" id="day-night-toggle">
+                <label for="day-night-toggle">Day/Night Lighting</label>
+              </div>
+              <div id="screensaver-settings" hidden>
+                <h4 class="settings-section-title">Windows Screensaver</h4>
+                <p class="help-text" id="screensaver-status-text"></p>
+                <button type="button" id="set-screensaver-btn" class="btn-secondary">Set as my screensaver…</button>
               </div>
             </div>
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-news" data-settings-panel="news" aria-labelledby="settings-tab-news" hidden>
@@ -139,29 +131,40 @@
               </div>
               <p class="help-text">Free at openweathermap.org (1000 req/day). New keys can take up to 2 hours to activate.</p>
             </div>
-            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-globe" data-settings-panel="globe" aria-labelledby="settings-tab-globe" hidden>
-              <h4 class="settings-section-title">Globe Behavior</h4>
-              <div class="form-group">
-                <label for="rotation-speed">Rotation Speed</label>
-                <input type="range" id="rotation-speed" min="0" max="0.005" step="0.0001" value="0.001">
-                <span id="rotation-speed-value">0.001</span>
+            <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-branding" data-settings-panel="branding" aria-labelledby="settings-tab-branding" hidden>
+              <h4 class="settings-section-title">Branding — Logo</h4>
+              <div class="logo-setting">
+                <div id="logo-preview" class="logo-preview empty" aria-live="polite">
+                  <img id="logo-preview-img" alt="Logo preview">
+                  <span class="logo-preview-placeholder">No logo</span>
+                  <span id="logo-preview-badge" class="logo-preview-badge">Default</span>
+                </div>
+                <div class="logo-controls">
+                  <label for="logo-file-input" class="btn-secondary logo-upload-btn">Upload logo…</label>
+                  <input type="file" id="logo-file-input" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+                  <button type="button" id="logo-remove-btn" class="btn-secondary" disabled>Use default logo</button>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="auto-select-interval">Auto-Select Interval (seconds)</label>
-                <input type="number" id="auto-select-interval" min="5" max="120" step="5" value="20">
-              </div>
+              <p id="logo-message" class="help-text logo-message" role="status"></p>
+              <p class="help-text">
+                A square image works best (PNG, JPEG, WebP or SVG). It fades into a corner of the
+                screen and moves to another corner each time a country is selected.
+              </p>
               <div class="form-group form-group-inline">
-                <input type="checkbox" id="day-night-toggle">
-                <label for="day-night-toggle">Day/Night Lighting</label>
+                <input type="checkbox" id="logo-enabled-toggle" checked>
+                <label for="logo-enabled-toggle">Show logo on screen</label>
               </div>
-              <div id="screensaver-settings" hidden>
-                <h4 class="settings-section-title">Windows Screensaver</h4>
-                <p class="help-text" id="screensaver-status-text"></p>
-                <button type="button" id="set-screensaver-btn" class="btn-secondary">Set as my screensaver…</button>
+              <div class="form-group">
+                <label for="logo-link-url">Logo link</label>
+                <input type="url" id="logo-link-url" inputmode="url" spellcheck="false"
+                       placeholder="https://www.adaptive-online.com/">
+                <p id="logo-link-message" class="help-text logo-message" role="status"></p>
+                <p class="help-text">Clicking the logo opens this page in your default browser. Leave blank to make the logo not clickable.</p>
               </div>
             </div>
           </div>
           <div class="modal-footer">
+            <span id="app-version" class="app-version"></span>
             <button id="settings-save-btn" class="btn-primary">Save</button>
             <button id="settings-cancel-btn" class="btn-secondary">Cancel</button>
           </div>

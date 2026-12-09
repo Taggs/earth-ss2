@@ -2,6 +2,7 @@ import './style.css';
 import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getVersion } from '@tauri-apps/api/app';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
@@ -9,6 +10,7 @@ import { getCountryData, getCountryBasics, formatNumber, formatCurrency, Country
 import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
+import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -189,6 +191,9 @@ async function init() {
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
 
+  // Usage / exit hint at the bottom centre on mouse or touch (issue #21)
+  initExitHint(() => !!(window as any).__SCREENSAVER_RUN__);
+
   // Windows screensaver /c mode: open settings immediately when signaled by Rust backend
   window.addEventListener('screensaver-configure', () => {
     const settingsModal = document.getElementById('settings-modal');
@@ -268,6 +273,14 @@ async function setupSettingsModal() {
   const logoLinkMessage = document.getElementById('logo-link-message');
   const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.settings-tab'));
   const settingsPanels = Array.from(document.querySelectorAll<HTMLElement>('.settings-panel'));
+
+  // Version in the Settings footer: tauri.conf.json via getVersion(); package.json
+  // (Vite define) when there is no Tauri IPC (browser mode / E2E).
+  const appVersionEl = document.getElementById('app-version');
+  if (appVersionEl) {
+    appVersionEl.textContent = `v${__APP_VERSION__}`;
+    getVersion().then(v => { if (v) appVersionEl.textContent = `v${v}`; }).catch(() => {});
+  }
 
   // Settings sections sit behind tabs; only the active panel is shown.
   function showSettingsTab(name: string, focus = false) {
@@ -432,7 +445,7 @@ async function setupSettingsModal() {
     refreshScreensaverSettings();
     resetLogoSetting();
     setLogoLinkMessage('');
-    showSettingsTab('branding');
+    showSettingsTab('globe');
     await loadPreferences();
     settingsModal.classList.remove('hidden');
   });
@@ -453,7 +466,7 @@ async function setupSettingsModal() {
   settingsSaveBtn.addEventListener('click', async () => {
     const logoLink = normalizeLogoLink(logoLinkInput?.value);
     if (logoLink === null) {
-      showSettingsTab('branding');
+      showSettingsTab('globe');
       setLogoLinkMessage('Enter a web address such as www.example.com, or leave it blank.');
       logoLinkInput?.focus();
       return;

@@ -248,6 +248,13 @@ fetchNewsData(countryCode)
   a missing file falls back to `WeatherPreferences::default()` (correct `api_url`, empty keys),
   so the app runs fine without it.
 - `globe-preferences.json` — rotation speed, auto-select interval, temperature unit, day/night lighting
+  - Rotation is **time-based** (issue #23): `rotation_speed_rad_s` × frame delta (`THREE.Clock`, capped at 0.1s),
+    so speed no longer depends on refresh rate. Older files only have `rotation_speed` (rad/**frame**, tuned at
+    60fps); `GlobePreferences::migrated()` fills `rotation_speed_rad_s = rotation_speed × 60` when absent and
+    keeps writing the legacy field as `rad_s / 60` for older builds. Keyed on the new field's presence → can't double-migrate.
+  - The Settings slider is logarithmic in multiples of real Earth speed (`src/rotationSpeed.ts`): 0 = stopped,
+    100 = ×1 (2π / 86164.0905 s, exact), 500 = ×10000; it snaps within ±4 steps of the "Real Earth speed" tick.
+    The `left: calc(20% …)` tick position in style.css must match `REAL_TICK_FRACTION` (tested).
 
 ## Common Development Patterns
 
@@ -391,6 +398,8 @@ cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, siz
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms
 node tests/sun.test.cjs                 # subsolar point: declination, equation of time
+node tests/rotation-speed.test.mjs      # log rotation slider: monotonic, round-trips, real-speed tick exact
+cd src-tauri && cargo test legacy_rotation_speed   # rad/frame → rad/s prefs migration runs once
 node tests/regression.test.mjs          # guards the REST Countries / callout fallback bugs
 node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 countries
 ```

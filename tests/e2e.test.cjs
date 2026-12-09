@@ -223,6 +223,19 @@ async function runPlan1(page) {
   (JSON.stringify(afterClick) === '["globe"]' && await isVisible(page, '#rotation-speed'))
     ? pass('T1.8c clicking Globe tab shows only the Globe panel')
     : fail('T1.8c', `visible panels: ${afterClick}`);
+  // T1.8e — rotation slider is logarithmic with a "Real Earth speed" tick that snaps (issue #23)
+  const tickText = (await page.$eval('#rotation-speed-real-tick', e => e.textContent.trim()).catch(() => null));
+  tickText === 'Real Earth speed' && await isVisible(page, '#rotation-speed-real-tick')
+    ? pass('T1.8e "Real Earth speed" tick visible under the rotation slider')
+    : fail('T1.8e real-speed tick', `got ${JSON.stringify(tickText)}`);
+  const snapped = await page.$eval('#rotation-speed', el => {
+    el.value = '103';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return { value: el.value, label: document.getElementById('rotation-speed-value').textContent };
+  });
+  (snapped.value === '100' && snapped.label === '×1')
+    ? pass('T1.8f dragging near the tick snaps to real speed and shows ×1')
+    : fail('T1.8f snap', JSON.stringify(snapped));
   await page.focus('.settings-tab[data-settings-tab="globe"]');
   await page.keyboard.press('ArrowLeft'); // wraps back to Branding
   const afterLeft = await visiblePanels();

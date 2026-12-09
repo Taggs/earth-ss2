@@ -12,6 +12,7 @@ import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
+import { DEFAULT_ROTATION_RAD_S, legacyPerFrameToRadPerSec, positionToSpeed, speedToPosition, snapPosition, formatSpeedMultiple } from './rotationSpeed';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -213,7 +214,7 @@ async function init() {
   // Apply saved globe preferences on startup
   try {
     const savedGlobePrefs = await invoke<GlobePreferences>('get_globe_preferences');
-    globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
+    globe?.setRotationSpeed(rotationRadPerSec(savedGlobePrefs));
     if (savedGlobePrefs.temperature_unit) temperatureUnit = savedGlobePrefs.temperature_unit;
     globe?.setDayNightLighting(savedGlobePrefs.day_night_lighting ?? true);
     newsEnabled = savedGlobePrefs.news_enabled ?? true;
@@ -236,7 +237,8 @@ interface WeatherPreferences {
 
 // Globe preferences interface
 interface GlobePreferences {
-  rotation_speed: number;
+  rotation_speed: number;          // legacy rad/frame — kept in step for older builds
+  rotation_speed_rad_s?: number;   // rad/s (issue #23); the backend fills it in on load
   auto_select_interval: number;
   temperature_unit?: string;
   day_night_lighting?: boolean;
@@ -244,6 +246,13 @@ interface GlobePreferences {
   logo_link_url?: string;   // '' = logo not clickable
   news_enabled?: boolean;
   weather_enabled?: boolean;
+}
+
+/** Rotation speed in rad/s, falling back to the legacy per-frame field (×60). */
+function rotationRadPerSec(prefs: Partial<GlobePreferences>): number {
+  if (typeof prefs.rotation_speed_rad_s === 'number') return prefs.rotation_speed_rad_s;
+  if (typeof prefs.rotation_speed === 'number') return legacyPerFrameToRadPerSec(prefs.rotation_speed);
+  return DEFAULT_ROTATION_RAD_S;
 }
 
 // Set up settings modal handlers
@@ -402,12 +411,32 @@ async function setupSettingsModal() {
     return;
   }
 
-  // Update rotation speed display in real-time
-  if (rotationSpeedInput && rotationSpeedValue) {
+  // Rotation slider is logarithmic (positions, not radians) and snaps onto the
+  // "Real Earth speed" tick. The saved speed is kept exactly unless the slider moves,
+  // so opening Settings and saving never nudges it to the nearest slider step.
+  let loadedRotationSpeed = DEFAULT_ROTATION_RAD_S;
+  const showRotationSpeed = (radPerSec: number) => {
+    if (rotationSpeedValue) rotationSpeedValue.textContent = formatSpeedMultiple(radPerSec);
+  };
+  const setRotationSlider = (radPerSec: number) => {
+    loadedRotationSpeed = radPerSec;
+    if (rotationSpeedInput) rotationSpeedInput.value = String(speedToPosition(radPerSec));
+    showRotationSpeed(radPerSec);
+  };
+  const sliderRotationSpeed = (): number => {
+    if (!rotationSpeedInput) return loadedRotationSpeed;
+    const pos = parseInt(rotationSpeedInput.value, 10);
+    return pos === speedToPosition(loadedRotationSpeed) ? loadedRotationSpeed : positionToSpeed(pos);
+  };
+  if (rotationSpeedInput) {
     rotationSpeedInput.addEventListener('input', () => {
-      rotationSpeedValue.textContent = rotationSpeedInput.value;
+      const pos = parseInt(rotationSpeedInput.value, 10);
+      const snapped = snapPosition(pos);
+      if (snapped !== pos) rotationSpeedInput.value = String(snapped);
+      showRotationSpeed(sliderRotationSpeed());
     });
   }
+  setRotationSlider(DEFAULT_ROTATION_RAD_S);
 
   // Load current preferences
   async function loadPreferences() {
@@ -424,10 +453,7 @@ async function setupSettingsModal() {
     }
     try {
       const globePrefs = await invoke<GlobePreferences>('get_globe_preferences');
-      if (rotationSpeedInput) {
-        rotationSpeedInput.value = String(globePrefs.rotation_speed);
-        if (rotationSpeedValue) rotationSpeedValue.textContent = String(globePrefs.rotation_speed);
-      }
+      setRotationSlider(rotationRadPerSec(globePrefs));
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
       if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
       if (dayNightToggle) dayNightToggle.checked = globePrefs.day_night_lighting ?? true;
@@ -481,8 +507,10 @@ async function setupSettingsModal() {
       await invoke('save_weather_preferences', { prefs });
 
       const selectedUnit = temperatureUnitSelect?.value || 'F';
+      const rotationSpeed = sliderRotationSpeed();
       const globePrefs: GlobePreferences = {
-        rotation_speed: parseFloat(rotationSpeedInput?.value ?? '0.001'),
+        rotation_speed: rotationSpeed / 60,
+        rotation_speed_rad_s: rotationSpeed,
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
         temperature_unit: selectedUnit,
         day_night_lighting: dayNightToggle?.checked ?? true,
@@ -494,7 +522,8 @@ async function setupSettingsModal() {
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
-      globe?.setRotationSpeed(globePrefs.rotation_speed);
+      globe?.setRotationSpeed(rotationSpeed);
+      loadedRotationSpeed = rotationSpeed;
       globe?.setDayNightLighting(globePrefs.day_night_lighting ?? true);
       if (logoLinkInput) logoLinkInput.value = logoLink;
       setLogoLink(logoLink);

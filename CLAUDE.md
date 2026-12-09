@@ -283,8 +283,12 @@ fetchNewsData(countryCode)
 
 ## Known Limitations & TODOs
 
-1. **Screensaver preview (`/p`) is a no-op**: Windows' little preview pane stays blank (rendering into a foreign
-   HWND is not implemented). `/s` and `/c` work.
+1. **Screensaver preview (`/p`) is a static image**: the Screen Saver Settings preview monitor shows a still globe
+   thumbnail, not the live globe. `src-tauri/src/preview.rs` paints `src-tauri/assets/preview.png` (embedded with
+   `include_bytes!`, regenerate with `scripts/gen-preview-png.ps1`) into a child of the given HWND with GDI
+   (`StretchDIBits`, HALFTONE, letterboxed). `main()` handles `/p <hwnd>` / `/p:<hwnd>` before
+   `relaunch_from_install_dir` and before Tauri starts, so no WebView and no second process; the child's
+   `WM_DESTROY` (Windows tears it down with the dialog) ends the process. Non-Windows: `/p` just exits 0.
 
 2. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
 

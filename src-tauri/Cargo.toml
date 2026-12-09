@@ -27,3 +27,6 @@ scraper = "0.20"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
+# /p preview: paint a static thumbnail into the Screen Saver Settings window with GDI.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader"] }
+png = "0.18"

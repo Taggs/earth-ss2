@@ -62,14 +62,11 @@ fn install_dir() -> Option<std::path::PathBuf> {
 /// If this process is a `.scr` copy (e.g. in System32), run the installed exe with the
 /// same arguments, wait for it, and exit with its code. Returns normally otherwise,
 /// or if the installed exe can't be found (best effort: run as-is).
-pub fn relaunch_from_install_dir(is_preview: bool) {
+/// (`/p` preview never gets here: `main` paints it in-process from an embedded image.)
+pub fn relaunch_from_install_dir() {
     let Ok(current) = std::env::current_exe() else { return };
     if !is_scr_path(&current) {
         return;
-    }
-    // Preview mode is a no-op in the app too; skip starting a second process.
-    if is_preview {
-        std::process::exit(0);
     }
     #[cfg(windows)]
     {

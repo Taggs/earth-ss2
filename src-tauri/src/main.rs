@@ -13,6 +13,7 @@ use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
 mod screensaver;
+mod preview;
 mod country_cache;
 use country_cache::CountryCacheEntry;
 
@@ -1334,7 +1335,7 @@ enum ScreensaverMode {
     Run,
     /// /c [hwnd] — show configuration dialog
     Configure,
-    /// /p <hwnd> — preview in the given parent window (stub: exit immediately)
+    /// /p <hwnd> — preview in the given parent window (static thumbnail, see preview.rs)
     Preview,
 }
 
@@ -1386,21 +1387,28 @@ fn set_as_screensaver() -> Result<(), String> {
 fn main() {
     let mode = parse_screensaver_args();
 
+    // /p <hwnd> preview: paint a static globe thumbnail into the Screen Saver Settings
+    // window and exit when Windows destroys it. Handled here, in whichever copy Windows
+    // started (the image is embedded), so no install-dir relaunch and no WebView.
+    if mode == ScreensaverMode::Preview {
+        #[cfg(windows)]
+        {
+            let args: Vec<String> = std::env::args().skip(1).collect();
+            if let Some(parent) = preview::parse_preview_hwnd(&args) {
+                preview::run_preview(parent);
+            }
+        }
+        std::process::exit(0);
+    }
+
     // Started as the System32 `.scr` copy: run the installed exe instead (it has the
     // bundled data files next to it) and exit when it does.
-    screensaver::relaunch_from_install_dir(mode == ScreensaverMode::Preview);
+    screensaver::relaunch_from_install_dir();
 
     let launched_as_screensaver = std::env::args().skip(1).any(|a| {
         let l = a.to_lowercase();
         ["/s", "-s", "/c", "-c", "/p", "-p"].iter().any(|f| l.starts_with(f))
     });
-
-    // /p preview: Windows embeds the screensaver into a tiny preview pane.
-    // Full Tauri window rendering into an arbitrary HWND is non-trivial;
-    // exit gracefully so Windows shows a blank preview instead of crashing.
-    if mode == ScreensaverMode::Preview {
-        return;
-    }
 
     // /c configure: launch the app in a special configuration-only window.
     // The frontend detects the `?configure=1` query param and shows the

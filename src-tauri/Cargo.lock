@@ -938,10 +938,11 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "earth-screensaver"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "chrono",
  "futures",
+ "png 0.18.1",
  "reqwest 0.11.27",
  "rss",
  "scraper",
@@ -952,6 +953,7 @@ dependencies = [
  "tauri-plugin-http",
  "tauri-plugin-shell",
  "tokio",
+ "windows-sys 0.61.2",
  "winreg 0.55.0",
 ]
 

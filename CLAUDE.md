@@ -361,6 +361,37 @@ Push a tag `vX.Y.Z` (after bumping `package.json`, `src-tauri/Cargo.toml`, `src-
 and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`. Then update the winget manifest
 (`Taggs.EarthScreensaver` in microsoft/winget-pkgs) with the new URL and SHA256.
 
+Workflow actions must run on Node 24 (Node 20 is deprecated on runners, issue #26): before bumping one,
+read `runs.using` in its `action.yml` at the new tag.
+
+**Self-update (issue #31, `tauri-plugin-updater`)** — installed apps fetch
+`https://github.com/Taggs/earth-ss2/releases/latest/download/latest.json`, verify the installer's
+**minisign** signature against `plugins.updater.pubkey` in `tauri.conf.json`, and run it (NSIS passive,
+UAC prompt). This signature is independent of Authenticode/SignPath.
+- **Repo secrets**: `TAURI_SIGNING_PRIVATE_KEY` (contents of the private key file) and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty — the current key has no password). The release job fails
+  without the key rather than publish a release installed apps can't update to.
+- **Signing happens in the release job, not the build**: after SignPath (if active) the final installer is
+  signed with `tauri signer sign` (CLI version from `package-lock.json`), so the `.sig` covers the exact
+  bytes published. `bundle.createUpdaterArtifacts` is deliberately **not** set in `tauri.conf.json`, so a
+  local `npm run build` needs no key.
+- **`latest.json`** is generated in the release job: `version` (tag without `v`), `notes` (GitHub's generated
+  release notes, also used as the release body), `pub_date`, `platforms.windows-x86_64.{url, signature}`.
+  It is uploaded with the installer, its `.sig` and `SHA256SUMS.txt`.
+- **Pre-release tags** (`v1.3.0-rc.1`) are published as GitHub pre-releases; `releases/latest` skips them,
+  so they never reach installed apps (use them for manual updater tests).
+- ⚠️ **Back up the private key offline** (owner's copy: `~/.tauri/earth-ss2.key`). If it is lost, every
+  existing install can never update again — a new key means users must reinstall manually. Never commit it.
+- App side: `src/updater.ts` (plugin + banner) and `src/updateLogic.ts` (pure, tested). Checks only on a
+  normal launch (never `/s` `/c` `/p`), at most once per calendar day (`last_update_check` in
+  `globe-preferences.json`, written by `record_update_check` after a check completes and kept across Settings
+  saves), never in `npm run dev`. Downloads in the background, then a non-modal "Restart to update / Later"
+  banner — nothing installs without that click. Settings → Globe → Updates: `auto_update_check` toggle and
+  "Check now". Failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
+  so `System32\Earth Screensaver.scr` is refreshed.
+- The Rust crate and `@tauri-apps/plugin-updater` must share a major.minor (both 2.12) or `tauri build`
+  refuses with "version mismatched Tauri packages".
+
 ## Testing the Application
 
 **Automated E2E tests**:
@@ -378,6 +409,7 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 **Unit / integration suites** (plain `node`, no framework):
 ```bash
 node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
+node tests/update-check.test.mjs        # self-update: once per day, never in /s /c /p, never when disabled
 cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, size cap)
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms

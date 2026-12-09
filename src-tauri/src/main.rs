@@ -89,6 +89,12 @@ struct GlobePreferences {
     news_enabled: bool,
     #[serde(default = "default_true")]
     weather_enabled: bool,
+    // Self-update (issue #31, Settings → Globe). Checked at most once per calendar day.
+    #[serde(default = "default_true")]
+    auto_update_check: bool,
+    /// Local date (YYYY-MM-DD) of the last completed update check; "" = never.
+    #[serde(default)]
+    last_update_check: String,
 }
 
 fn default_true() -> bool { true }
@@ -128,6 +134,8 @@ impl Default for GlobePreferences {
             logo_link_url: default_logo_link_url(),
             news_enabled: true,
             weather_enabled: true,
+            auto_update_check: true,
+            last_update_check: String::new(),
         }
     }
 }
@@ -151,10 +159,34 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 
 // Save globe preferences
 #[tauri::command]
-async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
+async fn save_globe_preferences(app: AppHandle, mut prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
+    // The Settings form doesn't carry `last_update_check`; keep the stored date so
+    // saving settings doesn't trigger a second update check the same day.
+    if prefs.last_update_check.is_empty() {
+        if let Ok(stored) = get_globe_preferences(app.clone()) {
+            prefs.last_update_check = stored.last_update_check;
+        }
+    }
     let config_dir = get_config_dir(&app)?;
     write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
+}
+
+/// Record that the daily update check ran (issue #31). `date` is the frontend's local
+/// calendar date, YYYY-MM-DD.
+#[tauri::command]
+async fn record_update_check(app: AppHandle, date: String) -> Result<(), String> {
+    if !is_iso_date(&date) {
+        return Err(format!("Invalid update-check date: {}", date));
+    }
+    let mut prefs = get_globe_preferences(app.clone()).unwrap_or_default();
+    prefs.last_update_check = date;
+    let config_dir = get_config_dir(&app)?;
+    write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
+}
+
+fn is_iso_date(s: &str) -> bool {
+    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok() && s.len() == 10
 }
 
 // ---------------------------------------------------------------------------
@@ -264,6 +296,23 @@ mod logo_tests {
         assert!(p.logo_enabled);
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
         assert!(p.news_enabled && p.weather_enabled);
+    }
+
+    #[test]
+    fn older_globe_prefs_get_update_defaults() {
+        let p: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.001,"auto_select_interval":20}"#).unwrap();
+        assert!(p.auto_update_check);
+        assert_eq!(p.last_update_check, "");
+    }
+
+    #[test]
+    fn update_check_date_must_be_iso() {
+        assert!(is_iso_date("2026-12-09"));
+        assert!(!is_iso_date("2026-12-9"));
+        assert!(!is_iso_date("2026-13-01"));
+        assert!(!is_iso_date(""));
+        assert!(!is_iso_date("2026-12-09T00:00:00Z"));
     }
 }
 
@@ -1406,6 +1455,7 @@ fn main() {
         .manage(LaunchedAsScreensaver(launched_as_screensaver))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             if let Some(window) = app.get_webview_window("main") {
                 if configure_flag {
@@ -1430,6 +1480,7 @@ fn main() {
             save_weather_preferences,
             get_globe_preferences,
             save_globe_preferences,
+            record_update_check,
             get_country_cache,
             set_country_cache,
             fetch_scraped_headlines,

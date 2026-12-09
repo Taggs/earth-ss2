@@ -10,6 +10,7 @@ import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink,
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
+import { initUpdater, initUpdateSettings } from './updater';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -185,6 +186,7 @@ async function init() {
 
   // Set up settings modal
   setupSettingsModal();
+  initUpdateSettings();
 
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
@@ -216,6 +218,8 @@ async function init() {
     applyTabVisibility();
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
+    // Daily self-update check (issue #31): background, normal launches only
+    void initUpdater({ enabled: savedGlobePrefs.auto_update_check ?? true, lastCheck: savedGlobePrefs.last_update_check });
 
   } catch (error) {
     console.error('Failed to load globe preferences on startup:', error);
@@ -239,6 +243,8 @@ interface GlobePreferences {
   logo_link_url?: string;   // '' = logo not clickable
   news_enabled?: boolean;
   weather_enabled?: boolean;
+  auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
+  last_update_check?: string;   // YYYY-MM-DD; written by the backend, kept on Save
 }
 
 // Set up settings modal handlers
@@ -421,6 +427,8 @@ async function setupSettingsModal() {
       if (logoEnabledToggle) logoEnabledToggle.checked = globePrefs.logo_enabled ?? true;
       if (newsEnabledToggle) newsEnabledToggle.checked = globePrefs.news_enabled ?? true;
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
+      const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
+      if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
@@ -477,6 +485,7 @@ async function setupSettingsModal() {
         logo_link_url: logoLink,
         news_enabled: newsEnabledToggle?.checked ?? true,
         weather_enabled: weatherEnabledToggle?.checked ?? true,
+        auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 

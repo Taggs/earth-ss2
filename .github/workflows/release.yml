@@ -11,6 +11,10 @@
 #       <zip-file><pe-file path="Earth-Screensaver-setup-x64.exe"><authenticode-sign/></pe-file></zip-file>
 #     </artifact-configuration>
 # Until the variables exist, the release is published unsigned.
+#
+# Action versions: every JavaScript action here runs on Node 24 (`runs.using: node24`
+# in its action.yml); dtolnay/rust-toolchain is a composite action. Node 20 is
+# deprecated on GitHub runners (issue #26) — check `runs.using` before bumping.
 name: Release
 
 on:
@@ -28,8 +32,8 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -46,7 +50,7 @@ jobs:
           $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           Copy-Item $installer.FullName out/Earth-Screensaver-setup-x64.exe
       - id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-installer
           path: out/Earth-Screensaver-setup-x64.exe
@@ -70,7 +74,7 @@ jobs:
           output-artifact-directory: dist
       - name: Use unsigned installer
         if: vars.SIGNPATH_ORGANIZATION_ID == ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: unsigned-installer
           path: dist

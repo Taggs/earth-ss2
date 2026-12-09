@@ -271,6 +271,36 @@ async function runPlan1(page) {
       ? pass(`T1.8g ${id} toggle in ${tab} tab, on by default`)
       : fail(`T1.8g ${id}`, JSON.stringify(t));
   }
+
+  // T1.8j — Cloud overlay controls (issue #5) live in the Weather tab; browser mode has
+  // no OWM key, so they are disabled with an explanation.
+  await page.click('.settings-tab[data-settings-tab="weather"]');
+  const clouds = await page.evaluate(() => {
+    const toggle = /** @type {HTMLInputElement|null} */ (document.getElementById('clouds-enabled-toggle'));
+    const slider = /** @type {HTMLInputElement|null} */ (document.getElementById('cloud-opacity'));
+    return toggle && slider ? {
+      toggleType: toggle.type, toggleChecked: toggle.checked, toggleDisabled: toggle.disabled,
+      sliderType: slider.type, min: slider.min, max: slider.max, value: slider.value, sliderDisabled: slider.disabled,
+      panel: slider.closest('.settings-panel')?.getAttribute('data-settings-panel'),
+    } : null;
+  });
+  (clouds && clouds.toggleType === 'checkbox' && clouds.toggleChecked && clouds.sliderType === 'range' &&
+    clouds.min === '0' && clouds.max === '100' && clouds.value === '60' && clouds.panel === 'weather' &&
+    await isVisible(page, '#clouds-enabled-toggle') && await isVisible(page, '#cloud-opacity'))
+    ? pass('T1.8j Weather tab has "Show clouds" toggle (on) and 0–100 opacity slider (60)')
+    : fail('T1.8j cloud controls', JSON.stringify(clouds));
+  (clouds && clouds.toggleDisabled && clouds.sliderDisabled && await isVisible(page, '#clouds-key-message') &&
+    (await getText(page, '#clouds-key-message')).includes('Clouds need an OpenWeatherMap key'))
+    ? pass('T1.8k cloud controls disabled with a message when there is no OWM key')
+    : fail('T1.8k no-key state', JSON.stringify(clouds));
+  await page.fill('#weather-api-key', 'dummy-key');
+  (!(await page.$eval('#cloud-opacity', i => /** @type {HTMLInputElement} */ (i).disabled)) && await isHidden(page, '#clouds-key-message'))
+    ? pass('T1.8l typing a key enables the cloud controls')
+    : fail('T1.8l', 'controls still disabled after entering a key');
+  await page.fill('#weather-api-key', '');
+  (await page.evaluate(() => !document.querySelector('canvas') || !(/** @type {any} */ (window).__globe?.hasCloudLayer?.())))
+    ? pass('T1.8m no cloud layer without a key')
+    : fail('T1.8m', 'cloud mesh present without a key');
   await page.click('.settings-tab[data-settings-tab="branding"]');
   (await isVisible(page, '#news-tab-btn') && !(await page.$eval('.tab-menu', m => m.classList.contains('hidden'))))
     ? pass('T1.8h callout News tab shown while news is on')

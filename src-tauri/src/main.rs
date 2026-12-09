@@ -16,6 +16,7 @@ mod screensaver;
 mod preview;
 mod country_cache;
 use country_cache::CountryCacheEntry;
+mod clouds;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -101,9 +102,16 @@ struct GlobePreferences {
     news_enabled: bool,
     #[serde(default = "default_true")]
     weather_enabled: bool,
+    // Cloud overlay (Settings → Weather, issue #5). Needs an OWM key and weather_enabled.
+    #[serde(default = "default_true")]
+    clouds_enabled: bool,
+    /// 0–100 (%), multiplies the tiles' baked-in alpha.
+    #[serde(default = "default_cloud_opacity")]
+    cloud_opacity: u32,
 }
 
 fn default_true() -> bool { true }
+fn default_cloud_opacity() -> u32 { 60 }
 
 /// Old per-frame speeds were tuned on 60Hz displays; ×60 keeps their apparent speed.
 const LEGACY_FRAMES_PER_SECOND: f64 = 60.0;
@@ -162,6 +170,8 @@ impl Default for GlobePreferences {
             logo_link_url: default_logo_link_url(),
             news_enabled: true,
             weather_enabled: true,
+            clouds_enabled: true,
+            cloud_opacity: default_cloud_opacity(),
         }
     }
 }
@@ -186,8 +196,9 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 
 // Save globe preferences
 #[tauri::command]
-async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
+async fn save_globe_preferences(app: AppHandle, mut prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
+    prefs.cloud_opacity = prefs.cloud_opacity.min(100);
     let prefs = prefs.migrated();
     let config_dir = get_config_dir(&app)?;
     write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
@@ -300,6 +311,8 @@ mod logo_tests {
         assert!(p.logo_enabled);
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
         assert!(p.news_enabled && p.weather_enabled);
+        assert!(p.clouds_enabled);
+        assert_eq!(p.cloud_opacity, 60);
     }
 
     #[test]
@@ -1536,6 +1549,9 @@ fn main() {
             save_logo,
             load_logo,
             remove_logo,
+            clouds::fetch_cloud_tiles,
+            clouds::get_cloud_cache,
+            clouds::get_cloud_meta,
             get_screensaver_status,
             mark_screensaver_prompted,
             set_as_screensaver

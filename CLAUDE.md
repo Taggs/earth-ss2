@@ -31,7 +31,7 @@ npm run build         # Creates optimized production build in dist/
 - **Frontend**: TypeScript + Three.js (3D globe) + Vite (build tool) + GSAP (animations)
 - **Backend**: Rust (Tauri v2) - handles file I/O, OS integration, API calls
 - **3D Rendering**: Three.js with custom geometry for country borders/fills, raycasting for click detection
-- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather).
+- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather + cloud tiles).
   Country metadata is **bundled**, not fetched — see Data Sources.
 
 ## High-Level Architecture
@@ -72,6 +72,7 @@ main.ts                         │                   │
    ```
    Scene
      ├─ Globe (SphereGeometry with Earth texture)
+     │    └─ cloudMesh (child → rotates with the globe; r = 1.012; only exists while a cloud image is loaded)
      ├─ bordersGroup (Line geometries for country borders)
      ├─ countriesGroup (Invisible Mesh geometries for raycasting)
      └─ Lights (Ambient + Directional)
@@ -117,10 +118,12 @@ earth-ss2/
 │   ├── dataService.ts       # Bundled country metadata + World Bank, weather, news
 │   ├── logo.ts / logoLogic.ts  # Custom logo overlay (DOM) / pure corner + sizing logic
 │   ├── countryLogic.ts      # Pure helpers: formatting, escaping, data composition (unit-tested)
+│   ├── clouds.ts / cloudLogic.ts  # Cloud overlay lifecycle / pure Mercator + TTL rules (tested)
 │   ├── types.ts             # TypeScript interfaces
 │   └── style.css            # UI styling
 ├── src-tauri/
 │   ├── src/main.rs          # Rust backend, Tauri commands
+│   ├── src/clouds.rs        # OWM clouds_new tile fetch + stitch + cache (issue #5)
 │   ├── tauri.conf.json      # Tauri configuration (permissions, window settings)
 │   └── Cargo.toml           # Rust dependencies
 ├── data/
@@ -191,6 +194,7 @@ earth-ss2/
     **Never evicted by TTL** — expired entries are what the stale fallback serves.
   - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
   - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
+  - `clouds-z2.png` + `clouds-meta.json` (`fetched_at`) — 3-hour TTL, one stitched 1024×1024 cloud image
 - Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
   city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
   collided in the cache (Victoria/SC vs Victoria/HK).
@@ -297,11 +301,31 @@ fetchNewsData(countryCode)
    `relaunch_from_install_dir` and before Tauri starts, so no WebView and no second process; the child's
    `WM_DESTROY` (Windows tears it down with the dialog) ends the process. Non-Windows: `/p` just exits 0.
 
-2. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
+2. **Weather**: the weather Tauri commands (`fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`,
+   `update_weather_cache`, `fetch_forecast`) power the callout Weather tab (current conditions + 5-day forecast).
 
    OWM lookups are **country-qualified** (`?q={city},{iso2}`) and cached to `data/cache/weather-cache-v2.json` (12h TTL, keyed by `{city},{ISO2}`). This is not cosmetic: querying by bare city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK, St Petersburg→US), and the bare name also collides in the cache (Victoria/SC vs Victoria/HK).
 
-   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. The icon half is gone; the fetch/cache half survives and is what powers the callout. Do not reinstate on-globe icons without first solving placement and scale. The remaining live work is the **cloud overlay** half of issue #5 — see `docs/research-cloud-overlay.md` (OpenWeatherMap `clouds_new` recommended over NASA GIBS).
+   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. Do not reinstate on-globe icons without first solving placement and scale (now issue #20).
+
+   **Cloud overlay (issue #5)** — OWM `clouds_new` tiles, **OWM key required** (no key → no clouds; a bundled
+   static fallback is a possible follow-up). See `docs/research-cloud-overlay.md` for why not NASA GIBS.
+   - Backend (`src-tauri/src/clouds.rs`): `fetch_cloud_tiles` fetches the 16 z=2 tiles with **reqwest** using the
+     stored key (the key never reaches the webview, and no HTTP capability scope is needed), stitches them to one
+     1024×1024 PNG (`png` crate), caches `clouds-z2.png` + `clouds-meta.json` atomically under `lock_cache_writes`,
+     and returns raw bytes (`tauri::ipc::Response`). Any failed tile = nothing cached. `get_cloud_cache(max_age_secs)`
+     (fresh or stale) and `get_cloud_meta`. Dev builds log the session's tile-request count.
+   - Frontend: `loadCloudTexture()` (dataService) = fresh cache → fetch → stale cache → null. `clouds.ts` decides
+     whether the layer exists (`weather_enabled && clouds_enabled && key`) and refreshes at most once per 3h TTL,
+     even when fetches fail. `globe.setCloudImage(null)` removes the mesh — never a blank sphere.
+   - Shader (`globe.ts`): reprojects the sphere's latitude to Web Mercator `v` (same formula as `mercatorV()` in
+     `cloudLogic.ts`; the unit test checks they match), discards beyond ±85.05°, alpha × `uOpacity`, darkened on
+     the night side with the shared sun uniforms. Texture `flipY = false` (PNG row 0 = north). `depthWrite: false`,
+     `renderOrder = -1` so labels (r 1.015, also transparent) draw over it; borders (1.005) show through.
+   - Settings → Weather: `clouds_enabled` (default on), `cloud_opacity` 0–100 (default 60) in `globe-preferences.json`.
+     Opacity previews live (`previewCloudOpacity`), Cancel reverts. Without a key the controls are disabled.
+   - Dev spike: `OWM_KEY=... CLOUDS_OUT=x.png cargo test live_cloud_stitch -- --ignored --nocapture` writes the
+     stitched PNG plus an opaque `.preview.png` for eyeballing.
 
 ### Completed (no longer TODO)
 
@@ -399,6 +423,8 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 ```bash
 node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
 node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
+node tests/clouds.test.mjs              # mercatorV (Mercator v, matches the shader), cloud refresh TTL
+cd src-tauri && cargo test cloud_tests  # tile stitching (synthetic 4×4 tiles → 1024² in XYZ order)
 cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, size cap)
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms

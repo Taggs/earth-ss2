@@ -135,6 +135,18 @@
                 </select>
               </div>
               <p class="help-text">Free at openweathermap.org (1000 req/day). New keys can take up to 2 hours to activate.</p>
+              <h4 class="settings-section-title settings-subtitle">Clouds</h4>
+              <div class="form-group form-group-inline feature-toggle">
+                <input type="checkbox" id="clouds-enabled-toggle" checked>
+                <label for="clouds-enabled-toggle">Show clouds</label>
+              </div>
+              <div class="form-group">
+                <label for="cloud-opacity">Cloud opacity</label>
+                <input type="range" id="cloud-opacity" min="0" max="100" step="5" value="60">
+                <span id="cloud-opacity-value">60%</span>
+              </div>
+              <p class="help-text" id="clouds-key-message" hidden>Clouds need an OpenWeatherMap key (above)</p>
+              <p class="help-text">Near-real-time cloud cover from OpenWeatherMap, refreshed every 3 hours.</p>
             </div>
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-branding" data-settings-panel="branding" aria-labelledby="settings-tab-branding" hidden>
               <h4 class="settings-section-title">Branding — Logo</h4>

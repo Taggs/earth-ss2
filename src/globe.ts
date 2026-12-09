@@ -52,6 +52,9 @@ export class Globe {
   private borderMaterial!: THREE.LineBasicMaterial;
   private dayNightEnabled = false;
   private sunTimer: number | null = null;
+  // Cloud overlay (issue #5). Exists only while a cloud image is loaded — never a blank sphere.
+  private cloudMesh: THREE.Mesh | null = null;
+  private cloudOpacityUniform = { value: 0.6 };
   private bordersGroup: THREE.Group;
   private animationId: number | null = null;
   private rotationSpeed: number = DEFAULT_ROTATION_RAD_S; // rad/s (issue #23)
@@ -699,6 +702,113 @@ export class Globe {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Cloud overlay (issue #5): a whole-world Web Mercator image (OWM clouds_new, z=2,
+  // stitched by the backend) on a slightly larger sphere, reprojected per fragment.
+  // It is a child of the globe mesh, so spin, drag and the close-time azimuth rebase
+  // all carry it along. It is not in countriesGroup, so raycasting never sees it.
+  // ---------------------------------------------------------------------------
+
+  /** Show `image` as the cloud layer, or remove the layer entirely with null. */
+  public setCloudImage(image: ImageBitmap | null): void {
+    if (!image) {
+      if (this.cloudMesh) {
+        this.globe.remove(this.cloudMesh);
+        this.cloudMesh.geometry.dispose();
+        const mat = this.cloudMesh.material as THREE.ShaderMaterial;
+        this.disposeCloudTexture(mat.uniforms.uCloudTex.value);
+        mat.dispose();
+        this.cloudMesh = null;
+      }
+      return;
+    }
+
+    const texture = new THREE.Texture(image);
+    texture.flipY = false;                 // row 0 of the PNG (north) at v = 0, as mercatorV() assumes
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    texture.needsUpdate = true;
+
+    if (this.cloudMesh) {
+      const uniforms = (this.cloudMesh.material as THREE.ShaderMaterial).uniforms;
+      this.disposeCloudTexture(uniforms.uCloudTex.value);
+      uniforms.uCloudTex.value = texture;
+      return;
+    }
+
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uCloudTex: { value: texture },
+        uOpacity: this.cloudOpacityUniform,
+        uSunDirLocal: this.sunUniform,
+        uTwilight: this.twilightUniform,
+        uNightAmbient: this.nightAmbientUniform,
+        uDayNightOn: this.dayNightOnUniform,
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vObjPos;
+        varying vec2 vUv;
+        void main() {
+          vObjPos = position;
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      // Keep the Mercator line in sync with mercatorV() in cloudLogic.ts (tests/clouds.test.mjs checks).
+      fragmentShader: /* glsl */ `
+        #define PI 3.141592653589793
+        uniform sampler2D uCloudTex;
+        uniform float uOpacity;
+        uniform vec3 uSunDirLocal;
+        uniform float uTwilight;
+        uniform float uNightAmbient;
+        uniform float uDayNightOn;
+        varying vec3 vObjPos;
+        varying vec2 vUv;
+        void main() {
+          vec3 n = normalize(vObjPos);
+          float lat = asin(clamp(n.y, -1.0, 1.0));
+          // No Mercator data beyond ±85.05°: clear sky, not a stretched smear.
+          if (abs(degrees(lat)) > 85.05) discard;
+          float vmer = 0.5 - log(tan(PI / 4.0 + lat / 2.0)) / (2.0 * PI);
+          vec4 cloud = texture2D(uCloudTex, vec2(vUv.x, vmer));
+          // Same terminator as the globe, so clouds don't glow on the night side.
+          float dayFactor = smoothstep(-uTwilight, uTwilight, dot(n, normalize(uSunDirLocal)));
+          float shade = mix(1.0, mix(uNightAmbient, 1.0, dayFactor), uDayNightOn);
+          gl_FragColor = vec4(cloud.rgb * shade, cloud.a * uOpacity);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+    });
+
+    // 1.012 sits above the border lines (1.005) so they never z-fight, and below the
+    // labels / city markers (1.015). renderOrder -1 draws it before the other
+    // transparent objects (labels), so they are composited on top of the clouds.
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(this.globeRadius * 1.012, 128, 64), material);
+    mesh.renderOrder = -1;
+    mesh.visible = this.cloudOpacityUniform.value > 0;
+    mesh.name = 'cloudMesh';
+    this.cloudMesh = mesh;
+    this.globe.add(mesh);
+  }
+
+  private disposeCloudTexture(texture: THREE.Texture | null): void {
+    if (!texture) return;
+    texture.dispose();
+    (texture.image as ImageBitmap | undefined)?.close?.(); // free the decoded 1024² bitmap now
+  }
+
+  /** Cloud layer opacity, 0–1 (multiplies the tiles' own alpha). 0 hides the mesh. */
+  public setCloudOpacity(opacity: number): void {
+    this.cloudOpacityUniform.value = Math.max(0, Math.min(1, opacity));
+    if (this.cloudMesh) this.cloudMesh.visible = this.cloudOpacityUniform.value > 0;
+  }
+
+  public hasCloudLayer(): boolean {
+    return this.cloudMesh !== null;
+  }
+
   private onWindowResize(): void {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
@@ -843,6 +953,7 @@ export class Globe {
     window.removeEventListener('mouseup', this.onMouseUp.bind(this));
     window.removeEventListener('touchmove', this.onTouchMove.bind(this));
     window.removeEventListener('touchend', this.onTouchEnd.bind(this));
+    this.setCloudImage(null);
     this.renderer.dispose();
     this.globe.geometry.dispose();
     if (this.globe.material instanceof THREE.Material) {

@@ -531,7 +531,8 @@ input[type="range"] {
   vertical-align: middle;
 }
 
-#rotation-speed-value {
+#rotation-speed-value,
+#cloud-opacity-value {
   display: inline-block;
   width: 50px;
   text-align: right;
@@ -567,6 +568,18 @@ input[type="range"] {
   width: 1px;
   height: 5px;
   background: rgba(0,0,0,0.45);
+}
+
+/* Settings → Weather: cloud controls are disabled without an OWM key */
+#clouds-enabled-toggle:disabled + label,
+#cloud-opacity:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#clouds-key-message {
+  margin-top: 0;
+  color: #b26a00;
 }
 
 .form-group select {

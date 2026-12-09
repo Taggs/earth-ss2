@@ -531,12 +531,25 @@ input[type="range"] {
   vertical-align: middle;
 }
 
-#rotation-speed-value {
+#rotation-speed-value,
+#cloud-opacity-value {
   display: inline-block;
   width: 50px;
   text-align: right;
   font-size: 0.85em;
   color: rgba(0,0,0,0.5);
+}
+
+/* Settings → Weather: cloud controls are disabled without an OWM key */
+#clouds-enabled-toggle:disabled + label,
+#cloud-opacity:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#clouds-key-message {
+  margin-top: 0;
+  color: #b26a00;
 }
 
 .form-group select {

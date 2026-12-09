@@ -9,6 +9,7 @@ import {
   fillFromSnapshot,
   parseWorldBankIndicator,
 } from './countryLogic';
+import { CLOUD_TTL_MS, shouldRefreshClouds } from './cloudLogic';
 // Bundled population/GDP baseline (scripts/gen-worldbank-snapshot.mjs). Vite inlines
 // it into the JS bundle, so it is available instantly, offline, with no IPC.
 import worldBankSnapshotFile from '../data/static/worldbank-snapshot.json';
@@ -343,6 +344,77 @@ export async function fetchForecastData(cityName: string, iso2: string): Promise
     console.warn(`Forecast fetch failed for ${cityName},${iso2}:`, error);
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Cloud overlay (issue #5). The backend fetches + stitches the OWM clouds_new tiles
+// with the stored key (the key never reaches the webview) and caches one PNG.
+// ---------------------------------------------------------------------------
+
+export interface CloudImage {
+  image: ImageBitmap;
+  /** When the clouds were fetched (ms since epoch), or null if unknown. */
+  fetchedAtMs: number | null;
+}
+
+async function decodeCloudPng(bytes: ArrayBuffer | null | undefined): Promise<ImageBitmap | null> {
+  if (!bytes || bytes.byteLength === 0) return null;
+  // No premultiply / colour conversion: the shader reads the tiles' own alpha.
+  return createImageBitmap(new Blob([bytes], { type: 'image/png' }), {
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  });
+}
+
+async function getCloudFetchedAtMs(): Promise<number | null> {
+  try {
+    const meta = await invoke<{ fetched_at: number } | null>('get_cloud_meta');
+    return meta ? meta.fetched_at * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load the cloud layer image. Tiered: fresh file cache (< 3h) → fetch 16 OWM tiles →
+ * stale file cache (any age, offline fallback) → null (no layer at all).
+ * Pass `forceFetch` to skip the fresh-cache check (e.g. right after the key changed).
+ */
+export async function loadCloudTexture(forceFetch = false): Promise<CloudImage | null> {
+  const fetchedAtMs = await getCloudFetchedAtMs();
+
+  // 1. Fresh cache
+  if (!forceFetch && !shouldRefreshClouds(fetchedAtMs, Date.now(), CLOUD_TTL_MS)) {
+    try {
+      const bytes = await invoke<ArrayBuffer>('get_cloud_cache', { maxAgeSecs: Math.floor(CLOUD_TTL_MS / 1000) });
+      const image = await decodeCloudPng(bytes);
+      if (image) return { image, fetchedAtMs };
+    } catch (error) {
+      console.warn('Cloud cache read failed:', error);
+    }
+  }
+
+  // 2. Fetch (16 tile requests)
+  try {
+    const bytes = await invoke<ArrayBuffer>('fetch_cloud_tiles');
+    const image = await decodeCloudPng(bytes);
+    if (image) {
+      if (import.meta.env.DEV) console.log(`[clouds] fetched fresh tiles (${Math.round(bytes.byteLength / 1024)} KB)`);
+      return { image, fetchedAtMs: Date.now() };
+    }
+  } catch (error) {
+    console.warn('Cloud tile fetch failed, trying stale cache:', error);
+  }
+
+  // 3. Stale cache
+  try {
+    const bytes = await invoke<ArrayBuffer>('get_cloud_cache', { maxAgeSecs: null });
+    const image = await decodeCloudPng(bytes);
+    if (image) return { image, fetchedAtMs };
+  } catch (error) {
+    console.warn('Stale cloud cache read failed:', error);
+  }
+  return null;
 }
 
 // Rust backend response type (snake_case)

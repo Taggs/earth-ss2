@@ -10,6 +10,8 @@ import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink,
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
+import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
+import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -214,6 +216,11 @@ async function init() {
     newsEnabled = savedGlobePrefs.news_enabled ?? true;
     weatherEnabled = savedGlobePrefs.weather_enabled ?? true;
     applyTabVisibility();
+    void applyCloudSettings(globe, {
+      weatherEnabled,
+      cloudsEnabled: savedGlobePrefs.clouds_enabled ?? true,
+      opacity: savedGlobePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
+    });
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
 
@@ -239,6 +246,8 @@ interface GlobePreferences {
   logo_link_url?: string;   // '' = logo not clickable
   news_enabled?: boolean;
   weather_enabled?: boolean;
+  clouds_enabled?: boolean;
+  cloud_opacity?: number;   // 0–100
 }
 
 // Set up settings modal handlers
@@ -266,6 +275,10 @@ async function setupSettingsModal() {
   const logoEnabledToggle = document.getElementById('logo-enabled-toggle') as HTMLInputElement | null;
   const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
   const logoLinkMessage = document.getElementById('logo-link-message');
+  const cloudsEnabledToggle = document.getElementById('clouds-enabled-toggle') as HTMLInputElement | null;
+  const cloudOpacityInput = document.getElementById('cloud-opacity') as HTMLInputElement | null;
+  const cloudOpacityValue = document.getElementById('cloud-opacity-value');
+  const cloudsKeyMessage = document.getElementById('clouds-key-message');
   const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.settings-tab'));
   const settingsPanels = Array.from(document.querySelectorAll<HTMLElement>('.settings-panel'));
 
@@ -396,12 +409,34 @@ async function setupSettingsModal() {
     });
   }
 
+  // Cloud controls (Settings → Weather) need an OWM key; they follow the key field live.
+  function updateCloudControls() {
+    const hasKey = !!weatherApiKeyInput?.value.trim();
+    if (cloudsEnabledToggle) cloudsEnabledToggle.disabled = !hasKey;
+    if (cloudOpacityInput) cloudOpacityInput.disabled = !hasKey;
+    if (cloudsKeyMessage) cloudsKeyMessage.hidden = hasKey;
+  }
+  function setCloudOpacityInput(pct: number) {
+    if (cloudOpacityInput) cloudOpacityInput.value = String(pct);
+    if (cloudOpacityValue) cloudOpacityValue.textContent = `${pct}%`;
+  }
+  weatherApiKeyInput?.addEventListener('input', updateCloudControls);
+  // Opacity previews live while dragging; Save keeps it, Cancel/close reverts.
+  cloudOpacityInput?.addEventListener('input', () => {
+    const pct = normalizeCloudOpacity(cloudOpacityInput.value);
+    if (cloudOpacityValue) cloudOpacityValue.textContent = `${pct}%`;
+    previewCloudOpacity(pct);
+  });
+
   // Load current preferences
   async function loadPreferences() {
     // Start from what's live, so a failed prefs read can't reset these on Save
     if (logoLinkInput) logoLinkInput.value = getLogoLink();
     if (newsEnabledToggle) newsEnabledToggle.checked = newsEnabled;
     if (weatherEnabledToggle) weatherEnabledToggle.checked = weatherEnabled;
+    const liveClouds = getCloudSettings();
+    if (cloudsEnabledToggle) cloudsEnabledToggle.checked = liveClouds.cloudsEnabled;
+    setCloudOpacityInput(liveClouds.opacity);
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
@@ -409,6 +444,7 @@ async function setupSettingsModal() {
     } catch (error) {
       console.error('Failed to load preferences:', error);
     }
+    updateCloudControls();
     try {
       const globePrefs = await invoke<GlobePreferences>('get_globe_preferences');
       if (rotationSpeedInput) {
@@ -421,6 +457,8 @@ async function setupSettingsModal() {
       if (logoEnabledToggle) logoEnabledToggle.checked = globePrefs.logo_enabled ?? true;
       if (newsEnabledToggle) newsEnabledToggle.checked = globePrefs.news_enabled ?? true;
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
+      if (cloudsEnabledToggle) cloudsEnabledToggle.checked = globePrefs.clouds_enabled ?? true;
+      setCloudOpacityInput(normalizeCloudOpacity(globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY));
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
@@ -440,12 +478,14 @@ async function setupSettingsModal() {
   // Close settings modal (X button)
   settingsCloseBtn.addEventListener('click', () => {
     resetLogoSetting();
+    revertCloudOpacity();
     settingsModal.classList.add('hidden');
   });
 
   // Cancel button
   settingsCancelBtn.addEventListener('click', () => {
     resetLogoSetting();
+    revertCloudOpacity();
     settingsModal.classList.add('hidden');
   });
 
@@ -477,6 +517,8 @@ async function setupSettingsModal() {
         logo_link_url: logoLink,
         news_enabled: newsEnabledToggle?.checked ?? true,
         weather_enabled: weatherEnabledToggle?.checked ?? true,
+        clouds_enabled: cloudsEnabledToggle?.checked ?? true,
+        cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
@@ -489,6 +531,11 @@ async function setupSettingsModal() {
       newsEnabled = globePrefs.news_enabled ?? true;
       weatherEnabled = globePrefs.weather_enabled ?? true;
       applyTabVisibility();
+      void applyCloudSettings(globe, {
+        weatherEnabled,
+        cloudsEnabled: globePrefs.clouds_enabled ?? true,
+        opacity: globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
+      });
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
@@ -524,6 +571,7 @@ async function setupSettingsModal() {
   settingsModal.addEventListener('click', (e) => {
     if (e.target === settingsModal) {
       resetLogoSetting();
+      revertCloudOpacity();
       settingsModal.classList.add('hidden');
     }
   });

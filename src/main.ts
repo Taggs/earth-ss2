@@ -10,6 +10,7 @@ import { getCountryData, getCountryBasics, formatNumber, formatCurrency, Country
 import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
+import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 
 let globe: Globe | null = null;
@@ -189,6 +190,9 @@ async function init() {
 
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
+
+  // Usage / exit hint at the bottom centre on mouse or touch (issue #21)
+  initExitHint(() => !!(window as any).__SCREENSAVER_RUN__);
 
   // Windows screensaver /c mode: open settings immediately when signaled by Rust backend
   window.addEventListener('screensaver-configure', () => {

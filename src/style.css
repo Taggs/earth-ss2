@@ -723,6 +723,32 @@ input[type="range"] {
 .brand-logo.corner-bottom-left  { bottom: 28px; left: 28px; }
 .brand-logo.corner-bottom-right { bottom: 28px; right: 28px; }
 
+/* Usage / exit hint, bottom centre (src/exitHint.ts). max-width is set from
+   exitHintMaxWidth() so it clears the logo in either bottom corner. */
+.exit-hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: #000;
+  color: #9e9e9e;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+  z-index: 4; /* same layer as the logo: above the globe, below callout/modals */
+}
+
+.exit-hint.visible {
+  opacity: 1;
+}
+
 /* Settings → Branding */
 .logo-setting {
   display: flex;

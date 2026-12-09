@@ -388,6 +388,45 @@ async function runPlan1(page) {
       ? pass(`T1.8i closing keeps the viewed longitude (moved ${drift.toFixed(3)} rad; camera azimuth was ${before.azimuth.toFixed(2)})`)
       : fail('T1.8i view jumped on close', `lon ${before.lon.toFixed(3)} → ${after.lon.toFixed(3)}, azimuth after ${after.azimuth.toFixed(4)}`);
   }
+
+  // T1.10 — usage / exit hint (issue #21): mouse movement reveals it bottom centre,
+  // clear of the logo; it fades ~3s after input stops; never shown over Settings.
+  const hintState = () => page.$eval('#exit-hint', e => ({
+    visible: e.classList.contains('visible'),
+    opacity: getComputedStyle(e).opacity,
+    text: e.textContent || '',
+    rect: e.getBoundingClientRect().toJSON(),
+  }));
+  await page.mouse.move(400, 300);
+  await page.mouse.move(430, 320, { steps: 3 });
+  await page.waitForTimeout(700); // 0.5s fade-in
+  const shown = await hintState();
+  (shown.visible && shown.opacity === '1' && /Mouse drag to move/.test(shown.text) && /to exit\./.test(shown.text))
+    ? pass('T1.10a moving the mouse shows the usage / exit hint')
+    : fail('T1.10a exit hint', JSON.stringify(shown));
+  const vw = await page.evaluate(() => window.innerWidth);
+  Math.abs(shown.rect.left + shown.rect.width / 2 - vw / 2) <= 2
+    ? pass('T1.10b hint is centred horizontally')
+    : fail('T1.10b hint position', JSON.stringify(shown.rect));
+  const logoRect = await page.$eval('#brand-logo', e => e.getBoundingClientRect().toJSON());
+  const overlaps = logoRect.width > 0 && !(shown.rect.right <= logoRect.left || shown.rect.left >= logoRect.right ||
+    shown.rect.bottom <= logoRect.top || shown.rect.top >= logoRect.bottom);
+  !overlaps
+    ? pass('T1.10c hint does not overlap the logo')
+    : fail('T1.10c hint overlaps logo', `hint ${JSON.stringify(shown.rect)} logo ${JSON.stringify(logoRect)}`);
+  await page.waitForTimeout(3600); // 3s idle + 0.5s fade-out
+  const faded = await hintState();
+  (!faded.visible && faded.opacity === '0')
+    ? pass('T1.10d hint fades out ~3s after the mouse stops')
+    : fail('T1.10d hint still showing', JSON.stringify(faded));
+  await page.evaluate(() => document.getElementById('settings-modal')?.classList.remove('hidden'));
+  await page.mouse.move(460, 340, { steps: 3 });
+  await page.waitForTimeout(200);
+  const overSettings = await hintState();
+  await page.evaluate(() => document.getElementById('settings-modal')?.classList.add('hidden'));
+  !overSettings.visible
+    ? pass('T1.10e hint not shown while Settings is open')
+    : fail('T1.10e hint over Settings', JSON.stringify(overSettings));
 }
 
 // ─── Plan 2: News Fetching Overhaul ─────────────────────────────────────────

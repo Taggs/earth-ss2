@@ -4,9 +4,12 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   CountriesMetaFile,
   CountryMeta,
+  LiveStats,
+  StaleCountryCacheEntry,
   WorldBankSnapshotEntry,
   composeCountryData,
   fillFromSnapshot,
+  mergeStaleStats,
   parseWorldBankIndicator,
 } from './countryLogic';
 // Bundled population/GDP baseline (scripts/gen-worldbank-snapshot.mjs). Vite inlines
@@ -14,6 +17,8 @@ import {
 import worldBankSnapshotFile from '../data/static/worldbank-snapshot.json';
 
 const worldBankSnapshot = (worldBankSnapshotFile as { countries: Record<string, WorldBankSnapshotEntry> }).countries;
+/** When the snapshot was generated ("YYYY-MM-DD"); an expired cache entry newer than this beats it. */
+const worldBankSnapshotGenerated = (worldBankSnapshotFile as { _meta?: { generated?: string } })._meta?.generated;
 
 /**
  * Give up on a live World Bank request after this long. The API is erratic on CDN
@@ -236,12 +241,24 @@ export async function getCountryData(iso2Code: string): Promise<CountryData | nu
       ]);
     }
 
-    const countryData: CountryData = composeCountryData(iso2, meta, snapshot, { gdp, population });
+    const liveComplete = gdp !== undefined && population !== undefined;
+    let stats: LiveStats = { gdp, population };
+    if (!liveComplete) {
+      // Offline / timed out: an expired cache entry may hold newer figures than the
+      // bundled snapshot. Live > stale-but-newer-than-snapshot > snapshot.
+      try {
+        const stale = await invoke<StaleCountryCacheEntry | null>('get_stale_country_cache', { iso2 });
+        stats = mergeStaleStats(stats, stale, worldBankSnapshotGenerated);
+      } catch { /* non-Tauri env — snapshot only */ }
+    }
+
+    const countryData: CountryData = composeCountryData(iso2, meta, snapshot, stats);
 
     // Only cache a complete live result. Caching a timed-out or failed lookup would
     // pin this country to snapshot (or N/A) figures for the 30-day TTL; leaving it
-    // uncached means the next selection simply retries.
-    if (gdp !== undefined && population !== undefined) {
+    // uncached means the next selection simply retries. Stale figures are never
+    // written back either — that would reset their age.
+    if (liveComplete) {
       countryDataCache.set(iso2, countryData);
       invoke('set_country_cache', { iso2, data: countryData }).catch(() => {});
     }

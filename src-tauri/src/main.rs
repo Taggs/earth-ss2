@@ -13,6 +13,8 @@ use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
 mod screensaver;
+mod country_cache;
+use country_cache::CountryCacheEntry;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -297,12 +299,6 @@ struct NewsCache {
 }
 
 // Country data cache entry structure
-#[derive(Debug, Serialize, Deserialize, Clone)]
-struct CountryCacheEntry {
-    data: serde_json::Value,  // store as raw JSON — avoids tight coupling to CountryData shape
-    cached_at: u64,           // Unix timestamp seconds
-}
-
 // RSS feed list structure (matches rss-feeds.json)
 #[derive(Debug, Deserialize)]
 struct RssFeedList {
@@ -1026,37 +1022,50 @@ fn current_unix_ts() -> u64 {
         .as_secs()
 }
 
-// Get country data from file cache (returns None on miss or if entry is > 30 days old)
-#[tauri::command]
-async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("country-cache-v2.json");
-
+/// Read a cached country entry. With `max_age` (seconds), an older entry is a miss;
+/// without it, any age is returned (offline fallback).
+fn read_country_cache(app: &AppHandle, iso2: &str, max_age: Option<u64>) -> Result<Option<CountryCacheEntry>, String> {
+    let cache_file = get_cache_dir(app)?.join("country-cache-v2.json");
     if !cache_file.exists() {
         return Ok(None);
     }
-
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read country cache: {}", e))?;
-
-    let cache: HashMap<String, CountryCacheEntry> = serde_json::from_str(&cache_content)
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let mut cache: HashMap<String, CountryCacheEntry> = serde_json::from_str(&cache_content)
         .unwrap_or_default();
-
-    if let Some(entry) = cache.get(&iso2.to_uppercase()) {
-        let age_secs = current_unix_ts().saturating_sub(entry.cached_at);
-        if age_secs < 30 * 24 * 3600 {
-            return Ok(Some(entry.data.clone()));
+    let Some(entry) = cache.remove(&iso2.to_uppercase()) else {
+        return Ok(None);
+    };
+    if let Some(max_age) = max_age {
+        if current_unix_ts().saturating_sub(entry.cached_at) >= max_age {
+            return Ok(None);
         }
     }
-
-    Ok(None)  // miss or expired
+    Ok(Some(entry))
 }
 
-// Write country data to file cache
+// Get country data from file cache (returns None on miss or if entry is > 30 days old)
+#[tauri::command]
+async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
+    Ok(read_country_cache(&app, &iso2, Some(country_cache::TTL_SECS))?.map(|e| e.data))
+}
+
+// Get country data from file cache ignoring TTL (offline fallback). Returns `{ data, cached_at }`
+// so the frontend can tell whether the entry is newer than the bundled World Bank snapshot.
+#[tauri::command]
+async fn get_stale_country_cache(app: AppHandle, iso2: String) -> Result<Option<CountryCacheEntry>, String> {
+    read_country_cache(&app, &iso2, None)
+}
+
+// Write country data to file cache, pruned to valid ISO2 keys and at most country_cache::CAP entries
 #[tauri::command]
 async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("country-cache-v2.json");
+    let valid_keys = read_data_file(&app, "data/static/countries-meta.json")
+        .ok()
+        .and_then(|raw| country_cache::country_codes_from_meta(&raw));
     let _guard = lock_cache_writes();
 
     let mut cache: HashMap<String, CountryCacheEntry> = if cache_file.exists() {
@@ -1068,6 +1077,9 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
     };
 
     cache.insert(iso2.to_uppercase(), CountryCacheEntry { data, cached_at: current_unix_ts() });
+    // If the bundled metadata can't be read, skip key validation rather than wipe the cache.
+    let valid_keys = valid_keys.unwrap_or_else(|| cache.keys().cloned().collect());
+    country_cache::prune_country_cache(&mut cache, &valid_keys, country_cache::CAP);
 
     write_json_atomic(&cache_file, &cache)
 }
@@ -1431,6 +1443,7 @@ fn main() {
             get_globe_preferences,
             save_globe_preferences,
             get_country_cache,
+            get_stale_country_cache,
             set_country_cache,
             fetch_scraped_headlines,
             fetch_weather,

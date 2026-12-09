@@ -31,7 +31,7 @@ npm run build         # Creates optimized production build in dist/
 - **Frontend**: TypeScript + Three.js (3D globe) + Vite (build tool) + GSAP (animations)
 - **Backend**: Rust (Tauri v2) - handles file I/O, OS integration, API calls
 - **3D Rendering**: Three.js with custom geometry for country borders/fills, raycasting for click detection
-- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather).
+- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather + cloud tiles).
   Country metadata is **bundled**, not fetched — see Data Sources.
 
 ## High-Level Architecture
@@ -72,6 +72,7 @@ main.ts                         │                   │
    ```
    Scene
      ├─ Globe (SphereGeometry with Earth texture)
+     │    └─ cloudMesh (child → rotates with the globe; r = 1.012; only exists while a cloud image is loaded)
      ├─ bordersGroup (Line geometries for country borders)
      ├─ countriesGroup (Invisible Mesh geometries for raycasting)
      └─ Lights (Ambient + Directional)
@@ -117,10 +118,12 @@ earth-ss2/
 │   ├── dataService.ts       # Bundled country metadata + World Bank, weather, news
 │   ├── logo.ts / logoLogic.ts  # Custom logo overlay (DOM) / pure corner + sizing logic
 │   ├── countryLogic.ts      # Pure helpers: formatting, escaping, data composition (unit-tested)
+│   ├── clouds.ts / cloudLogic.ts  # Cloud overlay lifecycle / pure Mercator + TTL rules (tested)
 │   ├── types.ts             # TypeScript interfaces
 │   └── style.css            # UI styling
 ├── src-tauri/
 │   ├── src/main.rs          # Rust backend, Tauri commands
+│   ├── src/clouds.rs        # OWM clouds_new tile fetch + stitch + cache (issue #5)
 │   ├── tauri.conf.json      # Tauri configuration (permissions, window settings)
 │   └── Cargo.toml           # Rust dependencies
 ├── data/
@@ -185,14 +188,22 @@ earth-ss2/
 
 - **In-memory** `Map` cache for composed country data and flag blob URLs — fast within a session, lost on restart.
 - **File-based** persistent cache via Rust backend (all under `data/cache/`, which is git-ignored and recreated on demand):
-  - `country-cache-v2.json` — 30-day TTL, keyed by ISO2
+  - `country-cache-v2.json` — 30-day TTL, keyed by ISO2. Pruned on every write by
+    `country_cache::prune_country_cache` (`src-tauri/src/country_cache.rs`): keys not in
+    `countries-meta.json` are dropped, then the oldest by `cached_at` beyond 300 entries.
+    **Never evicted by TTL** — expired entries are what the stale fallback serves.
   - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
   - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
+  - `clouds-z2.png` + `clouds-meta.json` (`fetched_at`) — 3-hour TTL, one stitched 1024×1024 cloud image
 - Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
   city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
   collided in the cache (Victoria/SC vs Victoria/HK).
-- Stale-cache fallback: weather and news have a `get_stale_*_cache` variant that ignores
-  TTL for offline use. **Country data has no stale fallback yet** (see TODOs).
+- Stale-cache fallback: weather, news and country data each have a `get_stale_*_cache` variant
+  that ignores TTL for offline use. `get_stale_country_cache` returns `{ data, cached_at }`; when
+  the live World Bank lookup is incomplete, `getCountryData` uses its figures only if `cached_at`
+  is later than the snapshot's `_meta.generated` (`mergeStaleStats` in `countryLogic.ts`):
+  live > stale-but-newer-than-snapshot > snapshot. Stale figures are never written back (that
+  would reset their age).
 - A corrupt cache file is treated as a miss, not an error — the caller simply refetches.
 
 **News Fetching (tiered)**:
@@ -248,6 +259,13 @@ fetchNewsData(countryCode)
   a missing file falls back to `WeatherPreferences::default()` (correct `api_url`, empty keys),
   so the app runs fine without it.
 - `globe-preferences.json` — rotation speed, auto-select interval, temperature unit, day/night lighting
+  - Rotation is **time-based** (issue #23): `rotation_speed_rad_s` × frame delta (`THREE.Clock`, capped at 0.1s),
+    so speed no longer depends on refresh rate. Older files only have `rotation_speed` (rad/**frame**, tuned at
+    60fps); `GlobePreferences::migrated()` fills `rotation_speed_rad_s = rotation_speed × 60` when absent and
+    keeps writing the legacy field as `rad_s / 60` for older builds. Keyed on the new field's presence → can't double-migrate.
+  - The Settings slider is logarithmic in multiples of real Earth speed (`src/rotationSpeed.ts`): 0 = stopped,
+    100 = ×1 (2π / 86164.0905 s, exact), 500 = ×10000; it snaps within ±4 steps of the "Real Earth speed" tick.
+    The `left: calc(20% …)` tick position in style.css must match `REAL_TICK_FRACTION` (tested).
 
 ## Common Development Patterns
 
@@ -276,20 +294,38 @@ fetchNewsData(countryCode)
 
 ## Known Limitations & TODOs
 
-1. **Screensaver preview (`/p`) is a no-op**: Windows' little preview pane stays blank (rendering into a foreign
-   HWND is not implemented). `/s` and `/c` work.
+1. **Screensaver preview (`/p`) is a static image**: the Screen Saver Settings preview monitor shows a still globe
+   thumbnail, not the live globe. `src-tauri/src/preview.rs` paints `src-tauri/assets/preview.png` (embedded with
+   `include_bytes!`, regenerate with `scripts/gen-preview-png.ps1`) into a child of the given HWND with GDI
+   (`StretchDIBits`, HALFTONE, letterboxed). `main()` handles `/p <hwnd>` / `/p:<hwnd>` before
+   `relaunch_from_install_dir` and before Tauri starts, so no WebView and no second process; the child's
+   `WM_DESTROY` (Windows tears it down with the dialog) ends the process. Non-Windows: `/p` just exits 0.
 
-2. **Country cache gaps**: `country-cache-v2.json` (30-day TTL) exists and works, but:
-   - No **stale offline fallback** — `getCountryData` returns `null` on a cache miss when the
-     network is down. Add a `get_stale_country_cache` command and call it when the fetch fails.
-   - No **eviction policy** — the file grows without bound. Consider capping at ~250 entries
-     or evicting entries past their TTL.
-
-3. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
+2. **Weather**: the weather Tauri commands (`fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`,
+   `update_weather_cache`, `fetch_forecast`) power the callout Weather tab (current conditions + 5-day forecast).
 
    OWM lookups are **country-qualified** (`?q={city},{iso2}`) and cached to `data/cache/weather-cache-v2.json` (12h TTL, keyed by `{city},{ISO2}`). This is not cosmetic: querying by bare city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK, St Petersburg→US), and the bare name also collides in the cache (Victoria/SC vs Victoria/HK).
 
-   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. The icon half is gone; the fetch/cache half survives and is what powers the callout. Do not reinstate on-globe icons without first solving placement and scale. The remaining live work is the **cloud overlay** half of issue #5 — see `docs/research-cloud-overlay.md` (OpenWeatherMap `clouds_new` recommended over NASA GIBS).
+   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. Do not reinstate on-globe icons without first solving placement and scale (now issue #20).
+
+   **Cloud overlay (issue #5)** — OWM `clouds_new` tiles, **OWM key required** (no key → no clouds; a bundled
+   static fallback is a possible follow-up). See `docs/research-cloud-overlay.md` for why not NASA GIBS.
+   - Backend (`src-tauri/src/clouds.rs`): `fetch_cloud_tiles` fetches the 16 z=2 tiles with **reqwest** using the
+     stored key (the key never reaches the webview, and no HTTP capability scope is needed), stitches them to one
+     1024×1024 PNG (`png` crate), caches `clouds-z2.png` + `clouds-meta.json` atomically under `lock_cache_writes`,
+     and returns raw bytes (`tauri::ipc::Response`). Any failed tile = nothing cached. `get_cloud_cache(max_age_secs)`
+     (fresh or stale) and `get_cloud_meta`. Dev builds log the session's tile-request count.
+   - Frontend: `loadCloudTexture()` (dataService) = fresh cache → fetch → stale cache → null. `clouds.ts` decides
+     whether the layer exists (`weather_enabled && clouds_enabled && key`) and refreshes at most once per 3h TTL,
+     even when fetches fail. `globe.setCloudImage(null)` removes the mesh — never a blank sphere.
+   - Shader (`globe.ts`): reprojects the sphere's latitude to Web Mercator `v` (same formula as `mercatorV()` in
+     `cloudLogic.ts`; the unit test checks they match), discards beyond ±85.05°, alpha × `uOpacity`, darkened on
+     the night side with the shared sun uniforms. Texture `flipY = false` (PNG row 0 = north). `depthWrite: false`,
+     `renderOrder = -1` so labels (r 1.015, also transparent) draw over it; borders (1.005) show through.
+   - Settings → Weather: `clouds_enabled` (default on), `cloud_opacity` 0–100 (default 60) in `globe-preferences.json`.
+     Opacity previews live (`previewCloudOpacity`), Cancel reverts. Without a key the controls are disabled.
+   - Dev spike: `OWM_KEY=... CLOUDS_OUT=x.png cargo test live_cloud_stitch -- --ignored --nocapture` writes the
+     stitched PNG plus an opaque `.preview.png` for eyeballing.
 
 ### Completed (no longer TODO)
 
@@ -326,9 +362,17 @@ fetchNewsData(countryCode)
   Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
   `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
   re-applies live on Save. A city with both off shows a "turned off in Settings" message.
-- ✅ **Tabbed Settings**: 680px dialog, Branding / News / Weather / Globe tabs (`.settings-tab` / `.settings-panel`,
-  separate from the callout's `.tab-button`). Opens on Branding; arrow keys switch tabs. Hidden panels need a tab
-  click before Playwright can interact with their inputs.
+- ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Branding tabs (`.settings-tab` / `.settings-panel`,
+  separate from the callout's `.tab-button`). Opens on Globe (the most-used settings; Branding is one-time setup);
+  arrow keys switch tabs, wrapping at both ends. Hidden panels need a tab
+  click before Playwright can interact with their inputs. The footer shows `vX.Y.Z` (`#app-version`) from
+  `getVersion()` (tauri.conf.json), falling back to `__APP_VERSION__` (package.json, Vite `define`) in browser mode.
+- ✅ **Usage / exit hint**: `#exit-hint`, bottom centre, grey on black: "Mouse drag to move, scroll to zoom, click to
+  select." + "Press any key to exit." in `/s` mode ("Press Esc to exit." otherwise — Esc closes the callout first).
+  Shown on mousemove/touchstart, fades `EXIT_HINT_IDLE_MS` (3s) after input stops; hidden while Settings or the
+  screensaver prompt is open (MutationObserver on their `hidden` class). `src/exitHint.ts` (DOM) +
+  `src/exitHintLogic.ts` (pure, tested). `exitHintMaxWidth()` reserves the logo box (`LOGO_INSET_PX` +
+  `logoBoxPx()`, mirroring `.brand-logo` CSS) on **both** sides, so a logo corner hop can never cause an overlap.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
@@ -361,6 +405,37 @@ Push a tag `vX.Y.Z` (after bumping `package.json`, `src-tauri/Cargo.toml`, `src-
 and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`. Then update the winget manifest
 (`Taggs.EarthScreensaver` in microsoft/winget-pkgs) with the new URL and SHA256.
 
+Workflow actions must run on Node 24 (Node 20 is deprecated on runners, issue #26): before bumping one,
+read `runs.using` in its `action.yml` at the new tag.
+
+**Self-update (issue #31, `tauri-plugin-updater`)** — installed apps fetch
+`https://github.com/Taggs/earth-ss2/releases/latest/download/latest.json`, verify the installer's
+**minisign** signature against `plugins.updater.pubkey` in `tauri.conf.json`, and run it (NSIS passive,
+UAC prompt). This signature is independent of Authenticode/SignPath.
+- **Repo secrets**: `TAURI_SIGNING_PRIVATE_KEY` (contents of the private key file) and
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty — the current key has no password). The release job fails
+  without the key rather than publish a release installed apps can't update to.
+- **Signing happens in the release job, not the build**: after SignPath (if active) the final installer is
+  signed with `tauri signer sign` (CLI version from `package-lock.json`), so the `.sig` covers the exact
+  bytes published. `bundle.createUpdaterArtifacts` is deliberately **not** set in `tauri.conf.json`, so a
+  local `npm run build` needs no key.
+- **`latest.json`** is generated in the release job: `version` (tag without `v`), `notes` (GitHub's generated
+  release notes, also used as the release body), `pub_date`, `platforms.windows-x86_64.{url, signature}`.
+  It is uploaded with the installer, its `.sig` and `SHA256SUMS.txt`.
+- **Pre-release tags** (`v1.3.0-rc.1`) are published as GitHub pre-releases; `releases/latest` skips them,
+  so they never reach installed apps (use them for manual updater tests).
+- ⚠️ **Back up the private key offline** (owner's copy: `~/.tauri/earth-ss2.key`). If it is lost, every
+  existing install can never update again — a new key means users must reinstall manually. Never commit it.
+- App side: `src/updater.ts` (plugin + banner) and `src/updateLogic.ts` (pure, tested). Checks only on a
+  normal launch (never `/s` `/c` `/p`), at most once per calendar day (`last_update_check` in
+  `globe-preferences.json`, written by `record_update_check` after a check completes and kept across Settings
+  saves), never in `npm run dev`. Downloads in the background, then a non-modal "Restart to update / Later"
+  banner — nothing installs without that click. Settings → Globe → Updates: `auto_update_check` toggle and
+  "Check now". Failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
+  so `System32\Earth Screensaver.scr` is refreshed.
+- The Rust crate and `@tauri-apps/plugin-updater` must share a major.minor (both 2.12) or `tauri build`
+  refuses with "version mismatched Tauri packages".
+
 ## Testing the Application
 
 **Automated E2E tests**:
@@ -372,16 +447,22 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 66 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+**Baseline: 78 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):
 ```bash
 node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
+node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
+node tests/clouds.test.mjs              # mercatorV (Mercator v, matches the shader), cloud refresh TTL
+cd src-tauri && cargo test cloud_tests  # tile stitching (synthetic 4×4 tiles → 1024² in XYZ order)
+node tests/update-check.test.mjs        # self-update: once per day, never in /s /c /p, never when disabled
 cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, size cap)
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms
 node tests/sun.test.cjs                 # subsolar point: declination, equation of time
+node tests/rotation-speed.test.mjs      # log rotation slider: monotonic, round-trips, real-speed tick exact
+cd src-tauri && cargo test legacy_rotation_speed   # rad/frame → rad/s prefs migration runs once
 node tests/regression.test.mjs          # guards the REST Countries / callout fallback bugs
 node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 countries
 ```

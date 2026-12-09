@@ -13,6 +13,10 @@ use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
 mod screensaver;
+mod preview;
+mod country_cache;
+use country_cache::CountryCacheEntry;
+mod clouds;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -69,7 +73,16 @@ struct OpenWeatherCondition {
 // Globe behavior preferences structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct GlobePreferences {
+    /// Legacy: radians per animation frame (frame-rate dependent). Still written,
+    /// as `rotation_speed_rad_s / 60`, so an older build reading the file keeps
+    /// the same speed. The frontend uses `rotation_speed_rad_s`.
+    #[serde(default = "default_legacy_rotation_speed")]
     rotation_speed: f64,
+    /// Rotation speed in radians per second (issue #23). Absent in files saved by
+    /// older builds; `migrated()` then derives it from `rotation_speed` × 60.
+    /// The migration keys on this field's presence, so it can never run twice.
+    #[serde(default)]
+    rotation_speed_rad_s: Option<f64>,
     auto_select_interval: u32,
     // temperature_unit removed — weather feature is TODO: add as overlay
     #[serde(default)]
@@ -89,9 +102,43 @@ struct GlobePreferences {
     news_enabled: bool,
     #[serde(default = "default_true")]
     weather_enabled: bool,
+    // Cloud overlay (Settings → Weather, issue #5). Needs an OWM key and weather_enabled.
+    #[serde(default = "default_true")]
+    clouds_enabled: bool,
+    /// 0–100 (%), multiplies the tiles' baked-in alpha.
+    #[serde(default = "default_cloud_opacity")]
+    cloud_opacity: u32,
+    // Self-update (issue #31, Settings → Globe). Checked at most once per calendar day.
+    #[serde(default = "default_true")]
+    auto_update_check: bool,
+    /// Local date (YYYY-MM-DD) of the last completed update check; "" = never.
+    #[serde(default)]
+    last_update_check: String,
 }
 
 fn default_true() -> bool { true }
+fn default_cloud_opacity() -> u32 { 60 }
+
+/// Old per-frame speeds were tuned on 60Hz displays; ×60 keeps their apparent speed.
+const LEGACY_FRAMES_PER_SECOND: f64 = 60.0;
+fn default_legacy_rotation_speed() -> f64 { 0.001 }
+
+impl GlobePreferences {
+    /// Fill `rotation_speed_rad_s` from the legacy per-frame value when absent (or
+    /// invalid), and keep the legacy field in step with it for older builds.
+    fn migrated(mut self) -> Self {
+        let rad_s = match self.rotation_speed_rad_s {
+            Some(v) if v.is_finite() && v >= 0.0 => v,
+            _ if self.rotation_speed.is_finite() && self.rotation_speed >= 0.0 => {
+                self.rotation_speed * LEGACY_FRAMES_PER_SECOND
+            }
+            _ => default_legacy_rotation_speed() * LEGACY_FRAMES_PER_SECOND,
+        };
+        self.rotation_speed_rad_s = Some(rad_s);
+        self.rotation_speed = rad_s / LEGACY_FRAMES_PER_SECOND;
+        self
+    }
+}
 
 fn default_day_night() -> bool { true }  // marquee feature on by default
 fn default_logo_enabled() -> bool { true }
@@ -120,7 +167,8 @@ fn validate_logo_link(url: &str) -> Result<(), String> {
 impl Default for GlobePreferences {
     fn default() -> Self {
         Self {
-            rotation_speed: 0.001,
+            rotation_speed: default_legacy_rotation_speed(),
+            rotation_speed_rad_s: Some(default_legacy_rotation_speed() * LEGACY_FRAMES_PER_SECOND),
             auto_select_interval: 20,
             temperature_unit: String::new(),
             day_night_lighting: default_day_night(),
@@ -128,6 +176,10 @@ impl Default for GlobePreferences {
             logo_link_url: default_logo_link_url(),
             news_enabled: true,
             weather_enabled: true,
+            clouds_enabled: true,
+            cloud_opacity: default_cloud_opacity(),
+            auto_update_check: true,
+            last_update_check: String::new(),
         }
     }
 }
@@ -145,16 +197,43 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
     let prefs_content = fs::read_to_string(&prefs_file)
         .map_err(|e| format!("Failed to read globe preferences: {}", e))?;
 
-    serde_json::from_str(&prefs_content)
+    serde_json::from_str::<GlobePreferences>(&prefs_content)
+        .map(GlobePreferences::migrated)
         .map_err(|e| format!("Failed to parse globe preferences: {}", e))
 }
 
 // Save globe preferences
 #[tauri::command]
-async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
+async fn save_globe_preferences(app: AppHandle, mut prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
+    // The Settings form doesn't carry `last_update_check`; keep the stored date so
+    // saving settings doesn't trigger a second update check the same day.
+    if prefs.last_update_check.is_empty() {
+        if let Ok(stored) = get_globe_preferences(app.clone()) {
+            prefs.last_update_check = stored.last_update_check;
+        }
+    }
+    prefs.cloud_opacity = prefs.cloud_opacity.min(100);
+    let prefs = prefs.migrated();
     let config_dir = get_config_dir(&app)?;
     write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
+}
+
+/// Record that the daily update check ran (issue #31). `date` is the frontend's local
+/// calendar date, YYYY-MM-DD.
+#[tauri::command]
+async fn record_update_check(app: AppHandle, date: String) -> Result<(), String> {
+    if !is_iso_date(&date) {
+        return Err(format!("Invalid update-check date: {}", date));
+    }
+    let mut prefs = get_globe_preferences(app.clone()).unwrap_or_default();
+    prefs.last_update_check = date;
+    let config_dir = get_config_dir(&app)?;
+    write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
+}
+
+fn is_iso_date(s: &str) -> bool {
+    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok() && s.len() == 10
 }
 
 // ---------------------------------------------------------------------------
@@ -264,6 +343,66 @@ mod logo_tests {
         assert!(p.logo_enabled);
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
         assert!(p.news_enabled && p.weather_enabled);
+        assert!(p.clouds_enabled);
+        assert_eq!(p.cloud_opacity, 60);
+    }
+
+    #[test]
+    fn legacy_rotation_speed_migrates_to_rad_per_second_once() {
+        // Old file: per-frame speed only → ×60 (same apparent speed at 60fps).
+        let old: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.002,"auto_select_interval":20}"#).unwrap();
+        assert_eq!(old.rotation_speed_rad_s, None);
+        let m = old.migrated();
+        assert!((m.rotation_speed_rad_s.unwrap() - 0.12).abs() < 1e-12);
+
+        // Save → load round trip: the new field is present, so no second ×60.
+        let json = serde_json::to_string(&m).unwrap();
+        let again: GlobePreferences = serde_json::from_str(&json).unwrap();
+        let again = again.migrated().migrated();
+        assert!((again.rotation_speed_rad_s.unwrap() - 0.12).abs() < 1e-12);
+        assert!((again.rotation_speed - 0.002).abs() < 1e-12);
+
+        // New file: rad/s wins, and the legacy field is rewritten to match.
+        let new: GlobePreferences = serde_json::from_str(
+            r#"{"rotation_speed":0.004,"rotation_speed_rad_s":7.2921159e-5,"auto_select_interval":20}"#,
+        )
+        .unwrap();
+        let new = new.migrated();
+        assert_eq!(new.rotation_speed_rad_s, Some(7.2921159e-5));
+        assert!((new.rotation_speed - 7.2921159e-5 / 60.0).abs() < 1e-18);
+
+        // Stopped stays stopped; an invalid rad/s falls back to the legacy value.
+        let stopped: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.0,"auto_select_interval":20}"#).unwrap();
+        assert_eq!(stopped.migrated().rotation_speed_rad_s, Some(0.0));
+        let bad: GlobePreferences = serde_json::from_str(
+            r#"{"rotation_speed":0.001,"rotation_speed_rad_s":-1,"auto_select_interval":20}"#,
+        )
+        .unwrap();
+        assert!((bad.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+
+        // Defaults (no prefs file) and a file without any rotation field.
+        assert!((GlobePreferences::default().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+        let bare: GlobePreferences = serde_json::from_str(r#"{"auto_select_interval":20}"#).unwrap();
+        assert!((bare.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+    }
+
+    #[test]
+    fn older_globe_prefs_get_update_defaults() {
+        let p: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.001,"auto_select_interval":20}"#).unwrap();
+        assert!(p.auto_update_check);
+        assert_eq!(p.last_update_check, "");
+    }
+
+    #[test]
+    fn update_check_date_must_be_iso() {
+        assert!(is_iso_date("2026-12-09"));
+        assert!(!is_iso_date("2026-12-9"));
+        assert!(!is_iso_date("2026-13-01"));
+        assert!(!is_iso_date(""));
+        assert!(!is_iso_date("2026-12-09T00:00:00Z"));
     }
 }
 
@@ -297,12 +436,6 @@ struct NewsCache {
 }
 
 // Country data cache entry structure
-#[derive(Debug, Serialize, Deserialize, Clone)]
-struct CountryCacheEntry {
-    data: serde_json::Value,  // store as raw JSON — avoids tight coupling to CountryData shape
-    cached_at: u64,           // Unix timestamp seconds
-}
-
 // RSS feed list structure (matches rss-feeds.json)
 #[derive(Debug, Deserialize)]
 struct RssFeedList {
@@ -1026,37 +1159,50 @@ fn current_unix_ts() -> u64 {
         .as_secs()
 }
 
-// Get country data from file cache (returns None on miss or if entry is > 30 days old)
-#[tauri::command]
-async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
-    let cache_dir = get_cache_dir(&app)?;
-    let cache_file = cache_dir.join("country-cache-v2.json");
-
+/// Read a cached country entry. With `max_age` (seconds), an older entry is a miss;
+/// without it, any age is returned (offline fallback).
+fn read_country_cache(app: &AppHandle, iso2: &str, max_age: Option<u64>) -> Result<Option<CountryCacheEntry>, String> {
+    let cache_file = get_cache_dir(app)?.join("country-cache-v2.json");
     if !cache_file.exists() {
         return Ok(None);
     }
-
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read country cache: {}", e))?;
-
-    let cache: HashMap<String, CountryCacheEntry> = serde_json::from_str(&cache_content)
+    // A corrupt cache is a miss, not an error — the caller just refetches.
+    let mut cache: HashMap<String, CountryCacheEntry> = serde_json::from_str(&cache_content)
         .unwrap_or_default();
-
-    if let Some(entry) = cache.get(&iso2.to_uppercase()) {
-        let age_secs = current_unix_ts().saturating_sub(entry.cached_at);
-        if age_secs < 30 * 24 * 3600 {
-            return Ok(Some(entry.data.clone()));
+    let Some(entry) = cache.remove(&iso2.to_uppercase()) else {
+        return Ok(None);
+    };
+    if let Some(max_age) = max_age {
+        if current_unix_ts().saturating_sub(entry.cached_at) >= max_age {
+            return Ok(None);
         }
     }
-
-    Ok(None)  // miss or expired
+    Ok(Some(entry))
 }
 
-// Write country data to file cache
+// Get country data from file cache (returns None on miss or if entry is > 30 days old)
+#[tauri::command]
+async fn get_country_cache(app: AppHandle, iso2: String) -> Result<Option<serde_json::Value>, String> {
+    Ok(read_country_cache(&app, &iso2, Some(country_cache::TTL_SECS))?.map(|e| e.data))
+}
+
+// Get country data from file cache ignoring TTL (offline fallback). Returns `{ data, cached_at }`
+// so the frontend can tell whether the entry is newer than the bundled World Bank snapshot.
+#[tauri::command]
+async fn get_stale_country_cache(app: AppHandle, iso2: String) -> Result<Option<CountryCacheEntry>, String> {
+    read_country_cache(&app, &iso2, None)
+}
+
+// Write country data to file cache, pruned to valid ISO2 keys and at most country_cache::CAP entries
 #[tauri::command]
 async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value) -> Result<(), String> {
     let cache_dir = get_cache_dir(&app)?;
     let cache_file = cache_dir.join("country-cache-v2.json");
+    let valid_keys = read_data_file(&app, "data/static/countries-meta.json")
+        .ok()
+        .and_then(|raw| country_cache::country_codes_from_meta(&raw));
     let _guard = lock_cache_writes();
 
     let mut cache: HashMap<String, CountryCacheEntry> = if cache_file.exists() {
@@ -1068,6 +1214,9 @@ async fn set_country_cache(app: AppHandle, iso2: String, data: serde_json::Value
     };
 
     cache.insert(iso2.to_uppercase(), CountryCacheEntry { data, cached_at: current_unix_ts() });
+    // If the bundled metadata can't be read, skip key validation rather than wipe the cache.
+    let valid_keys = valid_keys.unwrap_or_else(|| cache.keys().cloned().collect());
+    country_cache::prune_country_cache(&mut cache, &valid_keys, country_cache::CAP);
 
     write_json_atomic(&cache_file, &cache)
 }
@@ -1322,7 +1471,7 @@ enum ScreensaverMode {
     Run,
     /// /c [hwnd] — show configuration dialog
     Configure,
-    /// /p <hwnd> — preview in the given parent window (stub: exit immediately)
+    /// /p <hwnd> — preview in the given parent window (static thumbnail, see preview.rs)
     Preview,
 }
 
@@ -1374,21 +1523,28 @@ fn set_as_screensaver() -> Result<(), String> {
 fn main() {
     let mode = parse_screensaver_args();
 
+    // /p <hwnd> preview: paint a static globe thumbnail into the Screen Saver Settings
+    // window and exit when Windows destroys it. Handled here, in whichever copy Windows
+    // started (the image is embedded), so no install-dir relaunch and no WebView.
+    if mode == ScreensaverMode::Preview {
+        #[cfg(windows)]
+        {
+            let args: Vec<String> = std::env::args().skip(1).collect();
+            if let Some(parent) = preview::parse_preview_hwnd(&args) {
+                preview::run_preview(parent);
+            }
+        }
+        std::process::exit(0);
+    }
+
     // Started as the System32 `.scr` copy: run the installed exe instead (it has the
     // bundled data files next to it) and exit when it does.
-    screensaver::relaunch_from_install_dir(mode == ScreensaverMode::Preview);
+    screensaver::relaunch_from_install_dir();
 
     let launched_as_screensaver = std::env::args().skip(1).any(|a| {
         let l = a.to_lowercase();
         ["/s", "-s", "/c", "-c", "/p", "-p"].iter().any(|f| l.starts_with(f))
     });
-
-    // /p preview: Windows embeds the screensaver into a tiny preview pane.
-    // Full Tauri window rendering into an arbitrary HWND is non-trivial;
-    // exit gracefully so Windows shows a blank preview instead of crashing.
-    if mode == ScreensaverMode::Preview {
-        return;
-    }
 
     // /c configure: launch the app in a special configuration-only window.
     // The frontend detects the `?configure=1` query param and shows the
@@ -1406,6 +1562,7 @@ fn main() {
         .manage(LaunchedAsScreensaver(launched_as_screensaver))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             if let Some(window) = app.get_webview_window("main") {
                 if configure_flag {
@@ -1430,7 +1587,9 @@ fn main() {
             save_weather_preferences,
             get_globe_preferences,
             save_globe_preferences,
+            record_update_check,
             get_country_cache,
+            get_stale_country_cache,
             set_country_cache,
             fetch_scraped_headlines,
             fetch_weather,
@@ -1441,6 +1600,9 @@ fn main() {
             save_logo,
             load_logo,
             remove_logo,
+            clouds::fetch_cloud_tiles,
+            clouds::get_cloud_cache,
+            clouds::get_cloud_meta,
             get_screensaver_status,
             mark_screensaver_prompted,
             set_as_screensaver

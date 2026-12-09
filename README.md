@@ -14,6 +14,8 @@ city yourself to explore.
 - **News**: top 10 headlines for the selected country, falling back to world news. Click a headline to open it
   in your browser.
 - **Weather** (optional): click a city to see current conditions and a 5-day forecast.
+- **Live clouds** (optional): a translucent, near-real-time cloud layer from OpenWeatherMap wraps the globe and
+  turns with it, refreshed every 3 hours. Needs an OpenWeatherMap key; opacity is adjustable.
 - **Auto-tour**: a random country is selected on a timer. Your own clicks pause it.
 - **Logo**: the Adaptive logo by default, or upload your own square logo in Settings. It fades into a corner
   of the screen and moves to a different corner every time a country is selected, so it never burns into one
@@ -65,6 +67,8 @@ Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 | **Weather** | **Show weather** | Turn weather off to hide the Weather tab for cities; no weather is fetched. |
 | | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
 | | **Temperature unit** | °F or °C. |
+| | **Show clouds** | Live cloud layer on the globe (on by default; needs an OpenWeatherMap key). Turning weather off also removes it. |
+| | **Cloud opacity** | 0–100 % (default 60). Previews live while you drag. |
 | **Globe** | **Rotation speed** | How fast the globe spins. |
 | | **Auto-select interval** | Seconds between automatic country picks (default 20). |
 | | **Day/night lighting** | Toggle the real-time sunlight shading. |
@@ -110,6 +114,7 @@ Built with [Tauri](https://tauri.app) (Rust) and [Three.js](https://threejs.org)
 Country borders from [Natural Earth](https://www.naturalearthdata.com) (public domain). Country metadata from
 [mledoze/countries](https://github.com/mledoze/countries) (ODbL). Population and GDP from the
 [World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
+Weather and cloud tiles from [OpenWeatherMap](https://openweathermap.org) (your own key).
 Full attributions are in [`NOTICE`](NOTICE).
 
 ## License
@@ -135,7 +140,7 @@ nothing but the country or city being displayed (and your own API keys, if you a
 - World Bank Open Data (population and GDP), flagcdn.com (flags)
 - The news feeds listed in [`data/rss-feeds.json`](data/rss-feeds.json) and
   [`data/scrape-targets.json`](data/scrape-targets.json), and NewsAPI.org if you add a key
-- OpenWeatherMap, only if you add a key
+- OpenWeatherMap (city weather and cloud map tiles), only if you add a key
 
 News and weather can each be turned off in Settings, which stops those requests.
 

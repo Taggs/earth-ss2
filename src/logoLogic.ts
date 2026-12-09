@@ -11,6 +11,17 @@ export type LogoCorner = (typeof LOGO_CORNERS)[number];
 /** Fade duration for the logo, in ms. Must match `.brand-logo` in style.css. */
 export const LOGO_FADE_MS = 500;
 
+/** Gap between the logo and the screen edges, in px. Must match `.brand-logo.corner-*` in style.css. */
+export const LOGO_INSET_PX = 28;
+
+/**
+ * On-screen size of the logo box, in px, for a viewport of `width`×`height`.
+ * Mirrors `.brand-logo { width: clamp(64px, 10vmin, 160px) }` in style.css (tested).
+ */
+export function logoBoxPx(width: number, height: number): number {
+  return Math.min(160, Math.max(64, Math.min(width, height) * 0.1));
+}
+
 /** Longest side of the stored logo, in px. Larger uploads are scaled down. */
 export const LOGO_MAX_PX = 512;
 

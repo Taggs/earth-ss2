@@ -137,6 +137,48 @@ export function composeCountryData(
   };
 }
 
+/** An expired country-cache entry, as returned by the `get_stale_country_cache` command. */
+export interface StaleCountryCacheEntry {
+  data: { population?: number | null; gdp?: number | null };
+  /** Unix timestamp (seconds) when the entry was written. */
+  cached_at: number;
+}
+
+/**
+ * Timestamp (ms) a cache entry must be later than to count as newer than the snapshot.
+ * A date-only `generated` ("2026-11-03") gives no time of day, so the end of that UTC day
+ * is used: an entry cached the same day might predate the snapshot. NaN if unparseable.
+ */
+export function snapshotGeneratedMs(generated: string | undefined): number {
+  if (!generated) return NaN;
+  const ms = Date.parse(generated);
+  if (Number.isNaN(ms)) return NaN;
+  return /^\d{4}-\d{2}-\d{2}$/.test(generated) ? ms + 24 * 3600 * 1000 - 1 : ms;
+}
+
+/**
+ * Population/GDP to use when the live World Bank lookup came back incomplete.
+ * Precedence per figure: live > expired cache entry (only if cached after the snapshot
+ * was generated) > snapshot. Returns stats for composeCountryData's `live` argument, so
+ * the snapshot still fills whatever is left. A stale entry older than the snapshot (or an
+ * unknown snapshot date) is ignored: the snapshot is at least as recent.
+ */
+export function mergeStaleStats(
+  live: LiveStats,
+  stale: StaleCountryCacheEntry | null | undefined,
+  snapshotGenerated: string | undefined,
+): LiveStats {
+  const generatedMs = snapshotGeneratedMs(snapshotGenerated);
+  const staleIsNewer =
+    !!stale && typeof stale.cached_at === 'number' && !Number.isNaN(generatedMs) &&
+    stale.cached_at * 1000 > generatedMs;
+  if (!staleIsNewer) return live;
+  return {
+    population: live.population ?? stale!.data?.population ?? undefined,
+    gdp: live.gdp ?? stale!.data?.gdp ?? undefined,
+  };
+}
+
 /** Fill population/GDP gaps in a previously cached record from the snapshot. */
 export function fillFromSnapshot<T extends { population?: number; gdp?: number }>(
   data: T,

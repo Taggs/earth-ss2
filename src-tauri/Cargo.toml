@@ -16,6 +16,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-http = "2"
 tauri-plugin-shell = "2"
+tauri-plugin-updater = "2.12"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1", features = ["full"] }
@@ -24,6 +25,9 @@ chrono = "0.4"
 rss = "2.0"
 futures = "0.3"
 scraper = "0.20"
+png = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
+# /p preview: paint a static thumbnail into the Screen Saver Settings window with GDI.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader"] }

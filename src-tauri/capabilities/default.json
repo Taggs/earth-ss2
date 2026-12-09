@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Core, shell-open, and scoped HTTP access for the main window",
+  "description": "Core, shell-open, updater, and scoped HTTP access for the main window",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-close",
     "shell:allow-open",
+    "updater:default",
     {
       "identifier": "http:default",
       "allow": [

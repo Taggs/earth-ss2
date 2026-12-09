@@ -2,6 +2,7 @@ import './style.css';
 import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getVersion } from '@tauri-apps/api/app';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
@@ -9,7 +10,12 @@ import { getCountryData, getCountryBasics, formatNumber, formatCurrency, Country
 import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
+import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
+import { DEFAULT_ROTATION_RAD_S, legacyPerFrameToRadPerSec, positionToSpeed, speedToPosition, snapPosition, formatSpeedMultiple } from './rotationSpeed';
+import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
+import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
+import { initUpdater, initUpdateSettings } from './updater';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -185,9 +191,13 @@ async function init() {
 
   // Set up settings modal
   setupSettingsModal();
+  initUpdateSettings();
 
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
+
+  // Usage / exit hint at the bottom centre on mouse or touch (issue #21)
+  initExitHint(() => !!(window as any).__SCREENSAVER_RUN__);
 
   // Windows screensaver /c mode: open settings immediately when signaled by Rust backend
   window.addEventListener('screensaver-configure', () => {
@@ -208,14 +218,21 @@ async function init() {
   // Apply saved globe preferences on startup
   try {
     const savedGlobePrefs = await invoke<GlobePreferences>('get_globe_preferences');
-    globe?.setRotationSpeed(savedGlobePrefs.rotation_speed);
+    globe?.setRotationSpeed(rotationRadPerSec(savedGlobePrefs));
     if (savedGlobePrefs.temperature_unit) temperatureUnit = savedGlobePrefs.temperature_unit;
     globe?.setDayNightLighting(savedGlobePrefs.day_night_lighting ?? true);
     newsEnabled = savedGlobePrefs.news_enabled ?? true;
     weatherEnabled = savedGlobePrefs.weather_enabled ?? true;
     applyTabVisibility();
+    void applyCloudSettings(globe, {
+      weatherEnabled,
+      cloudsEnabled: savedGlobePrefs.clouds_enabled ?? true,
+      opacity: savedGlobePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
+    });
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
+    // Daily self-update check (issue #31): background, normal launches only
+    void initUpdater({ enabled: savedGlobePrefs.auto_update_check ?? true, lastCheck: savedGlobePrefs.last_update_check });
 
   } catch (error) {
     console.error('Failed to load globe preferences on startup:', error);
@@ -231,7 +248,8 @@ interface WeatherPreferences {
 
 // Globe preferences interface
 interface GlobePreferences {
-  rotation_speed: number;
+  rotation_speed: number;          // legacy rad/frame — kept in step for older builds
+  rotation_speed_rad_s?: number;   // rad/s (issue #23); the backend fills it in on load
   auto_select_interval: number;
   temperature_unit?: string;
   day_night_lighting?: boolean;
@@ -239,6 +257,17 @@ interface GlobePreferences {
   logo_link_url?: string;   // '' = logo not clickable
   news_enabled?: boolean;
   weather_enabled?: boolean;
+  clouds_enabled?: boolean;
+  cloud_opacity?: number;   // 0–100
+  auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
+  last_update_check?: string;   // YYYY-MM-DD; written by the backend, kept on Save
+}
+
+/** Rotation speed in rad/s, falling back to the legacy per-frame field (×60). */
+function rotationRadPerSec(prefs: Partial<GlobePreferences>): number {
+  if (typeof prefs.rotation_speed_rad_s === 'number') return prefs.rotation_speed_rad_s;
+  if (typeof prefs.rotation_speed === 'number') return legacyPerFrameToRadPerSec(prefs.rotation_speed);
+  return DEFAULT_ROTATION_RAD_S;
 }
 
 // Set up settings modal handlers
@@ -266,8 +295,20 @@ async function setupSettingsModal() {
   const logoEnabledToggle = document.getElementById('logo-enabled-toggle') as HTMLInputElement | null;
   const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
   const logoLinkMessage = document.getElementById('logo-link-message');
+  const cloudsEnabledToggle = document.getElementById('clouds-enabled-toggle') as HTMLInputElement | null;
+  const cloudOpacityInput = document.getElementById('cloud-opacity') as HTMLInputElement | null;
+  const cloudOpacityValue = document.getElementById('cloud-opacity-value');
+  const cloudsKeyMessage = document.getElementById('clouds-key-message');
   const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.settings-tab'));
   const settingsPanels = Array.from(document.querySelectorAll<HTMLElement>('.settings-panel'));
+
+  // Version in the Settings footer: tauri.conf.json via getVersion(); package.json
+  // (Vite define) when there is no Tauri IPC (browser mode / E2E).
+  const appVersionEl = document.getElementById('app-version');
+  if (appVersionEl) {
+    appVersionEl.textContent = `v${__APP_VERSION__}`;
+    getVersion().then(v => { if (v) appVersionEl.textContent = `v${v}`; }).catch(() => {});
+  }
 
   // Settings sections sit behind tabs; only the active panel is shown.
   function showSettingsTab(name: string, focus = false) {
@@ -389,12 +430,51 @@ async function setupSettingsModal() {
     return;
   }
 
-  // Update rotation speed display in real-time
-  if (rotationSpeedInput && rotationSpeedValue) {
+  // Rotation slider is logarithmic (positions, not radians) and snaps onto the
+  // "Real Earth speed" tick. The saved speed is kept exactly unless the slider moves,
+  // so opening Settings and saving never nudges it to the nearest slider step.
+  let loadedRotationSpeed = DEFAULT_ROTATION_RAD_S;
+  const showRotationSpeed = (radPerSec: number) => {
+    if (rotationSpeedValue) rotationSpeedValue.textContent = formatSpeedMultiple(radPerSec);
+  };
+  const setRotationSlider = (radPerSec: number) => {
+    loadedRotationSpeed = radPerSec;
+    if (rotationSpeedInput) rotationSpeedInput.value = String(speedToPosition(radPerSec));
+    showRotationSpeed(radPerSec);
+  };
+  const sliderRotationSpeed = (): number => {
+    if (!rotationSpeedInput) return loadedRotationSpeed;
+    const pos = parseInt(rotationSpeedInput.value, 10);
+    return pos === speedToPosition(loadedRotationSpeed) ? loadedRotationSpeed : positionToSpeed(pos);
+  };
+  if (rotationSpeedInput) {
     rotationSpeedInput.addEventListener('input', () => {
-      rotationSpeedValue.textContent = rotationSpeedInput.value;
+      const pos = parseInt(rotationSpeedInput.value, 10);
+      const snapped = snapPosition(pos);
+      if (snapped !== pos) rotationSpeedInput.value = String(snapped);
+      showRotationSpeed(sliderRotationSpeed());
     });
   }
+  setRotationSlider(DEFAULT_ROTATION_RAD_S);
+
+  // Cloud controls (Settings → Weather) need an OWM key; they follow the key field live.
+  function updateCloudControls() {
+    const hasKey = !!weatherApiKeyInput?.value.trim();
+    if (cloudsEnabledToggle) cloudsEnabledToggle.disabled = !hasKey;
+    if (cloudOpacityInput) cloudOpacityInput.disabled = !hasKey;
+    if (cloudsKeyMessage) cloudsKeyMessage.hidden = hasKey;
+  }
+  function setCloudOpacityInput(pct: number) {
+    if (cloudOpacityInput) cloudOpacityInput.value = String(pct);
+    if (cloudOpacityValue) cloudOpacityValue.textContent = `${pct}%`;
+  }
+  weatherApiKeyInput?.addEventListener('input', updateCloudControls);
+  // Opacity previews live while dragging; Save keeps it, Cancel/close reverts.
+  cloudOpacityInput?.addEventListener('input', () => {
+    const pct = normalizeCloudOpacity(cloudOpacityInput.value);
+    if (cloudOpacityValue) cloudOpacityValue.textContent = `${pct}%`;
+    previewCloudOpacity(pct);
+  });
 
   // Load current preferences
   async function loadPreferences() {
@@ -402,6 +482,9 @@ async function setupSettingsModal() {
     if (logoLinkInput) logoLinkInput.value = getLogoLink();
     if (newsEnabledToggle) newsEnabledToggle.checked = newsEnabled;
     if (weatherEnabledToggle) weatherEnabledToggle.checked = weatherEnabled;
+    const liveClouds = getCloudSettings();
+    if (cloudsEnabledToggle) cloudsEnabledToggle.checked = liveClouds.cloudsEnabled;
+    setCloudOpacityInput(liveClouds.opacity);
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
@@ -409,18 +492,20 @@ async function setupSettingsModal() {
     } catch (error) {
       console.error('Failed to load preferences:', error);
     }
+    updateCloudControls();
     try {
       const globePrefs = await invoke<GlobePreferences>('get_globe_preferences');
-      if (rotationSpeedInput) {
-        rotationSpeedInput.value = String(globePrefs.rotation_speed);
-        if (rotationSpeedValue) rotationSpeedValue.textContent = String(globePrefs.rotation_speed);
-      }
+      setRotationSlider(rotationRadPerSec(globePrefs));
       if (autoSelectIntervalInput) autoSelectIntervalInput.value = String(globePrefs.auto_select_interval);
       if (temperatureUnitSelect) temperatureUnitSelect.value = globePrefs.temperature_unit || 'F';
       if (dayNightToggle) dayNightToggle.checked = globePrefs.day_night_lighting ?? true;
       if (logoEnabledToggle) logoEnabledToggle.checked = globePrefs.logo_enabled ?? true;
       if (newsEnabledToggle) newsEnabledToggle.checked = globePrefs.news_enabled ?? true;
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
+      if (cloudsEnabledToggle) cloudsEnabledToggle.checked = globePrefs.clouds_enabled ?? true;
+      setCloudOpacityInput(normalizeCloudOpacity(globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY));
+      const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
+      if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
@@ -432,7 +517,7 @@ async function setupSettingsModal() {
     refreshScreensaverSettings();
     resetLogoSetting();
     setLogoLinkMessage('');
-    showSettingsTab('branding');
+    showSettingsTab('globe');
     await loadPreferences();
     settingsModal.classList.remove('hidden');
   });
@@ -440,12 +525,14 @@ async function setupSettingsModal() {
   // Close settings modal (X button)
   settingsCloseBtn.addEventListener('click', () => {
     resetLogoSetting();
+    revertCloudOpacity();
     settingsModal.classList.add('hidden');
   });
 
   // Cancel button
   settingsCancelBtn.addEventListener('click', () => {
     resetLogoSetting();
+    revertCloudOpacity();
     settingsModal.classList.add('hidden');
   });
 
@@ -453,7 +540,7 @@ async function setupSettingsModal() {
   settingsSaveBtn.addEventListener('click', async () => {
     const logoLink = normalizeLogoLink(logoLinkInput?.value);
     if (logoLink === null) {
-      showSettingsTab('branding');
+      showSettingsTab('globe');
       setLogoLinkMessage('Enter a web address such as www.example.com, or leave it blank.');
       logoLinkInput?.focus();
       return;
@@ -468,8 +555,10 @@ async function setupSettingsModal() {
       await invoke('save_weather_preferences', { prefs });
 
       const selectedUnit = temperatureUnitSelect?.value || 'F';
+      const rotationSpeed = sliderRotationSpeed();
       const globePrefs: GlobePreferences = {
-        rotation_speed: parseFloat(rotationSpeedInput?.value ?? '0.001'),
+        rotation_speed: rotationSpeed / 60,
+        rotation_speed_rad_s: rotationSpeed,
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
         temperature_unit: selectedUnit,
         day_night_lighting: dayNightToggle?.checked ?? true,
@@ -477,11 +566,15 @@ async function setupSettingsModal() {
         logo_link_url: logoLink,
         news_enabled: newsEnabledToggle?.checked ?? true,
         weather_enabled: weatherEnabledToggle?.checked ?? true,
+        clouds_enabled: cloudsEnabledToggle?.checked ?? true,
+        cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
+        auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
       // Apply changes immediately
-      globe?.setRotationSpeed(globePrefs.rotation_speed);
+      globe?.setRotationSpeed(rotationSpeed);
+      loadedRotationSpeed = rotationSpeed;
       globe?.setDayNightLighting(globePrefs.day_night_lighting ?? true);
       if (logoLinkInput) logoLinkInput.value = logoLink;
       setLogoLink(logoLink);
@@ -489,6 +582,11 @@ async function setupSettingsModal() {
       newsEnabled = globePrefs.news_enabled ?? true;
       weatherEnabled = globePrefs.weather_enabled ?? true;
       applyTabVisibility();
+      void applyCloudSettings(globe, {
+        weatherEnabled,
+        cloudsEnabled: globePrefs.clouds_enabled ?? true,
+        opacity: globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
+      });
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {
         stopAutoSelect();
@@ -524,6 +622,7 @@ async function setupSettingsModal() {
   settingsModal.addEventListener('click', (e) => {
     if (e.target === settingsModal) {
       resetLogoSetting();
+      revertCloudOpacity();
       settingsModal.classList.add('hidden');
     }
   });

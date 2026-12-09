@@ -4,6 +4,7 @@ import earcut from 'earcut';
 import type { CountryMesh, CameraAnimationConfig } from './types';
 import { subsolarPoint } from './sun.mjs';
 import { cappedCityScale } from './labelScale';
+import { DEFAULT_ROTATION_RAD_S } from './rotationSpeed';
 
 interface GeoJSONFeature {
   type: string;
@@ -53,7 +54,8 @@ export class Globe {
   private sunTimer: number | null = null;
   private bordersGroup: THREE.Group;
   private animationId: number | null = null;
-  private rotationSpeed: number = 0.001;
+  private rotationSpeed: number = DEFAULT_ROTATION_RAD_S; // rad/s (issue #23)
+  private rotationClock = new THREE.Clock();
   private globeRadius: number = 1;
   private countryMeshMap: Map<string, THREE.Mesh> = new Map();
   private countriesGroup: THREE.Group;
@@ -706,13 +708,18 @@ export class Globe {
   private animate = (): void => {
     this.animationId = requestAnimationFrame(this.animate);
 
+    // Time-based, so the speed doesn't depend on refresh rate (issue #23). Read the
+    // delta every frame, and cap it so a hidden/throttled tab doesn't jump on return.
+    const dt = Math.min(this.rotationClock.getDelta(), 0.1);
+
     // Rotate globe only if not paused, not animating camera, and user not dragging
     if (!this.isPaused && !this.isAnimating && !this._mouseIsDown) {
-      this.globe.rotation.y += this.rotationSpeed;
-      this.bordersGroup.rotation.y += this.rotationSpeed;
-      this.countriesGroup.rotation.y += this.rotationSpeed;
-      this.labelsGroup.rotation.y += this.rotationSpeed;
-      this.citiesGroup.rotation.y += this.rotationSpeed;
+      const step = this.rotationSpeed * dt;
+      this.globe.rotation.y += step;
+      this.bordersGroup.rotation.y += step;
+      this.countriesGroup.rotation.y += step;
+      this.labelsGroup.rotation.y += step;
+      this.citiesGroup.rotation.y += step;
     }
 
     // Read the camera's real distance rather than this.cameraDistance, which is
@@ -735,8 +742,9 @@ export class Globe {
     this.renderer.render(this.scene, this.camera);
   };
 
-  public setRotationSpeed(speed: number): void {
-    this.rotationSpeed = speed;
+  /** Speed in radians per second (not per frame). */
+  public setRotationSpeed(radPerSec: number): void {
+    this.rotationSpeed = Number.isFinite(radPerSec) && radPerSec >= 0 ? radPerSec : DEFAULT_ROTATION_RAD_S;
   }
 
   private onMouseDown(e: MouseEvent): void {

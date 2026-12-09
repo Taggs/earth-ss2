@@ -69,7 +69,16 @@ struct OpenWeatherCondition {
 // Globe behavior preferences structure
 #[derive(Debug, Serialize, Deserialize, Clone)]
 struct GlobePreferences {
+    /// Legacy: radians per animation frame (frame-rate dependent). Still written,
+    /// as `rotation_speed_rad_s / 60`, so an older build reading the file keeps
+    /// the same speed. The frontend uses `rotation_speed_rad_s`.
+    #[serde(default = "default_legacy_rotation_speed")]
     rotation_speed: f64,
+    /// Rotation speed in radians per second (issue #23). Absent in files saved by
+    /// older builds; `migrated()` then derives it from `rotation_speed` × 60.
+    /// The migration keys on this field's presence, so it can never run twice.
+    #[serde(default)]
+    rotation_speed_rad_s: Option<f64>,
     auto_select_interval: u32,
     // temperature_unit removed — weather feature is TODO: add as overlay
     #[serde(default)]
@@ -92,6 +101,27 @@ struct GlobePreferences {
 }
 
 fn default_true() -> bool { true }
+
+/// Old per-frame speeds were tuned on 60Hz displays; ×60 keeps their apparent speed.
+const LEGACY_FRAMES_PER_SECOND: f64 = 60.0;
+fn default_legacy_rotation_speed() -> f64 { 0.001 }
+
+impl GlobePreferences {
+    /// Fill `rotation_speed_rad_s` from the legacy per-frame value when absent (or
+    /// invalid), and keep the legacy field in step with it for older builds.
+    fn migrated(mut self) -> Self {
+        let rad_s = match self.rotation_speed_rad_s {
+            Some(v) if v.is_finite() && v >= 0.0 => v,
+            _ if self.rotation_speed.is_finite() && self.rotation_speed >= 0.0 => {
+                self.rotation_speed * LEGACY_FRAMES_PER_SECOND
+            }
+            _ => default_legacy_rotation_speed() * LEGACY_FRAMES_PER_SECOND,
+        };
+        self.rotation_speed_rad_s = Some(rad_s);
+        self.rotation_speed = rad_s / LEGACY_FRAMES_PER_SECOND;
+        self
+    }
+}
 
 fn default_day_night() -> bool { true }  // marquee feature on by default
 fn default_logo_enabled() -> bool { true }
@@ -120,7 +150,8 @@ fn validate_logo_link(url: &str) -> Result<(), String> {
 impl Default for GlobePreferences {
     fn default() -> Self {
         Self {
-            rotation_speed: 0.001,
+            rotation_speed: default_legacy_rotation_speed(),
+            rotation_speed_rad_s: Some(default_legacy_rotation_speed() * LEGACY_FRAMES_PER_SECOND),
             auto_select_interval: 20,
             temperature_unit: String::new(),
             day_night_lighting: default_day_night(),
@@ -145,7 +176,8 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
     let prefs_content = fs::read_to_string(&prefs_file)
         .map_err(|e| format!("Failed to read globe preferences: {}", e))?;
 
-    serde_json::from_str(&prefs_content)
+    serde_json::from_str::<GlobePreferences>(&prefs_content)
+        .map(GlobePreferences::migrated)
         .map_err(|e| format!("Failed to parse globe preferences: {}", e))
 }
 
@@ -153,6 +185,7 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 #[tauri::command]
 async fn save_globe_preferences(app: AppHandle, prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
+    let prefs = prefs.migrated();
     let config_dir = get_config_dir(&app)?;
     write_json_atomic(&config_dir.join("globe-preferences.json"), &prefs)
 }
@@ -264,6 +297,47 @@ mod logo_tests {
         assert!(p.logo_enabled);
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
         assert!(p.news_enabled && p.weather_enabled);
+    }
+
+    #[test]
+    fn legacy_rotation_speed_migrates_to_rad_per_second_once() {
+        // Old file: per-frame speed only → ×60 (same apparent speed at 60fps).
+        let old: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.002,"auto_select_interval":20}"#).unwrap();
+        assert_eq!(old.rotation_speed_rad_s, None);
+        let m = old.migrated();
+        assert!((m.rotation_speed_rad_s.unwrap() - 0.12).abs() < 1e-12);
+
+        // Save → load round trip: the new field is present, so no second ×60.
+        let json = serde_json::to_string(&m).unwrap();
+        let again: GlobePreferences = serde_json::from_str(&json).unwrap();
+        let again = again.migrated().migrated();
+        assert!((again.rotation_speed_rad_s.unwrap() - 0.12).abs() < 1e-12);
+        assert!((again.rotation_speed - 0.002).abs() < 1e-12);
+
+        // New file: rad/s wins, and the legacy field is rewritten to match.
+        let new: GlobePreferences = serde_json::from_str(
+            r#"{"rotation_speed":0.004,"rotation_speed_rad_s":7.2921159e-5,"auto_select_interval":20}"#,
+        )
+        .unwrap();
+        let new = new.migrated();
+        assert_eq!(new.rotation_speed_rad_s, Some(7.2921159e-5));
+        assert!((new.rotation_speed - 7.2921159e-5 / 60.0).abs() < 1e-18);
+
+        // Stopped stays stopped; an invalid rad/s falls back to the legacy value.
+        let stopped: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.0,"auto_select_interval":20}"#).unwrap();
+        assert_eq!(stopped.migrated().rotation_speed_rad_s, Some(0.0));
+        let bad: GlobePreferences = serde_json::from_str(
+            r#"{"rotation_speed":0.001,"rotation_speed_rad_s":-1,"auto_select_interval":20}"#,
+        )
+        .unwrap();
+        assert!((bad.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+
+        // Defaults (no prefs file) and a file without any rotation field.
+        assert!((GlobePreferences::default().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+        let bare: GlobePreferences = serde_json::from_str(r#"{"auto_select_interval":20}"#).unwrap();
+        assert!((bare.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
     }
 }
 

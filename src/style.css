@@ -539,6 +539,36 @@ input[type="range"] {
   color: rgba(0,0,0,0.5);
 }
 
+/* "Real Earth speed" tick under the rotation slider (issue #23). Same width as the
+   range input; 20% = REAL_TICK_FRACTION in rotationSpeed.ts, +4.8px corrects for
+   the ~16px thumb ((0.5 - 0.2) × 16px). */
+.rotation-speed-ticks {
+  position: relative;
+  width: calc(100% - 60px);
+  height: 1.6em;
+}
+
+.rotation-speed-tick {
+  position: absolute;
+  left: calc(20% + 4.8px);
+  transform: translateX(-50%);
+  padding-top: 6px;
+  font-size: 0.75em;
+  white-space: nowrap;
+  color: rgba(0,0,0,0.55);
+  cursor: help;
+}
+
+.rotation-speed-tick::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  background: rgba(0,0,0,0.45);
+}
+
 .form-group select {
   width: 100%;
   padding: 10px 12px;

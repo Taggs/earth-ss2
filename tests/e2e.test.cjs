@@ -210,23 +210,27 @@ async function runPlan1(page) {
   await page.click('#settings-btn');
   await page.waitForTimeout(300);
   const tabNames = await page.$$eval('.settings-tab', ts => ts.map(t => t.dataset.settingsTab));
-  JSON.stringify(tabNames) === JSON.stringify(['branding', 'news', 'weather', 'globe'])
-    ? pass('T1.8a Settings has Branding / News / Weather / Globe tabs')
+  JSON.stringify(tabNames) === JSON.stringify(['globe', 'news', 'weather', 'branding'])
+    ? pass('T1.8a Settings has Globe / News / Weather / Branding tabs')
     : fail('T1.8a settings tabs', `got [${tabNames}]`);
   const visiblePanels = async () => page.$$eval('.settings-panel', ps => ps.filter(p => !p.hidden && p.offsetParent !== null).map(p => p.dataset.settingsPanel));
-  JSON.stringify(await visiblePanels()) === '["branding"]'
-    ? pass('T1.8b only the Branding panel shows on open')
+  JSON.stringify(await visiblePanels()) === '["globe"]'
+    ? pass('T1.8b only the Globe panel shows on open')
     : fail('T1.8b', `visible panels: ${await visiblePanels()}`);
+  await page.click('.settings-tab[data-settings-tab="branding"]');
   await page.click('.settings-tab[data-settings-tab="globe"]');
   const afterClick = await visiblePanels();
   (JSON.stringify(afterClick) === '["globe"]' && await isVisible(page, '#rotation-speed'))
     ? pass('T1.8c clicking Globe tab shows only the Globe panel')
     : fail('T1.8c', `visible panels: ${afterClick}`);
   await page.focus('.settings-tab[data-settings-tab="globe"]');
-  await page.keyboard.press('ArrowRight'); // wraps to Branding
-  JSON.stringify(await visiblePanels()) === '["branding"]'
-    ? pass('T1.8d arrow keys move between tabs (wrapping)')
-    : fail('T1.8d', `visible panels: ${await visiblePanels()}`);
+  await page.keyboard.press('ArrowLeft'); // wraps back to Branding
+  const afterLeft = await visiblePanels();
+  await page.keyboard.press('ArrowRight'); // Branding wraps forward to Globe
+  const afterRight = await visiblePanels();
+  (JSON.stringify(afterLeft) === '["branding"]' && JSON.stringify(afterRight) === '["globe"]')
+    ? pass('T1.8d arrow keys move between tabs (wrapping both ways)')
+    : fail('T1.8d', `after ArrowLeft: ${afterLeft}; after ArrowRight: ${afterRight}`);
   const modalWidth = await page.$eval('#settings-modal .modal-content', e => e.getBoundingClientRect().width);
   modalWidth >= 600
     ? pass(`T1.8e settings dialog is wide (${Math.round(modalWidth)}px)`)
@@ -236,8 +240,8 @@ async function runPlan1(page) {
   await page.waitForTimeout(300);
   await page.click('#settings-btn');
   await page.waitForTimeout(300);
-  JSON.stringify(await visiblePanels()) === '["branding"]'
-    ? pass('T1.8f reopening Settings starts on Branding')
+  JSON.stringify(await visiblePanels()) === '["globe"]'
+    ? pass('T1.8f reopening Settings starts on Globe')
     : fail('T1.8f', `visible panels: ${await visiblePanels()}`);
 
   // T1.8g — News / Weather on/off toggles live in their own tabs, on by default

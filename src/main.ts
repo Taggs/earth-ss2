@@ -432,7 +432,7 @@ async function setupSettingsModal() {
     refreshScreensaverSettings();
     resetLogoSetting();
     setLogoLinkMessage('');
-    showSettingsTab('branding');
+    showSettingsTab('globe');
     await loadPreferences();
     settingsModal.classList.remove('hidden');
   });
@@ -453,7 +453,7 @@ async function setupSettingsModal() {
   settingsSaveBtn.addEventListener('click', async () => {
     const logoLink = normalizeLogoLink(logoLinkInput?.value);
     if (logoLink === null) {
-      showSettingsTab('branding');
+      showSettingsTab('globe');
       setLogoLinkMessage('Enter a web address such as www.example.com, or leave it blank.');
       logoLinkInput?.focus();
       return;

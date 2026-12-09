@@ -326,8 +326,9 @@ fetchNewsData(countryCode)
   Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
   `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
   re-applies live on Save. A city with both off shows a "turned off in Settings" message.
-- ✅ **Tabbed Settings**: 680px dialog, Branding / News / Weather / Globe tabs (`.settings-tab` / `.settings-panel`,
-  separate from the callout's `.tab-button`). Opens on Branding; arrow keys switch tabs. Hidden panels need a tab
+- ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Branding tabs (`.settings-tab` / `.settings-panel`,
+  separate from the callout's `.tab-button`). Opens on Globe (the most-used settings; Branding is one-time setup);
+  arrow keys switch tabs, wrapping at both ends. Hidden panels need a tab
   click before Playwright can interact with their inputs.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend

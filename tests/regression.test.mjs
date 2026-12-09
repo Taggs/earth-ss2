@@ -17,6 +17,8 @@ import {
   formatCurrency,
   composeCountryData,
   fillFromSnapshot,
+  mergeStaleStats,
+  snapshotGeneratedMs,
 } from '../src/countryLogic.ts';
 
 let passed = 0;
@@ -53,6 +55,43 @@ console.log('\ncomposeCountryData / fillFromSnapshot — slow World Bank must no
   const oldCacheEntry = { name: 'Burkina Faso', iso2: 'BF', iso3: 'BFA', capital: 'Ouagadougou' };
   eq('stale cache entry without stats is filled', fillFromSnapshot(oldCacheEntry, snap).population, 24_000_000);
   eq('cached live value is not overwritten', fillFromSnapshot({ ...oldCacheEntry, gdp: 1 }, snap).gdp, 1);
+}
+
+console.log('\nmergeStaleStats — offline: live > expired cache newer than snapshot > snapshot (issue #7)');
+{
+  const meta = { iso2: 'BF', iso3: 'BFA', name: 'Burkina Faso' };
+  const snap = { population: 24_000_000, gdp: 27_000_000_000 };
+  const GEN = '2026-11-03';
+  const ts = (iso) => Date.parse(iso) / 1000;
+  const newer = { data: { population: 25_000_000, gdp: 28_000_000_000 }, cached_at: ts('2026-12-01T00:00:00Z') };
+  const older = { data: { population: 23_000_000, gdp: 26_000_000_000 }, cached_at: ts('2026-10-01T00:00:00Z') };
+  const sameDay = { data: { population: 1, gdp: 1 }, cached_at: ts('2026-11-03T12:00:00Z') };
+  const compose = (live, stale) => composeCountryData('BF', meta, snap, mergeStaleStats(live, stale, GEN));
+
+  const offNewer = compose({}, newer);
+  eq('offline, stale newer than snapshot: cached population', offNewer.population, 25_000_000);
+  eq('offline, stale newer than snapshot: cached gdp', offNewer.gdp, 28_000_000_000);
+  const offOlder = compose({}, older);
+  eq('offline, stale older than snapshot: snapshot population', offOlder.population, 24_000_000);
+  eq('offline, stale older than snapshot: snapshot gdp', offOlder.gdp, 27_000_000_000);
+  eq('cached same day as date-only snapshot: snapshot wins', compose({}, sameDay).population, 24_000_000);
+  eq('no stale entry: snapshot', compose({}, null).population, 24_000_000);
+  eq('unknown snapshot date: stale ignored',
+    composeCountryData('BF', meta, snap, mergeStaleStats({}, newer, undefined)).population, 24_000_000);
+
+  const partial = compose({ population: 24_500_000 }, newer);
+  eq('live figure wins over stale', partial.population, 24_500_000);
+  eq('stale fills the live gap', partial.gdp, 28_000_000_000);
+  const full = compose({ population: 1_000, gdp: 2_000 }, newer);
+  eq('complete live result: stale never preferred (population)', full.population, 1_000);
+  eq('complete live result: stale never preferred (gdp)', full.gdp, 2_000);
+
+  const staleMissingGdp = compose({}, { data: { population: 25_000_000, gdp: null }, cached_at: newer.cached_at });
+  eq('stale entry missing gdp: snapshot fills it', staleMissingGdp.gdp, 27_000_000_000);
+
+  eq('date-only snapshot -> end of that UTC day',
+    snapshotGeneratedMs('2026-11-03'), Date.parse('2026-11-04T00:00:00Z') - 1);
+  assert('unparseable snapshot date -> NaN', Number.isNaN(snapshotGeneratedMs('nope')));
 }
 
 console.log('\nformatNumber / formatCurrency — callout display values');

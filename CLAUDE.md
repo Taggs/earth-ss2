@@ -185,14 +185,21 @@ earth-ss2/
 
 - **In-memory** `Map` cache for composed country data and flag blob URLs — fast within a session, lost on restart.
 - **File-based** persistent cache via Rust backend (all under `data/cache/`, which is git-ignored and recreated on demand):
-  - `country-cache-v2.json` — 30-day TTL, keyed by ISO2
+  - `country-cache-v2.json` — 30-day TTL, keyed by ISO2. Pruned on every write by
+    `country_cache::prune_country_cache` (`src-tauri/src/country_cache.rs`): keys not in
+    `countries-meta.json` are dropped, then the oldest by `cached_at` beyond 300 entries.
+    **Never evicted by TTL** — expired entries are what the stale fallback serves.
   - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
   - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
 - Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
   city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
   collided in the cache (Victoria/SC vs Victoria/HK).
-- Stale-cache fallback: weather and news have a `get_stale_*_cache` variant that ignores
-  TTL for offline use. **Country data has no stale fallback yet** (see TODOs).
+- Stale-cache fallback: weather, news and country data each have a `get_stale_*_cache` variant
+  that ignores TTL for offline use. `get_stale_country_cache` returns `{ data, cached_at }`; when
+  the live World Bank lookup is incomplete, `getCountryData` uses its figures only if `cached_at`
+  is later than the snapshot's `_meta.generated` (`mergeStaleStats` in `countryLogic.ts`):
+  live > stale-but-newer-than-snapshot > snapshot. Stale figures are never written back (that
+  would reset their age).
 - A corrupt cache file is treated as a miss, not an error — the caller simply refetches.
 
 **News Fetching (tiered)**:
@@ -283,16 +290,14 @@ fetchNewsData(countryCode)
 
 ## Known Limitations & TODOs
 
-1. **Screensaver preview (`/p`) is a no-op**: Windows' little preview pane stays blank (rendering into a foreign
-   HWND is not implemented). `/s` and `/c` work.
+1. **Screensaver preview (`/p`) is a static image**: the Screen Saver Settings preview monitor shows a still globe
+   thumbnail, not the live globe. `src-tauri/src/preview.rs` paints `src-tauri/assets/preview.png` (embedded with
+   `include_bytes!`, regenerate with `scripts/gen-preview-png.ps1`) into a child of the given HWND with GDI
+   (`StretchDIBits`, HALFTONE, letterboxed). `main()` handles `/p <hwnd>` / `/p:<hwnd>` before
+   `relaunch_from_install_dir` and before Tauri starts, so no WebView and no second process; the child's
+   `WM_DESTROY` (Windows tears it down with the dialog) ends the process. Non-Windows: `/p` just exits 0.
 
-2. **Country cache gaps**: `country-cache-v2.json` (30-day TTL) exists and works, but:
-   - No **stale offline fallback** — `getCountryData` returns `null` on a cache miss when the
-     network is down. Add a `get_stale_country_cache` command and call it when the fetch fails.
-   - No **eviction policy** — the file grows without bound. Consider capping at ~250 entries
-     or evicting entries past their TTL.
-
-3. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
+2. **Weather overlay (TODO)**: The weather Tauri commands all exist and are registered in `invoke_handler!` (`main.rs`): `fetch_weather`, `get_weather_cache`, `get_stale_weather_cache`, `update_weather_cache`, and `fetch_forecast`. `dataService.ts fetchWeatherData()` calls them, and the callout Weather tab renders current conditions + a 5-day forecast for a selected city.
 
    OWM lookups are **country-qualified** (`?q={city},{iso2}`) and cached to `data/cache/weather-cache-v2.json` (12h TTL, keyed by `{city},{ISO2}`). This is not cosmetic: querying by bare city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK, St Petersburg→US), and the bare name also collides in the cache (Victoria/SC vs Victoria/HK).
 

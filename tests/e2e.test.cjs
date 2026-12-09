@@ -244,6 +244,12 @@ async function runPlan1(page) {
     ? pass('T1.8f reopening Settings starts on Globe')
     : fail('T1.8f', `visible panels: ${await visiblePanels()}`);
 
+  // T1.8j — app version in the Settings footer (issue #22), from the build
+  const appVersion = await getText(page, '#settings-modal .modal-footer #app-version');
+  (/^v\d+\.\d+\.\d+/.test(appVersion) && await isVisible(page, '#app-version'))
+    ? pass(`T1.8j Settings footer shows the app version (${appVersion})`)
+    : fail('T1.8j app version', `got "${appVersion}"`);
+
   // T1.8g — News / Weather on/off toggles live in their own tabs, on by default
   for (const [tab, id] of [['news', '#news-enabled-toggle'], ['weather', '#weather-enabled-toggle']]) {
     await page.click(`.settings-tab[data-settings-tab="${tab}"]`);

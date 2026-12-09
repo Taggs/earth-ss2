@@ -2,6 +2,7 @@ import './style.css';
 import { Globe, CityEntry } from './globe';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getVersion } from '@tauri-apps/api/app';
 
 declare const window: Window & { __TAURI_INTERNALS__?: unknown };
 import { open } from '@tauri-apps/plugin-shell';
@@ -268,6 +269,14 @@ async function setupSettingsModal() {
   const logoLinkMessage = document.getElementById('logo-link-message');
   const settingsTabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.settings-tab'));
   const settingsPanels = Array.from(document.querySelectorAll<HTMLElement>('.settings-panel'));
+
+  // Version in the Settings footer: tauri.conf.json via getVersion(); package.json
+  // (Vite define) when there is no Tauri IPC (browser mode / E2E).
+  const appVersionEl = document.getElementById('app-version');
+  if (appVersionEl) {
+    appVersionEl.textContent = `v${__APP_VERSION__}`;
+    getVersion().then(v => { if (v) appVersionEl.textContent = `v${v}`; }).catch(() => {});
+  }
 
   // Settings sections sit behind tabs; only the active panel is shown.
   function showSettingsTab(name: string, focus = false) {

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { createReadStream, existsSync } from 'fs';
+import { createReadStream, existsSync, readFileSync } from 'fs';
 import { join, extname } from 'path';
 
 const MIME: Record<string, string> = {
@@ -26,10 +26,16 @@ function serveDataDir() {
   };
 }
 
+// App version for the Settings footer when Tauri's getVersion() is unavailable (browser mode)
+const pkgVersion: string = JSON.parse(readFileSync(join(__dirname, 'package.json'), 'utf-8')).version;
+
 // https://vitejs.dev/config/
 export default defineConfig({
   // Prevent vite from obscuring rust errors
   clearScreen: false,
+  define: {
+    __APP_VERSION__: JSON.stringify(pkgVersion),
+  },
   plugins: [serveDataDir()],
   // Tauri expects a fixed port, fail if that port is not available
   server: {

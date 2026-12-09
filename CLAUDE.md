@@ -329,7 +329,8 @@ fetchNewsData(countryCode)
 - ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Branding tabs (`.settings-tab` / `.settings-panel`,
   separate from the callout's `.tab-button`). Opens on Globe (the most-used settings; Branding is one-time setup);
   arrow keys switch tabs, wrapping at both ends. Hidden panels need a tab
-  click before Playwright can interact with their inputs.
+  click before Playwright can interact with their inputs. The footer shows `vX.Y.Z` (`#app-version`) from
+  `getVersion()` (tauri.conf.json), falling back to `__APP_VERSION__` (package.json, Vite `define`) in browser mode.
 
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline

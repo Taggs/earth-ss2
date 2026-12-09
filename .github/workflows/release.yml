@@ -11,6 +11,20 @@
 #       <zip-file><pe-file path="Earth-Screensaver-setup-x64.exe"><authenticode-sign/></pe-file></zip-file>
 #     </artifact-configuration>
 # Until the variables exist, the release is published unsigned.
+#
+# Self-update (issue #31): the release job signs the *final* installer (after SignPath,
+# if active, so the signature covers the Authenticode-signed bytes) with the updater
+# key, and publishes latest.json, which installed apps fetch from
+# releases/latest/download/latest.json. Required repo secrets:
+#   TAURI_SIGNING_PRIVATE_KEY           contents of the minisign private key file
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password ("" / unset if it has none)
+# The public half is plugins.updater.pubkey in src-tauri/tauri.conf.json.
+# Tags with a pre-release suffix (v1.3.0-rc.1) are published as pre-releases, which
+# releases/latest skips, so they never reach installed apps.
+#
+# Action versions: every JavaScript action here runs on Node 24 (`runs.using: node24`
+# in its action.yml); dtolnay/rust-toolchain is a composite action. Node 20 is
+# deprecated on GitHub runners (issue #26) — check `runs.using` before bumping.
 name: Release
 
 on:
@@ -28,8 +42,8 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -46,7 +60,7 @@ jobs:
           $installer = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           Copy-Item $installer.FullName out/Earth-Screensaver-setup-x64.exe
       - id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-installer
           path: out/Earth-Screensaver-setup-x64.exe
@@ -70,15 +84,52 @@ jobs:
           output-artifact-directory: dist
       - name: Use unsigned installer
         if: vars.SIGNPATH_ORGANIZATION_ID == ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: unsigned-installer
           path: dist
+      # Only package-lock.json: it pins the @tauri-apps/cli version used to sign.
+      - uses: actions/checkout@v7
+        with:
+          path: src
+          sparse-checkout: package-lock.json
+          sparse-checkout-cone-mode: false
+      - name: Sign installer for the updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Repo secret TAURI_SIGNING_PRIVATE_KEY is not set; installed apps could not update to this release."
+            exit 1
+          fi
+          cli_version=$(jq -r '.packages["node_modules/@tauri-apps/cli"].version' src/package-lock.json)
+          npx --yes "@tauri-apps/cli@${cli_version}" signer sign dist/Earth-Screensaver-setup-x64.exe
+          test -s dist/Earth-Screensaver-setup-x64.exe.sig
+      - name: Write latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --jq .body > notes.md
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --rawfile notes notes.md \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile sig dist/Earth-Screensaver-setup-x64.exe.sig \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Earth-Screensaver-setup-x64.exe" \
+            '{version: $version, notes: $notes, pub_date: $pub_date,
+              platforms: {"windows-x86_64": {signature: ($sig | gsub("\\s"; "")), url: $url}}}' \
+            > dist/latest.json
+          cat dist/latest.json
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
           cd dist
           sha256sum Earth-Screensaver-setup-x64.exe > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" Earth-Screensaver-setup-x64.exe SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --title "Earth Screensaver ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" \
+            Earth-Screensaver-setup-x64.exe Earth-Screensaver-setup-x64.exe.sig latest.json SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --title "Earth Screensaver ${GITHUB_REF_NAME#v}" \
+            --notes-file ../notes.md "${prerelease[@]}"

@@ -56,5 +56,16 @@
         "installerHooks": "./windows/installer-hooks.nsh"
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdEQTU1RTE3OURCQTIyMTMKUldRVElycWRGMTZsZlhKUHFUbzRQbHp5RkZHU01sVkxIeU1PQ2VJOUZZSUQvSzZNWnBGeS8rYnYK",
+      "endpoints": [
+        "https://github.com/Taggs/earth-ss2/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

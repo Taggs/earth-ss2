@@ -15,6 +15,7 @@ import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './coun
 import { DEFAULT_ROTATION_RAD_S, legacyPerFrameToRadPerSec, positionToSpeed, speedToPosition, snapPosition, formatSpeedMultiple } from './rotationSpeed';
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
+import { initUpdater, initUpdateSettings } from './updater';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -190,6 +191,7 @@ async function init() {
 
   // Set up settings modal
   setupSettingsModal();
+  initUpdateSettings();
 
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
@@ -229,6 +231,8 @@ async function init() {
     });
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
+    // Daily self-update check (issue #31): background, normal launches only
+    void initUpdater({ enabled: savedGlobePrefs.auto_update_check ?? true, lastCheck: savedGlobePrefs.last_update_check });
 
   } catch (error) {
     console.error('Failed to load globe preferences on startup:', error);
@@ -255,6 +259,8 @@ interface GlobePreferences {
   weather_enabled?: boolean;
   clouds_enabled?: boolean;
   cloud_opacity?: number;   // 0–100
+  auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
+  last_update_check?: string;   // YYYY-MM-DD; written by the backend, kept on Save
 }
 
 /** Rotation speed in rad/s, falling back to the legacy per-frame field (×60). */
@@ -498,6 +504,8 @@ async function setupSettingsModal() {
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
       if (cloudsEnabledToggle) cloudsEnabledToggle.checked = globePrefs.clouds_enabled ?? true;
       setCloudOpacityInput(normalizeCloudOpacity(globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY));
+      const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
+      if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
@@ -560,6 +568,7 @@ async function setupSettingsModal() {
         weather_enabled: weatherEnabledToggle?.checked ?? true,
         clouds_enabled: cloudsEnabledToggle?.checked ?? true,
         cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
+        auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 

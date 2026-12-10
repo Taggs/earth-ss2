@@ -26,10 +26,10 @@
       "https://abcnews.go.com/abcnews/topstories",
       "https://feeds.nbcnews.com/nbcnews/public/news",
       "https://www.cbsnews.com/latest/rss/main",
-      "https://www.npr.org/rss/rss.php?id=1001"
+      "https://feeds.npr.org/1001/rss.xml"
     ],
     "ID": [
-      "https://www.antaranews.com/rss/terkini.xml",
+      "https://rss.tempo.co/nasional",
       "https://en.antaranews.com/rss/news.xml",
       "https://www.cnnindonesia.com/nasional/rss"
     ],

@@ -3,56 +3,59 @@
 Between-sessions memo. Replaced at each session close; history lives in git and the issues
 ([issues](https://github.com/Taggs/earth-ss2/issues), [board](https://github.com/users/Taggs/projects/10)).
 
-Last revised: 2026-12-09.
+Last revised: 2026-12-10.
 
 ## Current state
 
-- `main` = 9b0dc60 (#33 squash-merged): nine issues shipped — Settings tab order (#29), version in footer (#22),
-  usage/exit hint (#21), time-based rotation + real-Earth-speed tick (#23), stale country-cache fallback + pruning
-  (#7), `/p` preview thumbnail (#28), OWM cloud overlay (#5), Node 24 actions (#26), daily self-update (#31).
-- Green on main: E2E **78/0** (Brave), cargo 27 passed / 2 ignored, all node unit suites, `tsc`, `vite build`.
-- **Not released.** Latest release is still v1.2.0 (unsigned). `TAURI_SIGNING_PRIVATE_KEY` is set as a repo
-  secret, so the next tag publishes `latest.json`; the release job fails on purpose if that secret goes missing.
-- **winget**: microsoft/winget-pkgs#495355 validated, still waiting on a moderator (#25).
-- Milestones: **v1.3.0** due 2026-12-10 (open: #25, #34), **v1.4.0** due 2027-01-28 (open: #20, #27, #30, #32).
+- **v1.3.1 released** (latest): https://github.com/Taggs/earth-ss2/releases/tag/v1.3.1 — rotation speed as
+  whole multiples of real speed (number box 0–10000 + slider 0–1000, default ×300, #36). v1.3.0 shipped the #33
+  batch earlier today.
+- **Self-update proven end to end**: an installed v1.3.0 picked up v1.3.1, the banner appeared, and Restart installed,
+  relaunched and refreshed `System32\Earth Screensaver.scr`. The release job signs with `TAURI_SIGNING_PRIVATE_KEY`.
+- `main` = 343599d. Green: E2E 78/0 (Brave), cargo 27 passed / 2 ignored, all node unit suites. RSS health check:
+  76 feeds, rt.com intermittently times out (#38).
+- **winget**: microsoft/winget-pkgs#495355 is still waiting on a moderator. The `winget` release job (#35) is in place and
+  skips itself until the `WINGET_TOKEN` secret exists.
+- Milestones: **v1.3.0** closed 2026-12-10 (v1.3.0 + v1.3.1 shipped; #25 and #34 moved to v1.4.0).
+  **v1.4.0** due 2027-01-28.
 
-## Residual from 2026-12-09
+## Residual from 2026-12-10
 
-- **#34 Verify v1.3.0 in the installed app** — everything in #33 that only an installed build or a real release
-  can show: update banner/install/`.scr` refresh, tampered `.sig` refused, `/p` in the real dialog, cloud alignment
-  and perf, offline country cache, slider tick alignment, no Node 20 annotations. Needs the v1.3.0 tag first.
-- **#25 winget** — still waiting on the moderator; release-workflow automation of the manifest bump not started.
-- `cargo clippy` reports 5 style warnings in older `main.rs` code (`sort_by_key`, `chunks_exact`, `if let` on
-  `Ok`); not tracked, fix opportunistically.
-- One stale agent worktree is locked under `.claude/worktrees/` (`git worktree remove -f -f` it).
+- **#34 Verify v1.3.0/1.3.1 in the installed app**: the updater, `/p` preview, version, rotation and Node 24 checks are
+  ticked. Still open: a tampered `.sig` is refused and an offline launch shows no error (#31), clouds vs a reference plus
+  CPU/memory (#5), and offline country stats from an expired cache (#7).
+- **#25 winget**: the automation has merged; the package itself still waits on the moderator.
+- **#38 rt.com feed flaky**: it timed out on 2 of 4 `feed_health` runs. Opened today; this time the release went out
+  anyway, because the tag command didn't stop on the failed check.
+- **#32 storms**: specced today (GDACS JSON API, all basins, no key). GDACS publishes no explicit licence, so the spec
+  asks for attribution plus written permission from GDACS.
 
-## Next session (5 h) — ships v1.3.0
+## Next session (5 h)
 
 Blocking item first. Times total 4.5 h.
 
 | # | Item | Est. | Done when |
 |---|---|---|---|
-| 1 | Release **v1.3.0**: bump `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`; tag; watch the run | 0.75 h | release has installer + `.sig` + `latest.json` + `SHA256SUMS.txt`; no Node 20 annotations (#34, #26) |
-| 2 | **#34** automatable checks: `/p` against a stand-in window on the release build; offline cache with a hand-aged entry; tick alignment screenshot | 1 h | those #34 boxes ticked with evidence in a comment |
-| 3 | **#31** update path: publish `v1.3.1-rc.1` (pre-release), point a test build at it, Restart → new build + new `.scr`; tamper the `.sig` | 1.25 h | #34 updater boxes ticked |
-| 4 | **#25** automate winget manifest bump in `release.yml` (komac / winget-releaser) | 1 h | dry run produces a correct manifest PR, or the manual `wingetcreate update` command is in CLAUDE.md → Releasing |
-| 5 | **#32** pick the storm feed (GDACS vs NHC), finish its spec | 0.5 h | #32 has source, licence and criteria; moved to Ready |
+| 1 | **#38** replace or drop rt.com | 0.5 h | `cargo test feed_health -- --ignored` passes 5 runs in a row |
+| 2 | **#34** updater negatives: build a test copy whose endpoint points at a hand-made `latest.json` with a corrupted signature; also launch with the network off | 1 h | install refused with nothing changed; offline launch shows no error; #34 boxes ticked |
+| 3 | **#32** storm indicators: `storms.rs` fetch + 1 h cache, `stormLogic.ts`, glyphs + callout, Settings toggle, tests | 3 h | #32 criteria met against live GDACS data; E2E + unit + cargo green |
 
-**Needs Neil, can't be delegated** — ~1 h
+From now on, release by running `feed_health` on its own and tagging only if it passes (not a `&&` chain through `grep`).
 
-- **#34** — the installed-app eyeballing: clouds vs zoom.earth at three longitudes, preview monitor in Screen
-  Saver Settings, idle CPU/memory.
-- **#25** — a fine-grained PAT for winget-pkgs PRs (repo secret) if the automation route is taken; keep watching #495355.
-- **#27** — SignPath Foundation application (still in Plan).
-- **#30** — Apple Developer ID certificate + App Store Connect API key exported as repo secrets before macOS
-  signing/notarisation can be built (issue is in Plan; spec says full signed launch).
-- Back up `C:\Users\User\.tauri\earth-ss2.key` offline if not done — losing it strands every installed copy.
+**Needs Neil, can't be delegated** (~1 h)
 
-Parked in **Plan** by Neil (not promoted by this memo): #20 cities + weather, #27 signing, #30 macOS/Linux.
+- **#34**: clouds against zoom.earth at three longitudes, plus idle CPU/memory, with your OWM key. Offline country
+  stats: hand-age one entry in `%APPDATA%\com.earthscreensaver.app\cache\country-cache-v2.json`, then disconnect.
+- **#32**: email GDACS (https://www.gdacs.org/About/contactus.aspx) for written OK to display their storm data.
+- **#25**: once #495355 merges, add the `WINGET_TOKEN` secret (classic PAT, `public_repo`).
+- **#27** SignPath application; **#30** Apple Developer ID certificate and App Store Connect API key as repo secrets.
+- Back up `C:\Users\User\.tauri\earth-ss2.key` offline, if not done yet.
+
+Parked in **Plan** (not promoted by this memo): #20 cities + weather, #27 signing, #30 macOS/Linux.
 
 ## Decisions worth not relitigating
 
-No decision log yet. Until there is one, see `CLAUDE.md` and the specs in #5, #7, #28, #31: clouds are
-OWM-only (no key → no clouds); the updater signature is made in the release job over the bytes actually
-published (SignPath or not); the `/p` preview is a static GDI thumbnail, not a WebView; the country cache is
-pruned by key and size, never by age (the stale fallback needs old entries); rotation is stored in rad/s.
+There's no decision log yet; draft entries D-01 to D-05 were proposed at the 2026-12-09 close-out and are still
+waiting on approval. Until then: clouds are OWM-only (no key, no clouds). The updater signature is made in the release
+job over the published bytes. The `/p` preview is a static GDI thumbnail. The country cache is pruned by key and size,
+never by age. Rotation is stored in rad/s and shown as whole multiples of real speed, default ×300 (#36).

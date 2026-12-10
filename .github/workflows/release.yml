@@ -133,3 +133,28 @@ jobs:
             Earth-Screensaver-setup-x64.exe Earth-Screensaver-setup-x64.exe.sig latest.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --title "Earth Screensaver ${GITHUB_REF_NAME#v}" \
             --notes-file ../notes.md "${prerelease[@]}"
+
+  # Opens the winget-pkgs PR for this version (issue #25). Inert until the repo secret
+  # WINGET_TOKEN exists: a classic PAT with `public_repo`, for the account that owns the
+  # winget-pkgs fork (Taggs/winget-pkgs). Only add it once Taggs.EarthScreensaver is in
+  # winget-pkgs — komac updates an existing package and fails on one that isn't there yet.
+  # Pre-releases (tags with a suffix) are never submitted.
+  winget:
+    needs: release
+    runs-on: windows-latest
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Skip (no WINGET_TOKEN)
+        if: env.WINGET_TOKEN == ''
+        run: echo "::notice::WINGET_TOKEN not set; submit the manifest by hand (CLAUDE.md -> Releasing)."
+      - name: Submit to winget-pkgs
+        if: env.WINGET_TOKEN != ''
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: Taggs.EarthScreensaver
+          installers-regex: 'Earth-Screensaver-setup-x64\.exe$'
+          release-tag: ${{ github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: Taggs

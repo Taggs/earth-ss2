@@ -402,8 +402,13 @@ fetchNewsData(countryCode)
 Push a tag `vX.Y.Z` (after bumping `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).
 `.github/workflows/release.yml` builds the NSIS installer on `windows-latest`, signs it through SignPath when the
 `SIGNPATH_*` repo variables/secret exist (SignPath Foundation OSS application — see README "Code signing policy"),
-and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`. Then update the winget manifest
-(`Taggs.EarthScreensaver` in microsoft/winget-pkgs) with the new URL and SHA256.
+and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`.
+
+**winget (issue #25)**: the `winget` job (`vedantmgoyal9/winget-releaser@v2`, i.e. komac) opens the
+`Taggs.EarthScreensaver` version-bump PR at microsoft/winget-pkgs from the `Taggs/winget-pkgs` fork. It is skipped
+until the repo secret `WINGET_TOKEN` (classic PAT, `public_repo`) exists, and for pre-release tags. Add the secret
+only after the package is in winget-pkgs (komac can't update a package that isn't there). Manual fallback:
+`wingetcreate update Taggs.EarthScreensaver -v X.Y.Z -u https://github.com/Taggs/earth-ss2/releases/download/vX.Y.Z/Earth-Screensaver-setup-x64.exe -s`.
 
 Workflow actions must run on Node 24 (Node 20 is deprecated on runners, issue #26): before bumping one,
 read `runs.using` in its `action.yml` at the new tag.

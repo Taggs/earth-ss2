@@ -12,7 +12,7 @@ import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
-import { DEFAULT_ROTATION_RAD_S, legacyPerFrameToRadPerSec, positionToSpeed, speedToPosition, snapPosition, formatSpeedMultiple } from './rotationSpeed';
+import { DEFAULT_ROTATION_RAD_S, LOW_SPEED_WARNING, legacyPerFrameToRadPerSec, multipleToSpeed, speedToMultiple, parseMultiple, sliderPositionFor, showLowSpeedWarning } from './rotationSpeed';
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 import { initUpdater, initUpdateSettings } from './updater';
@@ -281,7 +281,8 @@ async function setupSettingsModal() {
   const weatherApiKeyInput = document.getElementById('weather-api-key') as HTMLInputElement;
   const temperatureUnitSelect = document.getElementById('temperature-unit') as HTMLSelectElement;
   const rotationSpeedInput = document.getElementById('rotation-speed') as HTMLInputElement;
-  const rotationSpeedValue = document.getElementById('rotation-speed-value') as HTMLSpanElement;
+  const rotationMultipleInput = document.getElementById('rotation-speed-multiple') as HTMLInputElement | null;
+  const rotationSpeedWarning = document.getElementById('rotation-speed-warning');
   const autoSelectIntervalInput = document.getElementById('auto-select-interval') as HTMLInputElement;
   const dayNightToggle = document.getElementById('day-night-toggle') as HTMLInputElement;
   const logoFileInput = document.getElementById('logo-file-input') as HTMLInputElement | null;
@@ -430,29 +431,46 @@ async function setupSettingsModal() {
     return;
   }
 
-  // Rotation slider is logarithmic (positions, not radians) and snaps onto the
-  // "Real Earth speed" tick. The saved speed is kept exactly unless the slider moves,
-  // so opening Settings and saving never nudges it to the nearest slider step.
+  // Rotation speed (issue #36): a number box (whole multiples of real Earth speed,
+  // 0–10000) is the source of truth; the slider (0–1000, step 100) follows it and
+  // sets it. The saved speed is kept exactly unless the box changes, so opening
+  // Settings and saving never rounds it.
   let loadedRotationSpeed = DEFAULT_ROTATION_RAD_S;
-  const showRotationSpeed = (radPerSec: number) => {
-    if (rotationSpeedValue) rotationSpeedValue.textContent = formatSpeedMultiple(radPerSec);
+  const updateRotationWarning = (multiple: number | null) => {
+    if (!rotationSpeedWarning) return;
+    const show = multiple !== null && showLowSpeedWarning(multiple);
+    rotationSpeedWarning.textContent = show ? LOW_SPEED_WARNING : '';
+    rotationSpeedWarning.hidden = !show;
+  };
+  const setRotationControls = (multiple: number) => {
+    if (rotationMultipleInput) rotationMultipleInput.value = String(multiple);
+    if (rotationSpeedInput) rotationSpeedInput.value = String(sliderPositionFor(multiple));
+    updateRotationWarning(multiple);
   };
   const setRotationSlider = (radPerSec: number) => {
     loadedRotationSpeed = radPerSec;
-    if (rotationSpeedInput) rotationSpeedInput.value = String(speedToPosition(radPerSec));
-    showRotationSpeed(radPerSec);
+    setRotationControls(speedToMultiple(radPerSec));
   };
   const sliderRotationSpeed = (): number => {
-    if (!rotationSpeedInput) return loadedRotationSpeed;
-    const pos = parseInt(rotationSpeedInput.value, 10);
-    return pos === speedToPosition(loadedRotationSpeed) ? loadedRotationSpeed : positionToSpeed(pos);
+    const multiple = parseMultiple(rotationMultipleInput?.value ?? '');
+    if (multiple === null) return loadedRotationSpeed;
+    return multiple === speedToMultiple(loadedRotationSpeed) ? loadedRotationSpeed : multipleToSpeed(multiple);
   };
-  if (rotationSpeedInput) {
-    rotationSpeedInput.addEventListener('input', () => {
-      const pos = parseInt(rotationSpeedInput.value, 10);
-      const snapped = snapPosition(pos);
-      if (snapped !== pos) rotationSpeedInput.value = String(snapped);
-      showRotationSpeed(sliderRotationSpeed());
+  rotationSpeedInput?.addEventListener('input', () => {
+    setRotationControls(parseInt(rotationSpeedInput.value, 10) || 0);
+  });
+  if (rotationMultipleInput) {
+    rotationMultipleInput.addEventListener('input', () => {
+      const multiple = parseMultiple(rotationMultipleInput.value);
+      if (multiple !== null && rotationSpeedInput) rotationSpeedInput.value = String(sliderPositionFor(multiple));
+      updateRotationWarning(multiple);
+    });
+    // On leaving the box, replace anything invalid with the nearest valid value.
+    rotationMultipleInput.addEventListener('change', () => {
+      const multiple = parseMultiple(rotationMultipleInput.value);
+      if (multiple !== null) return;
+      const n = Number(rotationMultipleInput.value);
+      setRotationControls(Number.isFinite(n) ? speedToMultiple(multipleToSpeed(n)) : speedToMultiple(loadedRotationSpeed));
     });
   }
   setRotationSlider(DEFAULT_ROTATION_RAD_S);

@@ -1,11 +1,12 @@
-// Rotation speed ↔ Settings slider mapping (issue #23). Pure, unit-tested in
+// Rotation speed ↔ Settings controls (issues #23, #36). Pure, unit-tested in
 // tests/rotation-speed.test.mjs.
 //
-// Speeds are radians per second (time-based, so independent of refresh rate).
-// The slider is logarithmic in multiples of the real Earth rotation speed:
-//   position 0                → stopped
-//   position p (1..MAX)       → REAL × 10^((p − REAL_POS) / STEPS_PER_DECADE)
-// so REAL_POS is exactly ×1, and the range runs from ~×0.1 to ×10 000.
+// Speeds are stored in radians per second (time-based, so independent of refresh
+// rate). The UI works in whole multiples of the real Earth rotation speed:
+//   - a number box: any integer 0..MAX_MULTIPLE (0 = stopped, 1 = real Earth speed)
+//   - a linear slider 0..SLIDER_MAX in steps of SLIDER_STEP (×0, ×100 … ×1000),
+//     which shows the box value rounded to the nearest step (pegged at the end above it)
+// Real speed is too slow to see, so new installs default to ×DEFAULT_MULTIPLE.
 
 /** Sidereal day: one full turn relative to the stars (23 h 56 min 4.09 s). */
 export const SIDEREAL_DAY_S = 86164.0905;
@@ -14,48 +15,60 @@ export const REAL_EARTH_RAD_S = (2 * Math.PI) / SIDEREAL_DAY_S;
 
 /** Old prefs stored radians per frame, tuned at 60fps. */
 export const LEGACY_FPS = 60;
-/** Default for new installs: the old default (0.001 rad/frame) at 60fps. */
-export const DEFAULT_ROTATION_RAD_S = 0.001 * LEGACY_FPS;
 
-export const STEPS_PER_DECADE = 100;
-/** Slider position of real Earth speed (×1). */
-export const REAL_POS = 100;
-/** Slider max: four decades above real speed (×10 000 ≈ 0.73 rad/s). */
-export const SLIDER_MAX = REAL_POS + 4 * STEPS_PER_DECADE;
-/** Drags within this many steps of REAL_POS snap to it (±~10%). */
-export const SNAP_STEPS = 4;
+export const DEFAULT_MULTIPLE = 300;
+export const MAX_MULTIPLE = 10000;
+export const SLIDER_MAX = 1000;
+export const SLIDER_STEP = 100;
+/** Below this (and above 0) the movement is hard to see, so the UI warns. */
+export const LOW_SPEED_WARNING_BELOW = 100;
+export const LOW_SPEED_WARNING = 'Numbers below 100 may be hard to discern movement';
+
+/** Default for new installs: ×300 real speed. */
+export const DEFAULT_ROTATION_RAD_S = DEFAULT_MULTIPLE * REAL_EARTH_RAD_S;
 
 export function legacyPerFrameToRadPerSec(perFrame: number): number {
   return perFrame * LEGACY_FPS;
 }
 
-/** Slider position → speed in rad/s. Integer positions; out-of-range values clamp. */
-export function positionToSpeed(pos: number): number {
-  const p = Math.min(SLIDER_MAX, Math.max(0, Math.round(pos)));
-  if (p === 0) return 0;
-  if (p === REAL_POS) return REAL_EARTH_RAD_S; // exact, no float round-off
-  return REAL_EARTH_RAD_S * Math.pow(10, (p - REAL_POS) / STEPS_PER_DECADE);
+function clampMultiple(m: number): number {
+  return Math.min(MAX_MULTIPLE, Math.max(0, Math.round(m)));
 }
 
-/** Speed in rad/s → nearest slider position. Any positive speed maps to ≥ 1. */
-export function speedToPosition(radPerSec: number): number {
+/** Whole multiple of real speed → rad/s. Out-of-range values clamp; ×1 is exact. */
+export function multipleToSpeed(multiple: number): number {
+  if (!Number.isFinite(multiple)) return DEFAULT_ROTATION_RAD_S;
+  return clampMultiple(multiple) * REAL_EARTH_RAD_S;
+}
+
+/** rad/s → nearest whole multiple of real speed (0..MAX_MULTIPLE). */
+export function speedToMultiple(radPerSec: number): number {
   if (!Number.isFinite(radPerSec) || radPerSec <= 0) return 0;
-  const p = Math.round(REAL_POS + STEPS_PER_DECADE * Math.log10(radPerSec / REAL_EARTH_RAD_S));
-  return Math.min(SLIDER_MAX, Math.max(1, p));
+  return clampMultiple(radPerSec / REAL_EARTH_RAD_S);
 }
 
-/** Snap a dragged position onto the real-speed tick when it's close. */
-export function snapPosition(pos: number): number {
-  return Math.abs(pos - REAL_POS) <= SNAP_STEPS ? REAL_POS : pos;
+/** Text from the number box → a valid multiple, or null if it isn't an integer in range. */
+export function parseMultiple(text: string): number | null {
+  const t = text.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return n <= MAX_MULTIPLE ? n : null;
 }
 
-/** Speed as a multiple of real Earth speed: "Stopped", "×1", "×0.5", "×823", "×10000". */
-export function formatSpeedMultiple(radPerSec: number): string {
-  if (!Number.isFinite(radPerSec) || radPerSec <= 0) return 'Stopped';
-  const m = radPerSec / REAL_EARTH_RAD_S;
-  if (m < 10) return `×${parseFloat(m.toPrecision(2))}`;
-  return `×${Math.round(m)}`;
+/** Where the slider sits for a multiple: nearest step, pegged at SLIDER_MAX above it. */
+export function sliderPositionFor(multiple: number): number {
+  const m = clampMultiple(multiple);
+  return Math.min(SLIDER_MAX, Math.round(m / SLIDER_STEP) * SLIDER_STEP);
 }
 
-/** Fraction (0..1) along the slider track where the real-speed tick sits. */
-export const REAL_TICK_FRACTION = REAL_POS / SLIDER_MAX;
+/** Show the "hard to discern" caption for slow but non-zero speeds. */
+export function showLowSpeedWarning(multiple: number): boolean {
+  return multiple > 0 && multiple < LOW_SPEED_WARNING_BELOW;
+}
+
+/** Slider tick values: 0, 100, …, 1000. */
+export function sliderTicks(): number[] {
+  const ticks: number[] = [];
+  for (let v = 0; v <= SLIDER_MAX; v += SLIDER_STEP) ticks.push(v);
+  return ticks;
+}

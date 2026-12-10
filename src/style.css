@@ -531,7 +531,6 @@ input[type="range"] {
   vertical-align: middle;
 }
 
-#rotation-speed-value,
 #cloud-opacity-value {
   display: inline-block;
   width: 50px;
@@ -540,34 +539,91 @@ input[type="range"] {
   color: rgba(0,0,0,0.5);
 }
 
-/* "Real Earth speed" tick under the rotation slider (issue #23). Same width as the
-   range input; 20% = REAL_TICK_FRACTION in rotationSpeed.ts, +4.8px corrects for
-   the ~16px thumb ((0.5 - 0.2) × 16px). */
+/* Rotation speed (issue #36): linear slider 0–1000 (step 100) + number box 0–10000. */
+.rotation-speed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rotation-speed-row input[type="range"] {
+  flex: 1;
+  width: auto;
+}
+
+#rotation-speed-multiple {
+  width: 90px;
+}
+
+/* Explicit 16px thumb and no margins, so the thumb centre at value v is exactly
+   x + 8 + v/1000 × (width − 16) — which is where the tick labels below are laid out. */
+#rotation-speed {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  height: 16px;
+  background: transparent;
+}
+#rotation-speed::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0,0,0,0.15);
+}
+#rotation-speed::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #2196f3;
+  border: none;
+  cursor: pointer;
+}
+#rotation-speed:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid rgba(33,150,243,0.5);
+  outline-offset: 2px;
+}
+
+/* Labels under the slider: 11 evenly spaced values, inset by half a thumb (~8px)
+   so each sits under its tick. Same width as the range input (row minus box + gap). */
 .rotation-speed-ticks {
-  position: relative;
-  width: calc(100% - 60px);
-  height: 1.6em;
-}
-
-.rotation-speed-tick {
-  position: absolute;
-  left: calc(20% + 4.8px);
-  transform: translateX(-50%);
-  padding-top: 6px;
-  font-size: 0.75em;
-  white-space: nowrap;
+  display: flex;
+  justify-content: space-between;
+  width: calc(100% - 100px);
+  box-sizing: border-box;
+  font-size: 0.7em;
   color: rgba(0,0,0,0.55);
-  cursor: help;
 }
 
-.rotation-speed-tick::before {
+.rotation-speed-ticks span {
+  /* 16px = the thumb; flex centring lets wide labels ("1000") overflow both sides
+     evenly, so each stays centred on its tick (text-align would overflow rightwards). */
+  width: 16px;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+  position: relative;
+  padding-top: 6px;
+}
+
+/* Our own tick marks (no native datalist ticks: Chromium insets those differently
+   from the thumb, so they never lined up with the labels). */
+.rotation-speed-ticks span::before {
   content: '';
   position: absolute;
   top: 0;
   left: 50%;
   width: 1px;
   height: 5px;
-  background: rgba(0,0,0,0.45);
+  background: rgba(0,0,0,0.35);
+}
+
+.rotation-speed-warning {
+  color: #b26a00;
+  margin-top: 4px;
 }
 
 /* Settings → Weather: cloud controls are disabled without an OWM key */

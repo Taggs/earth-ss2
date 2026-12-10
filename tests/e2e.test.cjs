@@ -223,19 +223,41 @@ async function runPlan1(page) {
   (JSON.stringify(afterClick) === '["globe"]' && await isVisible(page, '#rotation-speed'))
     ? pass('T1.8c clicking Globe tab shows only the Globe panel')
     : fail('T1.8c', `visible panels: ${afterClick}`);
-  // T1.8e — rotation slider is logarithmic with a "Real Earth speed" tick that snaps (issue #23)
-  const tickText = (await page.$eval('#rotation-speed-real-tick', e => e.textContent.trim()).catch(() => null));
-  tickText === 'Real Earth speed' && await isVisible(page, '#rotation-speed-real-tick')
-    ? pass('T1.8e "Real Earth speed" tick visible under the rotation slider')
-    : fail('T1.8e real-speed tick', `got ${JSON.stringify(tickText)}`);
-  const snapped = await page.$eval('#rotation-speed', el => {
-    el.value = '103';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    return { value: el.value, label: document.getElementById('rotation-speed-value').textContent };
+  // T1.8e — rotation speed: number box (×real, default 300) + linear slider 0–1000 step 100 (issue #36)
+  const rot = await page.evaluate(() => {
+    const box = document.getElementById('rotation-speed-multiple');
+    const slider = document.getElementById('rotation-speed');
+    const label = document.querySelector('label[for="rotation-speed-multiple"]');
+    return {
+      box: box && box.value, boxVisible: !!box && box.offsetParent !== null,
+      slider: slider && [slider.min, slider.max, slider.step, slider.value].join(','),
+      label: label && label.textContent.trim(),
+      ticks: document.querySelectorAll('.rotation-speed-ticks span').length,
+    };
   });
-  (snapped.value === '100' && snapped.label === '×1')
-    ? pass('T1.8f dragging near the tick snaps to real speed and shows ×1')
-    : fail('T1.8f snap', JSON.stringify(snapped));
+  (rot.box === '300' && rot.boxVisible && rot.slider === '0,1000,100,300' && rot.ticks === 11
+    && rot.label === 'Rotation Speed (1=actual; too slow to see, so default = 300)')
+    ? pass('T1.8e rotation: box 300, slider 0–1000 step 100, 11 tick labels, issue #36 label')
+    : fail('T1.8e rotation controls', JSON.stringify(rot));
+  // T1.8f — box ↔ slider sync and the low-speed warning
+  const sync = await page.evaluate(() => {
+    const box = document.getElementById('rotation-speed-multiple');
+    const slider = document.getElementById('rotation-speed');
+    const warn = document.getElementById('rotation-speed-warning');
+    const typeIn = v => { box.value = v; box.dispatchEvent(new Event('input', { bubbles: true })); };
+    typeIn('50');
+    const low = { slider: slider.value, warn: !warn.hidden, text: warn.textContent };
+    typeIn('2500');
+    const high = { slider: slider.value, warn: !warn.hidden };
+    slider.value = '700'; slider.dispatchEvent(new Event('input', { bubbles: true }));
+    const dragged = box.value;
+    typeIn('300');
+    return { low, high, dragged };
+  });
+  (sync.low.slider === '100' && sync.low.warn && sync.low.text === 'Numbers below 100 may be hard to discern movement'
+    && sync.high.slider === '1000' && !sync.high.warn && sync.dragged === '700')
+    ? pass('T1.8f box drives slider (50→100, 2500→1000), slider drives box, warning only below 100')
+    : fail('T1.8f rotation sync', JSON.stringify(sync));
   await page.focus('.settings-tab[data-settings-tab="globe"]');
   await page.keyboard.press('ArrowLeft'); // wraps back to Branding
   const afterLeft = await visiblePanels();

@@ -62,14 +62,14 @@
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-globe" data-settings-panel="globe" aria-labelledby="settings-tab-globe">
               <h4 class="settings-section-title">Globe Behavior</h4>
               <div class="form-group">
-                <label for="rotation-speed">Rotation Speed</label>
-                <!-- Logarithmic: 0 = stopped, 100 = real Earth speed (×1), 500 = ×10000. See src/rotationSpeed.ts -->
-                <input type="range" id="rotation-speed" min="0" max="500" step="1" value="392" list="rotation-speed-ticks" aria-describedby="rotation-speed-value">
-                <span id="rotation-speed-value">×823</span>
-                <datalist id="rotation-speed-ticks"><option value="100" label="Real Earth speed"></option></datalist>
-                <div class="rotation-speed-ticks" aria-hidden="true">
-                  <span class="rotation-speed-tick" id="rotation-speed-real-tick" title="One turn per sidereal day (23 h 56 min)">Real Earth speed</span>
+                <label for="rotation-speed-multiple">Rotation Speed (1=actual; too slow to see, so default = 300)</label>
+                <!-- Whole multiples of real Earth speed; the slider covers 0–1000 in steps of 100, the box 0–10000. See src/rotationSpeed.ts -->
+                <div class="rotation-speed-row">
+                  <input type="range" id="rotation-speed" min="0" max="1000" step="100" value="300" aria-label="Rotation speed slider (multiples of real Earth speed)">
+                  <input type="number" id="rotation-speed-multiple" min="0" max="10000" step="1" value="300" inputmode="numeric" aria-describedby="rotation-speed-warning">
                 </div>
+                <div class="rotation-speed-ticks" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span><span>600</span><span>700</span><span>800</span><span>900</span><span>1000</span></div>
+                <p id="rotation-speed-warning" class="help-text rotation-speed-warning" role="status" hidden></p>
               </div>
               <div class="form-group">
                 <label for="auto-select-interval">Auto-Select Interval (seconds)</label>

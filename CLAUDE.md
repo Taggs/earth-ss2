@@ -263,9 +263,13 @@ fetchNewsData(countryCode)
     so speed no longer depends on refresh rate. Older files only have `rotation_speed` (rad/**frame**, tuned at
     60fps); `GlobePreferences::migrated()` fills `rotation_speed_rad_s = rotation_speed × 60` when absent and
     keeps writing the legacy field as `rad_s / 60` for older builds. Keyed on the new field's presence → can't double-migrate.
-  - The Settings slider is logarithmic in multiples of real Earth speed (`src/rotationSpeed.ts`): 0 = stopped,
-    100 = ×1 (2π / 86164.0905 s, exact), 500 = ×10000; it snaps within ±4 steps of the "Real Earth speed" tick.
-    The `left: calc(20% …)` tick position in style.css must match `REAL_TICK_FRACTION` (tested).
+  - Settings UI (issue #36, replacing #23's log slider): whole **multiples of real Earth speed**
+    (`src/rotationSpeed.ts`; ×1 = 2π / 86164.0905 s, exact). A number box takes any integer 0–10000 and is the
+    source of truth; a linear slider (0–1000, step 100, drawn tick labels every 100) follows it and sets it,
+    pegged at 1000 above that. "Numbers below 100 may be hard to discern movement" shows for 1–99.
+    **Default ×300** for new installs (Rust `DEFAULT_ROTATION_RAD_S`, TS `DEFAULT_ROTATION_RAD_S`); saved
+    speeds are kept as-is. The slider has an explicit 16px thumb and no padding/border so the CSS tick row
+    lines up with the thumb — don't restyle it without re-checking alignment.
 
 ## Common Development Patterns
 
@@ -466,7 +470,7 @@ cd src-tauri && cargo test logo_tests   # backend logo validation (PNG only, siz
 node tests/data-integrity.test.mjs      # bundled data: no dupes, resolvable ISO2, valid areas
 node tests/label-scale.test.mjs         # country labels stay larger than city labels at all zooms
 node tests/sun.test.cjs                 # subsolar point: declination, equation of time
-node tests/rotation-speed.test.mjs      # log rotation slider: monotonic, round-trips, real-speed tick exact
+node tests/rotation-speed.test.mjs      # rotation box ↔ slider: multiples round-trip, ×300 default, warning < 100
 cd src-tauri && cargo test legacy_rotation_speed   # rad/frame → rad/s prefs migration runs once
 node tests/regression.test.mjs          # guards the REST Countries / callout fallback bugs
 node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 countries

@@ -121,7 +121,11 @@ fn default_cloud_opacity() -> u32 { 60 }
 
 /// Old per-frame speeds were tuned on 60Hz displays; ×60 keeps their apparent speed.
 const LEGACY_FRAMES_PER_SECOND: f64 = 60.0;
-fn default_legacy_rotation_speed() -> f64 { 0.001 }
+/// Real Earth rotation (one turn per sidereal day), rad/s. Matches src/rotationSpeed.ts.
+const REAL_EARTH_RAD_S: f64 = 2.0 * std::f64::consts::PI / 86164.0905;
+/// New installs spin at ×300 real speed (issue #36): real speed is too slow to see.
+const DEFAULT_ROTATION_RAD_S: f64 = 300.0 * REAL_EARTH_RAD_S;
+fn default_legacy_rotation_speed() -> f64 { DEFAULT_ROTATION_RAD_S / LEGACY_FRAMES_PER_SECOND }
 
 impl GlobePreferences {
     /// Fill `rotation_speed_rad_s` from the legacy per-frame value when absent (or
@@ -383,9 +387,11 @@ mod logo_tests {
         assert!((bad.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
 
         // Defaults (no prefs file) and a file without any rotation field.
-        assert!((GlobePreferences::default().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+        // Both are ×300 real speed (issue #36), not the old 0.06 rad/s (×823).
+        assert!((GlobePreferences::default().rotation_speed_rad_s.unwrap() - DEFAULT_ROTATION_RAD_S).abs() < 1e-15);
+        assert!((DEFAULT_ROTATION_RAD_S / REAL_EARTH_RAD_S - 300.0).abs() < 1e-9);
         let bare: GlobePreferences = serde_json::from_str(r#"{"auto_select_interval":20}"#).unwrap();
-        assert!((bare.migrated().rotation_speed_rad_s.unwrap() - 0.06).abs() < 1e-12);
+        assert!((bare.migrated().rotation_speed_rad_s.unwrap() - DEFAULT_ROTATION_RAD_S).abs() < 1e-15);
     }
 
     #[test]

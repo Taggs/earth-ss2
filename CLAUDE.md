@@ -366,6 +366,11 @@ fetchNewsData(countryCode)
     Corners: top-left / bottom-left / bottom-right only (**top-right is the callout's**). `moveLogoToNextCorner()`
     runs at the start of every `selectCountry` (auto or manual; not city clicks): fade out → jump → fade in.
   - Staged like other settings: applied on Save, discarded on Cancel/close.
+  - **Accent colour (issue #40)**: the callout is a dark box (`rgba(28,30,33,0.94)`, white text) with a 1px outline
+    and active-tab underline in `--accent`. `applyAccent()` in `logo.ts` sets it whenever the custom logo changes
+    (load, Save, "Use default logo"): `dominantColor()` (`logoLogic.ts`, tested on the bundled logo → ≈ #42A346)
+    samples the logo at 128px, skips transparent and grey/white/black pixels and returns the busiest colour bucket.
+    No custom logo, or no coloured pixels → `DEFAULT_ACCENT_COLOR` #42A346. Not persisted; recomputed each launch.
 - ✅ **News / Weather toggles**: `news_enabled` / `weather_enabled` in `globe-preferences.json` (default on).
   Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
   `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
@@ -484,7 +489,7 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 
 **Unit / integration suites** (plain `node`, no framework):
 ```bash
-node tests/logo.test.mjs                # logo corners never repeat / never top-right, sizing, 0.5s fade
+node tests/logo.test.mjs                # logo corners, sizing, 0.5s fade, dominant colour (default logo ≈ #42A346)
 node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
 node tests/clouds.test.mjs              # mercatorV (Mercator v, matches the shader), cloud refresh TTL
 cd src-tauri && cargo test cloud_tests  # tile stitching (synthetic 4×4 tiles → 1024² in XYZ order)

@@ -9,8 +9,11 @@ import {
   isRoughlySquare,
   normalizeLogoLink,
   DEFAULT_LOGO_LINK,
+  dominantColor,
+  DEFAULT_ACCENT_COLOR,
 } from '../src/logoLogic.ts';
 import fs from 'node:fs';
+import { inflateSync } from 'node:zlib';
 
 let passed = 0;
 let failed = 0;
@@ -98,6 +101,51 @@ console.log('\nnormalizeLogoLink — only http(s) links reach the browser');
   eq('single word rejected', normalizeLogoLink('adaptive'), null);
   eq('spaces rejected', normalizeLogoLink('exa mple.com'), null);
 }
+
+
+// ── Dominant logo colour (issue #40) ──────────────────────────────────────────
+/** Minimal decoder for 8-bit RGBA, non-interlaced PNGs (enough for the bundled logo). */
+function decodePngRgba(path) {
+  const b = fs.readFileSync(path);
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  if (b[24] !== 8 || b[25] !== 6 || b[28] !== 0) throw new Error('expected 8-bit RGBA, non-interlaced');
+  const idat = [];
+  for (let p = 8; p < b.length;) {
+    const len = b.readUInt32BE(p);
+    if (b.toString('ascii', p + 4, p + 8) === 'IDAT') idat.push(b.subarray(p + 8, p + 8 + len));
+    p += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idat)), stride = w * 4, out = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], s = y * (stride + 1) + 1;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= 4 ? out[y * stride + x - 4] : 0, up = y ? out[(y - 1) * stride + x] : 0;
+      const c = x >= 4 && y ? out[(y - 1) * stride + x - 4] : 0;
+      let v = raw[s + x];
+      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
+      else if (f === 4) { const pp = a + up - c, pa = Math.abs(pp - a), pb = Math.abs(pp - up), pc = Math.abs(pp - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      out[y * stride + x] = v & 255;
+    }
+  }
+  return out;
+}
+const rgbDist = (h1, h2) => {
+  const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [n(h1), n(h2)];
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+};
+const px = (...cols) => new Uint8Array(cols.flatMap(([r, g, b, a = 255, n = 1]) => Array.from({ length: n }, () => [r, g, b, a]).flat()));
+
+eq('default accent is the Adaptive green', DEFAULT_ACCENT_COLOR, '#42A346');
+const defaultLogoColor = dominantColor(decodePngRgba(new URL('../src/assets/default-logo.png', import.meta.url)));
+console.log(`     default logo → ${defaultLogoColor}`);
+assert('default logo\'s dominant colour ≈ #42A346 (distance < 24)', defaultLogoColor && rgbDist(defaultLogoColor, DEFAULT_ACCENT_COLOR) < 24);
+eq('white, black and grey are ignored', dominantColor(px([255, 255, 255, 255, 50], [0, 0, 0, 255, 50], [128, 128, 128, 255, 50], [200, 30, 30, 255, 3])), '#C81E1E');
+eq('transparent pixels are ignored', dominantColor(px([0, 0, 255, 0, 50], [200, 30, 30, 255, 1])), '#C81E1E');
+eq('most common colour wins', dominantColor(px([200, 30, 30, 255, 5], [30, 30, 200, 255, 9])), '#1E1EC8');
+eq('similar shades are averaged', dominantColor(px([66, 163, 70], [68, 165, 72])), '#43A447');
+eq('no coloured pixels → null', dominantColor(px([255, 255, 255, 255, 10], [0, 0, 0, 0, 10])), null);
+eq('empty input → null', dominantColor(new Uint8Array(0)), null);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

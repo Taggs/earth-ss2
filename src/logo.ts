@@ -5,7 +5,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-shell';
 import defaultLogoUrl from './assets/default-logo.png';
 import {
+  DEFAULT_ACCENT_COLOR,
   DEFAULT_LOGO_LINK,
+  dominantColor,
   LOGO_CORNERS,
   LOGO_FADE_MS,
   LOGO_MAX_UPLOAD_BYTES,
@@ -26,6 +28,43 @@ let linkUrl: string = DEFAULT_LOGO_LINK; // '' = not clickable
 
 /** Bundled default logo, shown until the user uploads their own. */
 export const DEFAULT_LOGO_URL: string = defaultLogoUrl;
+
+let accentToken = 0;
+
+/** Side of the canvas the logo is sampled at; plenty to find its main colour. */
+const ACCENT_SAMPLE_PX = 128;
+
+/** Dominant colour of the image at `url` (null if it has no coloured pixels or can't be read). */
+export async function logoAccentColor(url: string): Promise<string | null> {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const { width, height } = fitWithin(img.naturalWidth, img.naturalHeight, ACCENT_SAMPLE_PX);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, width, height);
+  return dominantColor(ctx.getImageData(0, 0, width, height).data);
+}
+
+/**
+ * Set `--accent` (the callout outline, issue #40) from the user's logo, or the default green when
+ * there is no custom logo or it has no clear colour. Runs whenever the custom logo changes.
+ */
+async function applyAccent(): Promise<void> {
+  const token = ++accentToken;
+  let color = DEFAULT_ACCENT_COLOR;
+  if (customUrl) {
+    try {
+      color = (await logoAccentColor(customUrl)) ?? DEFAULT_ACCENT_COLOR;
+    } catch (error) {
+      console.warn('Could not read the logo colour:', error);
+    }
+  }
+  if (token === accentToken) document.documentElement.style.setProperty('--accent', color);
+}
 
 function el(): HTMLImageElement {
   if (!logoEl) {
@@ -137,6 +176,7 @@ export function setCustomLogo(url: string | null): void {
   const old = customUrl;
   customUrl = url;
   refresh();
+  void applyAccent();
   if (old && old !== url) window.setTimeout(() => URL.revokeObjectURL(old), LOGO_FADE_MS);
 }
 
@@ -188,6 +228,7 @@ export async function initLogo(opts: { enabled?: boolean; link?: string } = {}):
     console.warn('No saved logo loaded:', error);
   }
   refresh();
+  void applyAccent();
 }
 
 export interface PreparedLogo {

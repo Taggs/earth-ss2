@@ -75,3 +75,32 @@ export function normalizeLogoLink(input: string | null | undefined): string | nu
     return null;
   }
 }
+
+/** Callout outline colour when no logo colour can be found; the default Adaptive logo's green (issue #40). */
+export const DEFAULT_ACCENT_COLOR = '#42A346';
+
+/**
+ * Dominant colour of a logo, as `#RRGGBB`, from RGBA pixel data (canvas `getImageData().data`).
+ * Transparent pixels and near-greys (white, black, greys: low saturation) are skipped, since they are
+ * background or lettering, not the logo's highlight colour. Pixels are grouped into coarse colour
+ * buckets; the most populated bucket wins and its average is returned. Null when the logo has no
+ * coloured pixels (callers then use DEFAULT_ACCENT_COLOR).
+ */
+export function dominantColor(rgba: ArrayLike<number>): string | null {
+  const buckets = new Map<number, { n: number; r: number; g: number; b: number }>();
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2], a = rgba[i + 3];
+    if (a < 128) continue;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    if (max < 40 || max - min < 40) continue; // near-black or grey/white
+    const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
+    const s = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    s.n++; s.r += r; s.g += g; s.b += b;
+    buckets.set(key, s);
+  }
+  let best: { n: number; r: number; g: number; b: number } | null = null;
+  for (const s of buckets.values()) if (!best || s.n > best.n) best = s;
+  if (!best) return null;
+  const hex = (v: number) => Math.round(v / best!.n).toString(16).padStart(2, '0');
+  return `#${hex(best.r)}${hex(best.g)}${hex(best.b)}`.toUpperCase();
+}

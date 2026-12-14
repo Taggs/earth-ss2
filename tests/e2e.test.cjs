@@ -728,6 +728,35 @@ async function runPlan3(page) {
     : fail('T3.7b', `justifyContent=${header.justifyContent}`);
   info('T3.7c', `header children: ${header.children.join(' | ')}`);
 
+  // T3.7d–f — Dark callout outlined in the logo's colour (issue #40)
+  const look = await page.$eval('.callout', el => {
+    const cs = getComputedStyle(el);
+    return { bg: cs.backgroundColor, color: cs.color, border: cs.borderTopColor, width: cs.borderTopWidth };
+  });
+  const lum = c => { const [r, g, b] = (c.match(/[\d.]+/g) || []).map(Number); return (r + g + b) / 3; };
+  (lum(look.bg) < 60 && look.color === 'rgb(255, 255, 255)')
+    ? pass(`T3.7d callout is dark with white text (${look.bg})`)
+    : fail('T3.7d dark callout', JSON.stringify(look));
+  (look.border === 'rgb(66, 163, 70)' && look.width === '1px')
+    ? pass('T3.7e callout outline is 1px #42A346 with the default logo')
+    : fail('T3.7e default outline', JSON.stringify(look));
+  const custom = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = '#c81e1e'; x.fillRect(16, 16, 32, 32);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const logo = await import('/src/logo.ts');
+    logo.setCustomLogo(URL.createObjectURL(blob));
+    await new Promise(r => setTimeout(r, 400));
+    const after = getComputedStyle(document.querySelector('.callout')).borderTopColor;
+    logo.setCustomLogo(null);
+    await new Promise(r => setTimeout(r, 400));
+    return { after, reset: getComputedStyle(document.querySelector('.callout')).borderTopColor };
+  });
+  (custom.after === 'rgb(200, 30, 30)' && custom.reset === 'rgb(66, 163, 70)')
+    ? pass('T3.7f uploading a logo recolours the outline; default logo restores #42A346')
+    : fail('T3.7f logo accent', JSON.stringify(custom));
+
   // T3.8 — Long name ellipsis
   await page.evaluate(() => {
     const el = document.getElementById('country-name');

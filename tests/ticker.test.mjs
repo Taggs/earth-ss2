@@ -103,6 +103,10 @@ eq('positive', formatChange(quoteChange({ price: 110, prev_close: 100 }), 'AAPL'
 eq('negative uses U+2212', formatChange(quoteChange({ price: 90, prev_close: 100 }), 'AAPL', 90), `${MINUS}10.00 (${MINUS}10.00%)`);
 assert('no ASCII hyphen-minus in negative', !formatChange(quoteChange({ price: 90, prev_close: 100 }), 'AAPL', 90).includes('-'));
 eq('zero has no sign', formatChange(quoteChange({ price: 100, prev_close: 100 }), 'AAPL', 100), '0.00 (0.00%)');
+eq('change that rounds to 0.00% has no percent sign (STOXX 6,075.15 vs 6,075.43)',
+  formatChange(quoteChange({ price: 6075.15, prev_close: 6075.43 }), '^STOXX50E', 6075.15), `${MINUS}0.28 (0.00%)`);
+eq('change and percent both rounding to zero → unsigned',
+  formatChange(quoteChange({ price: 100.001, prev_close: 100 }), 'X', 100.001), '0.00 (0.00%)');
 eq('no prev close → empty', formatChange(quoteChange({ price: 100, prev_close: null }), 'AAPL', 100), '');
 eq('arrows', ['up', 'down', 'flat', 'none'].map(trendArrow), ['▲', '▼', '■', '']);
 

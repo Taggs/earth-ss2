@@ -424,6 +424,15 @@ fetchNewsData(countryCode)
   - GeoJSON parsing on startup (150-200ms)
   - ~~`selectCountry` awaited World Bank then news serially~~ — fixed: instant render from bundled
     data, live stats/news in parallel, camera no longer waits on the network
+- **Measured (issue #34, 2026-12-14, 2880×1800 @150%, Radeon 890M, WebView2)**: idle CPU was ~9% of 24 cores and
+  ~930 MB working set. Cause: ~5,500 draw calls a frame — the 1,620 click-detection meshes were opacity-0 transparent
+  double-sided Phong meshes, *drawn* twice each, plus 1,632 separate border lines. Now: pick meshes share one
+  `visible: false` material (Raycaster ignores material visibility, so clicks still work), borders are one merged
+  `LineSegments` (`buildMergedBorders`; the per-country lines stay hidden and `highlightCountry` shows just those in red,
+  `renderOrder 1`), and `animate()` renders at 30 fps while idle (full rate for ACTIVE_HOLD_MS after input or whenever
+  the camera moves). Result: ~700 draw calls, idle CPU ~2–3%. E2E T1.11 guards the draw-call count.
+  Memory is still ~800 MB (GPU process ~600–770 MB private): MSAA at 2880×1606 costs ~170 MB; the 5400×2700 earth
+  texture ~78 MB with mips.
 - **Optimization strategies**:
   - Use requestAnimationFrame for smooth animation
   - Pause rendering when window minimized (not yet implemented)
@@ -484,7 +493,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 98 passed / 0 failed** (Plan 4 = stock ticker, issue #39), and the suite exits non-zero on any failure or abort, so it
+**Baseline: 102 passed / 0 failed** (Plan 4 = stock ticker, issue #39), and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

@@ -67,6 +67,16 @@ export class Globe {
   private isPaused: boolean = false;
   private countryCentroids: Map<string, { lat: number; lon: number }> = new Map();
   private countryBorderLines: Map<string, THREE.Line[]> = new Map();
+  private pickMaterial: THREE.MeshBasicMaterial | null = null;
+  // Idle frame cap (issue #34): while nobody is interacting and the camera is still, the
+  // globe only drifts (~10 px/s at ×300), so 30 fps looks the same as 60 at half the cost.
+  private static readonly IDLE_FRAME_MS = 1000 / 30;
+  private static readonly ACTIVE_HOLD_MS = 1500;
+  private lastRenderMs = 0;
+  private lastActiveMs = 0;
+  private lastCamPos = new THREE.Vector3();
+  private lastCamQuat = new THREE.Quaternion();
+  private mergedBorders: THREE.LineSegments | null = null;
   private countryLabels: Map<string, THREE.Mesh> = new Map();
   private countryNames: Map<string, string> = new Map();
   private labelsGroup: THREE.Group;
@@ -176,6 +186,12 @@ export class Globe {
 
     // Zoom listener
     this.renderer.domElement.addEventListener('wheel', this.onWheel.bind(this), { passive: false });
+    // Any input lifts the idle frame cap for ACTIVE_HOLD_MS.
+    const markActive = () => { this.lastActiveMs = performance.now(); };
+    for (const ev of ['mousedown', 'wheel', 'touchstart', 'touchmove', 'keydown'] as const) {
+      window.addEventListener(ev, markActive, { passive: true });
+    }
+    window.addEventListener('mousemove', (e) => { if (e.buttons) markActive(); }, { passive: true });
 
     // Pause rendering when window/tab is hidden (saves CPU)
     document.addEventListener('visibilitychange', () => {
@@ -465,6 +481,46 @@ export class Globe {
     return new THREE.Line(geometry, this.getBorderMaterial());
   }
 
+  /**
+   * The click-detection meshes are never drawn: `visible: false` keeps them out of the
+   * render (and their geometry off the GPU), while Raycaster still intersects them —
+   * it ignores material visibility. They used to be opacity-0 transparent double-sided
+   * Phong meshes: 1,620 of them drawn twice a frame for nothing (issue #34 — that was
+   * most of the idle CPU/GPU cost). DoubleSide still matters: it is what raycasting tests.
+   */
+  private getPickMaterial(): THREE.MeshBasicMaterial {
+    this.pickMaterial ??= new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+    return this.pickMaterial;
+  }
+
+  /**
+   * Merge every border ring into one LineSegments, so borders cost one draw call instead
+   * of ~1,600 (issue #34). The per-country Line objects stay (hidden) for highlightCountry,
+   * which shows just that country's lines in red on top of the merged ones.
+   */
+  private buildMergedBorders(): void {
+    let segCount = 0;
+    for (const lines of this.countryBorderLines.values()) {
+      for (const line of lines) segCount += Math.max(0, line.geometry.attributes.position.count - 1);
+    }
+    const out = new Float32Array(segCount * 6);
+    let o = 0;
+    for (const lines of this.countryBorderLines.values()) {
+      for (const line of lines) {
+        const a = line.geometry.attributes.position.array as ArrayLike<number>;
+        const n = line.geometry.attributes.position.count;
+        for (let i = 0; i < n - 1; i++) {
+          for (let k = 0; k < 6; k++) out[o++] = a[i * 3 + k];
+        }
+        line.visible = false;
+      }
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(out, 3));
+    this.mergedBorders = new THREE.LineSegments(geom, this.getBorderMaterial());
+    this.bordersGroup.add(this.mergedBorders);
+  }
+
   // One shared material for every border line. highlightCountry swaps the
   // material reference and clearHighlight restores it, so sharing is safe.
   private getBorderMaterial(): THREE.LineBasicMaterial {
@@ -538,16 +594,7 @@ export class Globe {
       geometry.setIndex(Array.from(triangleIndices));
       geometry.computeVertexNormals();
 
-      const material = new THREE.MeshPhongMaterial({
-        color: 0x2d5016,
-        emissive: 0x000000,
-        opacity: 0.0,  // Invisible by default - only used for raycasting
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,  // Don't interfere with rendering
-      });
-
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh = new THREE.Mesh(geometry, this.getPickMaterial());
       mesh.userData.iso2 = iso2;  // CRITICAL: Store ISO2 for identification
 
       return mesh;
@@ -656,6 +703,7 @@ export class Globe {
       }
     }
 
+    this.buildMergedBorders();
     console.log(`Added ${bordersAdded} border lines for ${geojsonData.features.length} countries`);
     console.log(`Created ${this.countryLabels.size} country labels`);
     console.log(`Added ${meshesAdded} country meshes to mesh map`);
@@ -848,6 +896,17 @@ export class Globe {
       this.declutterLabels();
       this.lastDeclutterMs = nowMs;
     }
+
+    // Full rate while interacting, flying or zooming (camera moved); 30 fps when idle.
+    if (!this.camera.position.equals(this.lastCamPos) || !this.camera.quaternion.equals(this.lastCamQuat)) {
+      this.lastCamPos.copy(this.camera.position);
+      this.lastCamQuat.copy(this.camera.quaternion);
+      this.lastActiveMs = nowMs;
+    }
+    const active = this._mouseIsDown || this.isAnimating || nowMs - this.lastActiveMs < Globe.ACTIVE_HOLD_MS;
+    // -2 ms of slack so a 60 Hz display renders every second frame, not every third.
+    if (!active && nowMs - this.lastRenderMs < Globe.IDLE_FRAME_MS - 2) return;
+    this.lastRenderMs = nowMs;
 
     this.renderer.render(this.scene, this.camera);
   };
@@ -1057,6 +1116,9 @@ export class Globe {
           color: 0xff0000,  // Red
           linewidth: 3      // Thicker (note: linewidth > 1 only works on some systems)
         });
+        // Drawn after the merged black borders, which share its depth.
+        line.visible = true;
+        line.renderOrder = 1;
       });
       this.highlightedCountryIso = iso2;
     }
@@ -1070,8 +1132,10 @@ export class Globe {
         borderLines.forEach(line => {
           const originalMaterial = this.originalLineMaterials.get(line);
           if (originalMaterial) {
+            (line.material as THREE.Material).dispose();
             line.material = originalMaterial;
           }
+          line.visible = false; // the merged borders draw it in black
         });
       }
 

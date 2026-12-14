@@ -6,7 +6,7 @@
 //   initTicker(opts?)            Create #stock-ticker (once) and hook resize/visibility.
 //                                Optional: applyTickerSettings() calls it if needed.
 //   applyTickerSettings(s)       Apply settings at startup and after Settings → Save:
-//     s.enabled          boolean            false → hidden, rAF stopped, timer cleared,
+//     s.enabled          boolean            false → hidden, animation paused, timer cleared,
 //                                           nothing fetched, --ticker-h: 0px
 //     s.symbols          TickerSymbol[]     already sanitised (sanitizeTickerSymbols)
 //     s.direction        'rtl' | 'ltr'
@@ -22,7 +22,6 @@
 // attempted and every price renders as '—', so the bar is still visible and testable.
 import { invoke } from '@tauri-apps/api/core';
 import {
-  advanceOffset,
   buildTickerItems,
   clampManualSpeed,
   DEFAULT_TICKER_DIRECTION,
@@ -67,8 +66,6 @@ export function tickerSettingsFromPrefs(p: TickerPrefs, rotationMultiple: number
   };
 }
 
-const MAX_DT_S = 0.1; // same cap as the globe's frame delta
-
 const hasTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 let root: HTMLElement | null = null;
@@ -78,10 +75,15 @@ let quotes: Quote[] = [];
 let items: TickerItem[] = [];
 let symbolsKey = '';
 
-let offset = 0;
 let loopWidth = 0;
-let rafId: number | null = null;
-let lastTs: number | null = null;
+/**
+ * The scroll is a Web Animations API transform animation, so Chromium/WebView2 runs it on the
+ * compositor thread: it stays smooth when the main thread is busy rendering the globe, and it
+ * moves in sub-pixel steps on any refresh rate. (A per-frame rAF loop stuttered whenever a
+ * globe frame ran long.) Duration = loopWidth seconds at 1 px/s; playbackRate = px/s.
+ */
+let anim: Animation | null = null;
+let animDir: TickerDirection | null = null;
 let refreshTimer: ReturnType<typeof setInterval> | null = null;
 let loadSeq = 0;
 
@@ -242,40 +244,64 @@ function layout(): void {
   const first = track.firstElementChild as HTMLElement | null;
   if (!first) return;
   while (track.children.length > 1) track.lastElementChild!.remove();
+  const prevOffset = currentOffset();
+  const prevWidth = loopWidth;
   loopWidth = first.getBoundingClientRect().width;
-  if (!(loopWidth > 0)) { offset = 0; applyTransform(); return; }
+  if (!(loopWidth > 0)) { cancelAnim(); return; }
   const copies = Math.max(2, Math.ceil(root.clientWidth / loopWidth) + 1);
   for (let i = 1; i < copies; i++) {
     const clone = first.cloneNode(true) as HTMLElement;
     clone.setAttribute('aria-hidden', 'true');
     track.append(clone);
   }
-  offset = ((offset % loopWidth) + loopWidth) % loopWidth;
-  applyTransform();
+  // Keep the on-screen position across re-renders (new quotes, label edits, resize).
+  rebuildAnim(prevWidth > 0 ? prevOffset % loopWidth : 0);
 }
 
-function applyTransform(): void {
-  if (track) track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+const speedPxS = () =>
+  settings ? tickerSpeedPxS(settings.matchRotation, settings.rotationMultiple, settings.speedPxS) : 0;
+
+/** Current scroll offset in px, in [0, loopWidth): how far the content has moved left. */
+function currentOffset(): number {
+  if (!anim || !(loopWidth > 0)) return 0;
+  const dur = loopWidth * 1000;
+  const t = Number(anim.currentTime ?? 0);
+  const p = (((t % dur) + dur) % dur) / dur;
+  return (animDir === 'ltr' ? 1 - p : p) * loopWidth;
 }
 
-function frame(ts: number): void {
-  rafId = requestAnimationFrame(frame);
-  if (!settings) return;
-  const dt = lastTs == null ? 0 : Math.min(MAX_DT_S, (ts - lastTs) / 1000);
-  lastTs = ts;
-  const pxS = tickerSpeedPxS(settings.matchRotation, settings.rotationMultiple, settings.speedPxS);
-  offset = advanceOffset(offset, pxS, dt, loopWidth, settings.direction);
-  applyTransform();
+function cancelAnim(): void {
+  anim?.cancel();
+  anim = null;
+  animDir = null;
+}
+
+/** (Re)create the scroll animation for the current loopWidth/direction, starting at `offset`. */
+function rebuildAnim(offset: number): void {
+  if (!track || !settings || !(loopWidth > 0)) return;
+  const wasRunning = !anim || anim.playState === 'running';
+  cancelAnim();
+  const dur = loopWidth * 1000;
+  const dir = settings.direction;
+  anim = track.animate(
+    [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-loopWidth}px, 0, 0)` }],
+    { duration: dur, iterations: Infinity, easing: 'linear', direction: dir === 'ltr' ? 'reverse' : 'normal' },
+  );
+  animDir = dir;
+  anim.playbackRate = speedPxS();
+  const p = Math.min(1, Math.max(0, offset / loopWidth));
+  anim.currentTime = (dir === 'ltr' ? 1 - p : p) * dur;
+  if (!wasRunning || document.hidden) anim.pause();
 }
 
 function startLoop(): void {
-  if (rafId != null) return;
-  lastTs = null;
-  rafId = requestAnimationFrame(frame);
+  if (!anim) { rebuildAnim(0); }
+  if (!anim) return;
+  if (animDir !== settings?.direction) rebuildAnim(currentOffset());
+  anim!.playbackRate = speedPxS();
+  anim!.play();
 }
 
 function stopLoop(): void {
-  if (rafId != null) cancelAnimationFrame(rafId);
-  rafId = null;
-  lastTs = null;
+  anim?.pause();
 }

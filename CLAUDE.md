@@ -381,7 +381,7 @@ fetchNewsData(countryCode)
   `src/exitHintLogic.ts` (pure, tested). `exitHintMaxWidth()` reserves the logo box (`LOGO_INSET_PX` +
   `logoBoxPx()`, mirroring `.brand-logo` CSS) on **both** sides, so a logo corner hop can never cause an overlap.
 
-- ✅ **Stock ticker (issue #39)**: 40px bar across the top, `#stock-ticker` (`src/ticker.ts` DOM/rAF, `src/tickerLogic.ts`
+- ✅ **Stock ticker (issue #39)**: 40px bar across the top, `#stock-ticker` (`src/ticker.ts` DOM, `src/tickerLogic.ts`
   pure + tested, `src/tickerSettings.ts` Settings panel). Data: **Yahoo Finance keyless** v8 `chart` (quotes) + v1 `search`
   (symbol lookup), fetched in Rust with reqwest + the browser-like `RSS_USER_AGENT` (Yahoo rejects bare clients), so no HTTP
   capability scope (`src-tauri/src/quotes.rs`). **Unofficial endpoint** — may change or rate-limit, hence the stale-cache
@@ -393,6 +393,8 @@ fetchNewsData(countryCode)
   - Prefs (`globe-preferences.json`): `ticker_enabled` (true), `ticker_symbols` (14 defaults: S&P 500 … SOL),
     `ticker_direction` (`rtl`), `ticker_match_rotation` (true: px/s = 0.2 × rotation multiple, clamped 20–240),
     `ticker_speed_px_s` (manual, 10–200, default 60). An empty list stays empty (not refilled) and hides the bar.
+  - Scroll = a Web Animations API transform animation (duration = loop width at 1 px/s, `playbackRate` = px/s), so
+    it runs on the compositor: a per-frame rAF loop stuttered whenever a globe frame ran long. Don't go back to rAF.
   - Layout: `--ticker-h` on `:root` (40px, `0px` when off/empty) pushes the callout and the top-left logo down.
     `pointer-events: none` (drags over it still rotate the globe), `z-index: 6` (above logo/callout line, below banner/modals).
   - Settings → Ticker: on/off, reorder (↑/↓), remove (✕), editable labels, Reset to defaults, search-as-you-type + Enter to

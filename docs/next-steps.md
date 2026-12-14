@@ -3,32 +3,27 @@
 Between-sessions memo. Replaced at each session close; history lives in git and the issues
 ([issues](https://github.com/Taggs/earth-ss2/issues), [board](https://github.com/users/Taggs/projects/10)).
 
-Last revised: 2026-12-10.
+Last revised: 2026-12-14.
 
 ## Current state
 
-- **v1.3.1 released** (latest): https://github.com/Taggs/earth-ss2/releases/tag/v1.3.1 — rotation speed as
-  whole multiples of real speed (number box 0–10000 + slider 0–1000, default ×300, #36). v1.3.0 shipped the #33
-  batch earlier today.
-- **Self-update proven end to end**: an installed v1.3.0 picked up v1.3.1, the banner appeared, and Restart installed,
-  relaunched and refreshed `System32\Earth Screensaver.scr`. The release job signs with `TAURI_SIGNING_PRIVATE_KEY`.
-- `main` = 343599d. Green: E2E 78/0 (Brave), cargo 27 passed / 2 ignored, all node unit suites. RSS health check:
-  76 feeds, rt.com intermittently times out (#38).
-- **winget**: microsoft/winget-pkgs#495355 is still waiting on a moderator. The `winget` release job (#35) is in place and
-  skips itself until the `WINGET_TOKEN` secret exists.
-- Milestones: **v1.3.0** closed 2026-12-10 (v1.3.0 + v1.3.1 shipped; #25 and #34 moved to v1.4.0).
-  **v1.4.0** due 2027-01-28.
+- **v1.4.2 released** (latest): https://github.com/Taggs/earth-ss2/releases/tag/v1.4.2. It cuts idle CPU from ~9% to
+  ~2–3% (#34; the click meshes are no longer drawn, the borders are merged into one draw call, and the globe renders
+  at 30 fps while idle). It also stops the ticker showing "−0.00%", and swaps Antara (ID) for detik.com.
+  Earlier today: v1.4.0, the stock ticker (#39), and v1.4.1, the accent-coloured callout (#40).
+- `main` = 1138437. Green: E2E 102/0 (Brave), cargo 38 passed / 3 ignored, all node unit suites, `feed_health` 76/76.
+- #34's memory target was raised to < 800 MB by the owner today; an empty WebView2 window already uses ~250 MB.
+- **winget**: the job still skips itself (no `WINGET_TOKEN`); #25 waits on the winget-pkgs moderator.
+- Milestone **v1.4.0** due 2027-01-28: 7 open, 4 closed.
 
-## Residual from 2026-12-10
+## Residual from 2026-12-14
 
-- **#34 Verify v1.3.0/1.3.1 in the installed app**: the updater, `/p` preview, version, rotation and Node 24 checks are
-  ticked. Still open: a tampered `.sig` is refused and an offline launch shows no error (#31), clouds vs a reference plus
-  CPU/memory (#5), and offline country stats from an expired cache (#7).
-- **#25 winget**: the automation has merged; the package itself still waits on the moderator.
-- **#38 rt.com feed flaky**: it timed out on 2 of 4 `feed_health` runs. Opened today; this time the release went out
-  anyway, because the tag command didn't stop on the failed check.
-- **#32 storms**: specced today (GDACS JSON API, all basins, no key). GDACS publishes no explicit licence, so the spec
-  asks for attribution plus written permission from GDACS.
+- **#34 Verify installed app** — passed today: offline launch (#31), offline stats from an expired cache (#7), cloud
+  alignment / opacity / readability / no-key (#5). Still open: the tampered `.sig` check (left out on purpose today),
+  and idle CPU/memory measured on the *installed* v1.4.2 (the fix was measured in the dev build only).
+- **#44 Update banner hidden behind Settings** — logged today, decided: close Settings when an update is found, warn
+  first if there are unsaved edits; "You are up to date" otherwise.
+- **#38 rt.com flaky** — passed both `feed_health` runs today; Antara failed instead and was replaced.
 
 ## Next session (5 h)
 
@@ -36,19 +31,20 @@ Blocking item first. Times total 4.5 h.
 
 | # | Item | Est. | Done when |
 |---|---|---|---|
-| 1 | **#38** replace or drop rt.com | 0.5 h | `cargo test feed_health -- --ignored` passes 5 runs in a row |
-| 2 | **#34** updater negatives: build a test copy whose endpoint points at a hand-made `latest.json` with a corrupted signature; also launch with the network off | 1 h | install refused with nothing changed; offline launch shows no error; #34 boxes ticked |
-| 3 | **#32** storm indicators: `storms.rs` fetch + 1 h cache, `stormLogic.ts`, glyphs + callout, Settings toggle, tests | 3 h | #32 criteria met against live GDACS data; E2E + unit + cargo green |
+| 1 | **#44** Check now: close Settings on update (warn on unsaved edits), "You are up to date" otherwise; pure helper in `updateLogic.ts` | 1.5 h | #44 criteria ticked; `tests/update-check.test.mjs` covers result → UI action; E2E green |
+| 2 | **#34** tampered `.sig`: build a test copy whose endpoint points at a hand-made `latest.json` with a corrupted signature | 1 h | install refused with nothing changed; #31 box ticked |
+| 3 | **#32** storm indicators, first slice: `storms.rs` fetch + 1 h cache, `stormLogic.ts` with tests | 2 h | cargo + unit tests green against a recorded GDACS response |
 
-From now on, release by running `feed_health` on its own and tagging only if it passes (not a `&&` chain through `grep`).
+Release by running `feed_health` on its own and tagging only if it passes.
 
 **Needs Neil, can't be delegated** (~1 h)
 
-- **#34**: clouds against zoom.earth at three longitudes, plus idle CPU/memory, with your OWM key. Offline country
-  stats: hand-age one entry in `%APPDATA%\com.earthscreensaver.app\cache\country-cache-v2.json`, then disconnect.
-- **#32**: email GDACS (https://www.gdacs.org/About/contactus.aspx) for written OK to display their storm data.
-- **#25**: once #495355 merges, add the `WINGET_TOKEN` secret (classic PAT, `public_repo`).
-- **#27** SignPath application; **#30** Apple Developer ID certificate and App Store Connect API key as repo secrets.
+- **#34**: update the installed app to v1.4.2 (Settings → Globe → Check now → Restart to update), then let the session
+  re-measure idle CPU (< 5%) and memory (< 800 MB) and tick #5.
+- **Slipped target dates** — set new ones: #34 (2026-12-10), #25 (2026-12-10), #38 (2026-12-11).
+- **#32**: written OK from GDACS to display their storm data.
+- **#25**: once microsoft/winget-pkgs#495355 merges, add the `WINGET_TOKEN` secret (classic PAT, `public_repo`).
+- **#27** SignPath application; **#30** Apple Developer ID certificate and App Store Connect API key.
 - Back up `C:\Users\User\.tauri\earth-ss2.key` offline, if not done yet.
 
 Parked in **Plan** (not promoted by this memo): #20 cities + weather, #27 signing, #30 macOS/Linux.

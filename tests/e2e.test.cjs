@@ -455,6 +455,20 @@ async function runPlan1(page) {
       : fail('T1.8i view jumped on close', `lon ${before.lon.toFixed(3)} → ${after.lon.toFixed(3)}, azimuth after ${after.azimuth.toFixed(4)}`);
   }
 
+  // T1.11 — render cost (issue #34): the click-detection meshes are never drawn and the
+  // borders are one merged draw call. Before the fix a frame made ~5,500 draw calls.
+  const drawCalls = await page.evaluate(() => {
+    const g = /** @type {any} */ (window).__globe;
+    if (!g) return null;
+    g.renderer.render(g.scene, g.camera);
+    let pickDrawn = 0;
+    g.countriesGroup.traverse((/** @type {any} */ o) => { if (o.isMesh && o.material.visible !== false) pickDrawn++; });
+    return { calls: g.renderer.info.render.calls, pickDrawn };
+  });
+  (drawCalls && drawCalls.calls < 1500 && drawCalls.pickDrawn === 0)
+    ? pass(`T1.11 one frame = ${drawCalls.calls} draw calls; click meshes not drawn`)
+    : fail('T1.11 render cost regressed', JSON.stringify(drawCalls));
+
   // T1.10 — usage / exit hint (issue #21): mouse movement reveals it bottom centre,
   // clear of the logo; it fades ~3s after input stops; never shown over Settings.
   const hintState = () => page.$eval('#exit-hint', e => ({

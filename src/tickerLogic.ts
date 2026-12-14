@@ -142,9 +142,10 @@ export function trendArrow(trend: Trend): string {
 export function formatChange(c: QuoteChange, symbol = '', price = 0): string {
   if (c.change == null || c.percent == null) return '';
   const d = priceDecimals(price, symbol);
-  const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  // Sign from the value as displayed: a move that rounds to zero shows no sign ("0.00%", not "−0.00%").
+  const signed = (v: number, text: string) => (/[1-9]/.test(text) ? (v > 0 ? '+' : '−') : '') + text;
   const abs = Math.abs(c.change).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-  return `${sign(c.change)}${abs} (${sign(c.percent)}${Math.abs(c.percent).toFixed(2)}%)`;
+  return `${signed(c.change, abs)} (${signed(c.percent, Math.abs(c.percent).toFixed(2))}%)`;
 }
 
 /** One rendered ticker item. Quote missing → price '—', no change. */

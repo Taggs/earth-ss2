@@ -25,13 +25,15 @@ npm run build         # Creates optimized production build in dist/
 ```
 
 **Note**: The project uses Vite on port 1420 (fixed, will fail if port unavailable). Tauri's `beforeDevCommand` automatically starts Vite.
+`vite.config.ts` sets `server.watch.ignored: ['**/src-tauri/target/**']` — a `cargo build` while Vite ran crashed it with EBUSY.
 
 ## Tech Stack
 
 - **Frontend**: TypeScript + Three.js (3D globe) + Vite (build tool) + GSAP (animations)
 - **Backend**: Rust (Tauri v2) - handles file I/O, OS integration, API calls
 - **3D Rendering**: Three.js with custom geometry for country borders/fills, raycasting for click detection
-- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather + cloud tiles).
+- **APIs**: World Bank API (GDP + population), RSS feeds / NewsAPI (news), OpenWeatherMap (weather + cloud tiles),
+  Yahoo Finance (stock ticker, keyless, via Rust).
   Country metadata is **bundled**, not fetched — see Data Sources.
 
 ## High-Level Architecture
@@ -195,6 +197,7 @@ earth-ss2/
   - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
   - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
   - `clouds-z2.png` + `clouds-meta.json` (`fetched_at`) — 3-hour TTL, one stitched 1024×1024 cloud image
+  - `quotes-cache.json` — ticker quotes, symbol → `{ quote, fetched_at }`, 5-min freshness; stale entries are the offline fallback
 - Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
   city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
   collided in the cache (Victoria/SC vs Victoria/HK).
@@ -366,7 +369,7 @@ fetchNewsData(countryCode)
   Off = the callout tab is hidden **and nothing is fetched** (`newsEnabled` / `weatherEnabled` in `main.ts`).
   `visibleTabs(mode)` decides the callout tabs; `applyTabVisibility()` hides the tab bar when < 2 tabs remain and
   re-applies live on Save. A city with both off shows a "turned off in Settings" message.
-- ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Branding tabs (`.settings-tab` / `.settings-panel`,
+- ✅ **Tabbed Settings**: 680px dialog, Globe / News / Weather / Ticker / Branding tabs (`.settings-tab` / `.settings-panel`,
   separate from the callout's `.tab-button`). Opens on Globe (the most-used settings; Branding is one-time setup);
   arrow keys switch tabs, wrapping at both ends. Hidden panels need a tab
   click before Playwright can interact with their inputs. The footer shows `vX.Y.Z` (`#app-version`) from
@@ -378,6 +381,23 @@ fetchNewsData(countryCode)
   `src/exitHintLogic.ts` (pure, tested). `exitHintMaxWidth()` reserves the logo box (`LOGO_INSET_PX` +
   `logoBoxPx()`, mirroring `.brand-logo` CSS) on **both** sides, so a logo corner hop can never cause an overlap.
 
+- ✅ **Stock ticker (issue #39)**: 40px bar across the top, `#stock-ticker` (`src/ticker.ts` DOM/rAF, `src/tickerLogic.ts`
+  pure + tested, `src/tickerSettings.ts` Settings panel). Data: **Yahoo Finance keyless** v8 `chart` (quotes) + v1 `search`
+  (symbol lookup), fetched in Rust with reqwest + the browser-like `RSS_USER_AGENT` (Yahoo rejects bare clients), so no HTTP
+  capability scope (`src-tauri/src/quotes.rs`). **Unofficial endpoint** — may change or rate-limit, hence the stale-cache
+  fallback. Commands `fetch_quotes`, `get_quotes_cache(max_age_secs)`, `get_stale_quotes_cache`, `search_symbols`. Frontend:
+  fresh cache (5 min; startup/symbol change only, and only if it covers every symbol) → fetch → stale fills what the
+  fetch missed → `'—'`. Refreshed every 5 min while shown; timer refreshes skip the fresh cache (its age ≈ the interval). Browser mode never invokes (all `'—'`).
+  - Symbols validated by the same pattern in TS (`SYMBOL_PATTERN`) and Rust (`is_valid_symbol`): `^[A-Za-z0-9.^=-]{1,20}$`;
+    max 30 symbols, labels ≤ 16 chars (empty → symbol). Rust re-sanitises prefs on load/save.
+  - Prefs (`globe-preferences.json`): `ticker_enabled` (true), `ticker_symbols` (14 defaults: S&P 500 … SOL),
+    `ticker_direction` (`rtl`), `ticker_match_rotation` (true: px/s = 0.2 × rotation multiple, clamped 20–240),
+    `ticker_speed_px_s` (manual, 10–200, default 60). An empty list stays empty (not refilled) and hides the bar.
+  - Layout: `--ticker-h` on `:root` (40px, `0px` when off/empty) pushes the callout and the top-left logo down.
+    `pointer-events: none` (drags over it still rotate the globe), `z-index: 6` (above logo/callout line, below banner/modals).
+  - Settings → Ticker: on/off, reorder (↑/↓), remove (✕), editable labels, Reset to defaults, search-as-you-type + Enter to
+    validate a typed symbol live ("Lookup needs the desktop app" in browser mode), direction, match-rotation / speed slider.
+    Staged like other settings: applied on Save, discarded on Cancel.
 - ✅ **Persistent caching**: News cached to `data/cache/news-cache.json` (6h TTL) via Rust backend
 - ✅ **News/RSS integration**: 66 country-specific RSS feeds (27 countries) + 8 global; tiered fetch chain: NewsAPI.org (optional BYOK) → RSS → HTML scraping → stale cache; top 10 headlines with author/byline
 - ✅ **HTML scraping fallback**: `fetch_scraped_headlines` command scrapes homepages for countries with dead RSS feeds (13 countries covered in `data/scrape-targets.json`)
@@ -456,7 +476,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 78 passed / 0 failed**, and the suite exits non-zero on any failure or abort, so it
+**Baseline: 98 passed / 0 failed** (Plan 4 = stock ticker, issue #39), and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):
@@ -472,6 +492,10 @@ node tests/label-scale.test.mjs         # country labels stay larger than city l
 node tests/sun.test.cjs                 # subsolar point: declination, equation of time
 node tests/rotation-speed.test.mjs      # rotation box ↔ slider: multiples round-trip, ×300 default, warning < 100
 cd src-tauri && cargo test legacy_rotation_speed   # rad/frame → rad/s prefs migration runs once
+node tests/ticker.test.mjs              # ticker: symbols, price formatting, speeds, scroll offset, list edits, --ticker-h CSS
+cd src-tauri && cargo test quote_tests  # Yahoo chart/search parsing, symbol validation, cache freshness
+cd src-tauri && cargo test ticker_prefs_tests   # ticker prefs defaults + sanitising
+cd src-tauri && cargo test live_quotes -- --ignored --nocapture   # hits LIVE Yahoo Finance
 node tests/regression.test.mjs          # guards the REST Countries / callout fallback bugs
 node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 countries
 ```
@@ -495,6 +519,7 @@ node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 co
   (URL derived from the ISO2 code, so flags render offline-first from cache).
 - **GDP Data**: World Bank Open Data API (free, CC BY 4.0)
 - **Weather**: OpenWeatherMap API (BYOK, free tier available)
+- **Stock ticker**: Yahoo Finance keyless chart/search endpoints (unofficial, delayed quotes; no key)
 - **News**: RSS feeds in `data/rss-feeds.json` (66 country-specific across 27 countries + 8 global); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines
 
 All data sources are free and scalable. BYOK for weather (OpenWeatherMap) and enhanced news (NewsAPI).

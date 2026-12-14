@@ -16,6 +16,9 @@ import { DEFAULT_ROTATION_RAD_S, LOW_SPEED_WARNING, legacyPerFrameToRadPerSec, m
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 import { initUpdater, initUpdateSettings } from './updater';
+import { applyTickerSettings, tickerSettingsFromPrefs } from './ticker';
+import type { TickerSymbol } from './tickerLogic';
+import { initTickerSettings, loadTickerSettings, readTickerSettings, commitTickerSettings } from './tickerSettings';
 
 let globe: Globe | null = null;
 let autoSelectTimer: number | null = null;
@@ -233,9 +236,13 @@ async function init() {
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
     // Daily self-update check (issue #31): background, normal launches only
     void initUpdater({ enabled: savedGlobePrefs.auto_update_check ?? true, lastCheck: savedGlobePrefs.last_update_check });
+    // Stock ticker (issue #39); Settings → Save calls applyTickerSettings again
+    applyTickerSettings(tickerSettingsFromPrefs(savedGlobePrefs, speedToMultiple(rotationRadPerSec(savedGlobePrefs))));
 
   } catch (error) {
     console.error('Failed to load globe preferences on startup:', error);
+    // No prefs (e.g. browser-only `npm run vite`): ticker with defaults, prices shown as '—'
+    applyTickerSettings(tickerSettingsFromPrefs({}, speedToMultiple(DEFAULT_ROTATION_RAD_S)));
   }
 }
 
@@ -261,6 +268,12 @@ interface GlobePreferences {
   cloud_opacity?: number;   // 0–100
   auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
   last_update_check?: string;   // YYYY-MM-DD; written by the backend, kept on Save
+  // Stock ticker (issue #39)
+  ticker_enabled?: boolean;
+  ticker_symbols?: TickerSymbol[];
+  ticker_direction?: 'rtl' | 'ltr';
+  ticker_match_rotation?: boolean;
+  ticker_speed_px_s?: number;
 }
 
 /** Rotation speed in rad/s, falling back to the legacy per-frame field (×60). */
@@ -475,6 +488,11 @@ async function setupSettingsModal() {
   }
   setRotationSlider(DEFAULT_ROTATION_RAD_S);
 
+  // Settings → Ticker (issue #39): its "matched" speed follows the (unsaved) rotation box.
+  initTickerSettings({
+    rotationMultiple: () => parseMultiple(rotationMultipleInput?.value ?? '') ?? speedToMultiple(loadedRotationSpeed),
+  });
+
   // Cloud controls (Settings → Weather) need an OWM key; they follow the key field live.
   function updateCloudControls() {
     const hasKey = !!weatherApiKeyInput?.value.trim();
@@ -503,6 +521,7 @@ async function setupSettingsModal() {
     const liveClouds = getCloudSettings();
     if (cloudsEnabledToggle) cloudsEnabledToggle.checked = liveClouds.cloudsEnabled;
     setCloudOpacityInput(liveClouds.opacity);
+    loadTickerSettings(null); // last saved values; replaced below once prefs are read
     try {
       const prefs = await invoke<WeatherPreferences>('get_weather_preferences');
       if (newsApiKeyInput) newsApiKeyInput.value = prefs.news_api_key || '';
@@ -525,6 +544,7 @@ async function setupSettingsModal() {
       const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
       if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
+      loadTickerSettings(globePrefs);
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
@@ -574,7 +594,9 @@ async function setupSettingsModal() {
 
       const selectedUnit = temperatureUnitSelect?.value || 'F';
       const rotationSpeed = sliderRotationSpeed();
+      const tickerPrefs = readTickerSettings();
       const globePrefs: GlobePreferences = {
+        ...tickerPrefs,
         rotation_speed: rotationSpeed / 60,
         rotation_speed_rad_s: rotationSpeed,
         auto_select_interval: parseInt(autoSelectIntervalInput?.value ?? '20', 10),
@@ -604,6 +626,15 @@ async function setupSettingsModal() {
         weatherEnabled,
         cloudsEnabled: globePrefs.clouds_enabled ?? true,
         opacity: globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
+      });
+      commitTickerSettings(tickerPrefs);
+      applyTickerSettings({
+        enabled: tickerPrefs.ticker_enabled,
+        symbols: tickerPrefs.ticker_symbols,
+        direction: tickerPrefs.ticker_direction,
+        matchRotation: tickerPrefs.ticker_match_rotation,
+        speedPxS: tickerPrefs.ticker_speed_px_s,
+        rotationMultiple: speedToMultiple(rotationSpeed),
       });
       temperatureUnit = selectedUnit;
       if (autoSelectTimer !== null) {

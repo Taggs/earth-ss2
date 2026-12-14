@@ -4,6 +4,7 @@
  *   Plan 1: Settings UI + Weather (settings modal, fields, tabs, ESC)
  *   Plan 2: News Fetching Overhaul (10 headlines, bylines, NewsAPI key field)
  *   Plan 3: Country Flags (DOM structure, CSS, flag display)
+ *   Plan 4: Stock ticker (issue #39: bar, callout offset, Settings → Ticker)
  *
  * Runs against the Vite dev server at http://localhost:1420.
  * In browser mode (no Tauri IPC) API calls fail gracefully — tests focus on
@@ -210,8 +211,8 @@ async function runPlan1(page) {
   await page.click('#settings-btn');
   await page.waitForTimeout(300);
   const tabNames = await page.$$eval('.settings-tab', ts => ts.map(t => t.dataset.settingsTab));
-  JSON.stringify(tabNames) === JSON.stringify(['globe', 'news', 'weather', 'branding'])
-    ? pass('T1.8a Settings has Globe / News / Weather / Branding tabs')
+  JSON.stringify(tabNames) === JSON.stringify(['globe', 'news', 'weather', 'ticker', 'branding'])
+    ? pass('T1.8a Settings has Globe / News / Weather / Ticker / Branding tabs')
     : fail('T1.8a settings tabs', `got [${tabNames}]`);
   const visiblePanels = async () => page.$$eval('.settings-panel', ps => ps.filter(p => !p.hidden && p.offsetParent !== null).map(p => p.dataset.settingsPanel));
   JSON.stringify(await visiblePanels()) === '["globe"]'
@@ -749,6 +750,172 @@ async function runPlan3(page) {
     : fail('T3.8', `isClipped=${isClipped} fitsParent=${fitsParent} (scroll=${dims.scrollWidth} offset=${dims.offsetWidth} parent=${dims.parentOffsetWidth})`);
 }
 
+// ─── Plan 4: Stock ticker (issue #39) ───────────────────────────────────────
+
+async function runPlan4(page) {
+  console.log('\n══════════════════════════════════════════════');
+  console.log(' PLAN 4 — Stock ticker (issue #39)');
+  console.log('══════════════════════════════════════════════');
+
+  // T4.1 — the bar: fixed across the top, 40px, click-through, above the globe canvas
+  const bar = await page.evaluate(() => {
+    const t = document.getElementById('stock-ticker');
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    const cs = getComputedStyle(t);
+    const canvas = document.querySelector('canvas');
+    const z = el => { const v = el ? getComputedStyle(el).zIndex : 'auto'; return v === 'auto' ? 0 : Number(v); };
+    return {
+      top: r.top, left: r.left, width: r.width, height: r.height, vw: window.innerWidth,
+      position: cs.position, pe: cs.pointerEvents, z: z(t), canvasZ: z(canvas),
+      tickerH: getComputedStyle(document.documentElement).getPropertyValue('--ticker-h').trim(),
+    };
+  });
+  (bar && await isVisible(page, '#stock-ticker'))
+    ? pass('T4.1a #stock-ticker exists and is visible (browser mode, default settings)')
+    : fail('T4.1a #stock-ticker', JSON.stringify(bar));
+  (bar && bar.position === 'fixed' && bar.top === 0 && bar.left === 0 && Math.abs(bar.width - bar.vw) <= 1 && bar.height === 40)
+    ? pass(`T4.1b ticker is fixed at top 0, full width (${bar && bar.width}px), 40px tall`)
+    : fail('T4.1b ticker geometry', JSON.stringify(bar));
+  (bar && bar.pe === 'none')
+    ? pass('T4.1c ticker has pointer-events: none (drags over it still reach the globe)')
+    : fail('T4.1c pointer-events', JSON.stringify(bar));
+  (bar && bar.z > bar.canvasZ)
+    ? pass(`T4.1d ticker z-index (${bar && bar.z}) above the canvas (${bar && bar.canvasZ})`)
+    : fail('T4.1d z-index', JSON.stringify(bar));
+  (bar && bar.tickerH === '40px')
+    ? pass('T4.1e --ticker-h is 40px while the ticker shows')
+    : fail('T4.1e --ticker-h', JSON.stringify(bar));
+
+  // T4.2 — it scrolls (rAF-driven transform on the track)
+  const trackX = () => page.$eval('.stock-ticker-track', t => new DOMMatrix(getComputedStyle(t).transform).m41);
+  const x0 = await trackX();
+  await page.waitForTimeout(500);
+  const x1 = await trackX();
+  x0 !== x1
+    ? pass(`T4.2 ticker scrolls (track x ${x0.toFixed(1)} → ${x1.toFixed(1)} in 500ms)`)
+    : fail('T4.2 ticker not scrolling', `track x stayed ${x0}`);
+
+  // T4.3 — 14 default symbols, labels in order, prices '—' without Tauri
+  const copy = await page.$eval('.stock-ticker-copy', c => ({
+    labels: Array.from(c.querySelectorAll('.ticker-label')).map(e => e.textContent),
+    prices: Array.from(c.querySelectorAll('.ticker-price')).map(e => e.textContent),
+  }));
+  (copy.labels.length === 14 && copy.labels[0] === 'S&P 500' && copy.labels[13] === 'SOL')
+    ? pass('T4.3a first copy shows the 14 default labels (S&P 500 … SOL)')
+    : fail('T4.3a ticker labels', JSON.stringify(copy.labels));
+  (copy.prices.length === 14 && copy.prices.every(p => p === '—'))
+    ? pass("T4.3b every price is '—' in browser mode (no quotes)")
+    : fail('T4.3b ticker prices', JSON.stringify(copy.prices));
+
+  // T4.4 — the callout sits below the bar
+  console.log('  … opening callout');
+  await openCallout(page);
+  await page.waitForTimeout(400);
+  const stack = await page.evaluate(() => ({
+    callout: document.getElementById('callout-container').getBoundingClientRect().top,
+    ticker: document.getElementById('stock-ticker').getBoundingClientRect().bottom,
+  }));
+  stack.callout >= stack.ticker
+    ? pass(`T4.4 callout top (${stack.callout}px) is below the ticker (${stack.ticker}px)`)
+    : fail('T4.4 callout overlaps ticker', JSON.stringify(stack));
+
+  // T4.5 — Settings → Ticker panel. Browser mode: prefs reads fail, so the panel loads defaults.
+  await page.click('#settings-btn');
+  await page.waitForTimeout(400);
+  await page.click('#settings-tab-ticker');
+  const panelShown = await page.$eval('#settings-panel-ticker', p => !p.hidden && p.offsetParent !== null);
+  panelShown
+    ? pass('T4.5a Ticker tab shows #settings-panel-ticker')
+    : fail('T4.5a ticker panel', 'not visible after clicking the tab');
+
+  const rows = () => page.$$eval('#ticker-symbol-list .ticker-symbol-row', rs =>
+    rs.map(r => r.querySelector('.ticker-symbol-code')?.textContent ?? ''));
+  const count = () => getText(page, '#ticker-symbol-count');
+  const original = await rows();
+  (original.length === 14 && original[0] === '^GSPC' && original[13] === 'SOL-USD' && (await count()) === '14 symbols')
+    ? pass('T4.5b panel lists 14 default symbols ("14 symbols")')
+    : fail('T4.5b symbol rows', `${JSON.stringify(original)} count="${await count()}"`);
+  const labelVal = await page.$eval('#ticker-symbol-list .ticker-label-input', i => i.value);
+  labelVal === 'S&P 500'
+    ? pass('T4.5c row labels are editable inputs (row 0 = "S&P 500")')
+    : fail('T4.5c label input', `got "${labelVal}"`);
+
+  const defaults = await page.evaluate(() => {
+    const $ = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
+    return {
+      enabled: $('ticker-enabled-toggle').checked, rtl: $('ticker-direction-rtl').checked,
+      ltr: $('ticker-direction-ltr').checked, match: $('ticker-match-rotation').checked,
+      sliderDisabled: $('ticker-speed-slider').disabled, speed: $('ticker-speed-value').textContent,
+    };
+  });
+  (defaults.enabled && defaults.rtl && !defaults.ltr)
+    ? pass('T4.5d ticker on by default, direction right-to-left')
+    : fail('T4.5d defaults', JSON.stringify(defaults));
+  (defaults.match && defaults.sliderDisabled && /matched/.test(defaults.speed))
+    ? pass(`T4.5e "Match globe rotation" on by default, speed slider disabled (${defaults.speed})`)
+    : fail('T4.5e match rotation', JSON.stringify(defaults));
+
+  // T4.6 — reorder / remove / reset
+  await page.click('#ticker-symbol-list .ticker-symbol-row:nth-child(1) .ticker-down');
+  const swapped = await rows();
+  (swapped[0] === original[1] && swapped[1] === original[0] && swapped.length === 14)
+    ? pass('T4.6a ↓ on row 0 swaps rows 0 and 1')
+    : fail('T4.6a move down', JSON.stringify(swapped.slice(0, 3)));
+  await page.click('#ticker-symbol-list .ticker-symbol-row:nth-child(3) .ticker-remove');
+  const removed = await rows();
+  (removed.length === 13 && !removed.includes(original[2]) && (await count()) === '13 symbols')
+    ? pass(`T4.6b ✕ removes a row (${original[2]} gone, "13 symbols")`)
+    : fail('T4.6b remove', `${JSON.stringify(removed)} count="${await count()}"`);
+  await page.click('#ticker-reset-btn');
+  const reset = await rows();
+  JSON.stringify(reset) === JSON.stringify(original)
+    ? pass('T4.6c Reset to defaults restores the 14 symbols in order')
+    : fail('T4.6c reset', JSON.stringify(reset));
+
+  // T4.7 — symbol lookup needs the Rust backend
+  await page.fill('#ticker-symbol-search', 'TSLA');
+  await page.press('#ticker-symbol-search', 'Enter');
+  await page.waitForTimeout(200);
+  const lookupMsg = await getText(page, '#ticker-symbol-error');
+  (lookupMsg === 'Lookup needs the desktop app' && await isVisible(page, '#ticker-symbol-error') && (await rows()).length === 14)
+    ? pass('T4.7 Enter in the search box says "Lookup needs the desktop app" (nothing added)')
+    : fail('T4.7 browser-mode lookup', `message="${lookupMsg}"`);
+  await page.fill('#ticker-symbol-search', '');
+
+  // T4.8 — turning the ticker off disables every other control
+  await page.uncheck('#ticker-enabled-toggle');
+  const off = await page.evaluate(() => {
+    const ids = ['ticker-symbol-search', 'ticker-reset-btn', 'ticker-direction-rtl', 'ticker-direction-ltr',
+      'ticker-match-rotation', 'ticker-speed-slider'];
+    const still = ids.filter(id => !(/** @type {HTMLInputElement} */ (document.getElementById(id))).disabled);
+    const rowCtrls = Array.from(document.querySelectorAll('#ticker-symbol-list input, #ticker-symbol-list button'));
+    return { still, rowCtrls: rowCtrls.length, rowEnabled: rowCtrls.filter(b => !(/** @type {any} */ (b)).disabled).length,
+      bodyDisabled: document.getElementById('ticker-settings-body').classList.contains('disabled') };
+  });
+  (off.still.length === 0 && off.rowCtrls > 0 && off.rowEnabled === 0 && off.bodyDisabled)
+    ? pass('T4.8 unchecking "Show stock ticker" disables search, reset, direction, speed and row controls')
+    : fail('T4.8 disabled state', JSON.stringify(off));
+
+  // T4.9 — Cancel discards staged changes: reopen shows the 14 defaults, ticker still on
+  await page.check('#ticker-enabled-toggle');
+  await page.click('#ticker-symbol-list .ticker-symbol-row:nth-child(1) .ticker-down');
+  await page.click('#ticker-symbol-list .ticker-symbol-row:nth-child(1) .ticker-remove');
+  await page.uncheck('#ticker-enabled-toggle');
+  await page.click('#settings-cancel-btn');
+  await page.waitForTimeout(300);
+  await page.click('#settings-btn');
+  await page.waitForTimeout(400);
+  await page.click('#settings-tab-ticker');
+  const reopened = await rows();
+  const reEnabled = await page.$eval('#ticker-enabled-toggle', i => /** @type {HTMLInputElement} */ (i).checked);
+  (JSON.stringify(reopened) === JSON.stringify(original) && reEnabled && await isVisible(page, '#stock-ticker'))
+    ? pass('T4.9 Cancel reverts row edits and the toggle (reopen → 14 in original order; bar still shown)')
+    : fail('T4.9 cancel', `rows=${JSON.stringify(reopened)} enabled=${reEnabled}`);
+  await page.click('#settings-cancel-btn');
+  await page.waitForTimeout(300);
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 (async () => {
@@ -774,6 +941,7 @@ async function runPlan3(page) {
     await runPlan1(page);
     await runPlan2(page);
     await runPlan3(page);
+    await runPlan4(page);
   } catch (err) {
     _log('\n  💥 Unexpected error:', err.message);
     failCount++; // an abort is a failure, not a pass

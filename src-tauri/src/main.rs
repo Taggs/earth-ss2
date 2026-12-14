@@ -17,6 +17,7 @@ mod preview;
 mod country_cache;
 use country_cache::CountryCacheEntry;
 mod clouds;
+mod quotes;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -114,6 +115,80 @@ struct GlobePreferences {
     /// Local date (YYYY-MM-DD) of the last completed update check; "" = never.
     #[serde(default)]
     last_update_check: String,
+    // Stock & index ticker (issue #39). Defaults mirror src/tickerLogic.ts.
+    #[serde(default = "default_true")]
+    ticker_enabled: bool,
+    #[serde(default = "default_ticker_symbols")]
+    ticker_symbols: Vec<TickerSymbol>,
+    /// "rtl" (content moves left) or "ltr"; anything else is reset to "rtl" by `migrated()`.
+    #[serde(default = "default_ticker_direction")]
+    ticker_direction: String,
+    /// Scroll speed follows the globe rotation multiple instead of `ticker_speed_px_s`.
+    #[serde(default = "default_true")]
+    ticker_match_rotation: bool,
+    /// Manual speed, px/s, clamped to 10–200 by `migrated()`.
+    #[serde(default = "default_ticker_speed_px_s")]
+    ticker_speed_px_s: u32,
+}
+
+/// One ticker entry: a Yahoo symbol and the label shown for it.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+struct TickerSymbol {
+    symbol: String,
+    label: String,
+}
+
+/// Same list, order and labels as DEFAULT_TICKER_SYMBOLS in src/tickerLogic.ts.
+const DEFAULT_TICKER_SYMBOLS: [(&str, &str); 14] = [
+    ("^GSPC", "S&P 500"),
+    ("^IXIC", "NASDAQ"),
+    ("^VIX", "VIX"),
+    ("^FTSE", "FTSE 100"),
+    ("^STOXX50E", "STOXX 50"),
+    ("^N225", "NIKKEI 225"),
+    ("000001.SS", "SSE"),
+    ("GBP=X", "USD/GBP"),
+    ("GOOGL", "GOOGL"),
+    ("AAPL", "AAPL"),
+    ("MSFT", "MSFT"),
+    ("NVDA", "NVDA"),
+    ("BTC-USD", "BTC"),
+    ("SOL-USD", "SOL"),
+];
+const TICKER_SPEED_MIN: u32 = 10;
+const TICKER_SPEED_MAX: u32 = 200;
+
+fn default_ticker_symbols() -> Vec<TickerSymbol> {
+    DEFAULT_TICKER_SYMBOLS
+        .iter()
+        .map(|(symbol, label)| TickerSymbol { symbol: symbol.to_string(), label: label.to_string() })
+        .collect()
+}
+fn default_ticker_direction() -> String { "rtl".to_string() }
+fn default_ticker_speed_px_s() -> u32 { 60 }
+
+/// Normalise a ticker list for saving: symbols trimmed + upper-cased and validated (an
+/// invalid one fails the save), duplicates dropped, at most 30, labels trimmed to 16
+/// chars (empty → the symbol). Mirrors `addSymbol` / `normalizeLabel` in tickerLogic.ts.
+fn normalize_ticker_symbols(list: &[TickerSymbol]) -> Result<Vec<TickerSymbol>, String> {
+    let mut out: Vec<TickerSymbol> = Vec::new();
+    for t in list {
+        let symbol = t.symbol.trim().to_ascii_uppercase();
+        if !quotes::is_valid_symbol(&symbol) {
+            return Err(format!("Invalid ticker symbol: {:?}", t.symbol));
+        }
+        if out.len() >= quotes::MAX_TICKER_SYMBOLS {
+            break;
+        }
+        if out.iter().any(|o| o.symbol == symbol) {
+            continue;
+        }
+        let label: String = t.label.trim().chars().take(quotes::MAX_LABEL_CHARS).collect();
+        let label = label.trim_end().to_string();
+        let label = if label.is_empty() { symbol.clone() } else { label };
+        out.push(TickerSymbol { symbol, label });
+    }
+    Ok(out)
 }
 
 fn default_true() -> bool { true }
@@ -140,6 +215,17 @@ impl GlobePreferences {
         };
         self.rotation_speed_rad_s = Some(rad_s);
         self.rotation_speed = rad_s / LEGACY_FRAMES_PER_SECOND;
+
+        // Ticker (issue #39): a hand-edited / older file can't break the ticker.
+        if self.ticker_direction != "rtl" && self.ticker_direction != "ltr" {
+            self.ticker_direction = default_ticker_direction();
+        }
+        self.ticker_speed_px_s = self.ticker_speed_px_s.clamp(TICKER_SPEED_MIN, TICKER_SPEED_MAX);
+        let valid: Vec<TickerSymbol> = self.ticker_symbols.iter()
+            .filter(|t| quotes::is_valid_symbol(t.symbol.trim()))
+            .cloned()
+            .collect();
+        self.ticker_symbols = normalize_ticker_symbols(&valid).unwrap_or_else(|_| default_ticker_symbols());
         self
     }
 }
@@ -184,6 +270,11 @@ impl Default for GlobePreferences {
             cloud_opacity: default_cloud_opacity(),
             auto_update_check: true,
             last_update_check: String::new(),
+            ticker_enabled: true,
+            ticker_symbols: default_ticker_symbols(),
+            ticker_direction: default_ticker_direction(),
+            ticker_match_rotation: true,
+            ticker_speed_px_s: default_ticker_speed_px_s(),
         }
     }
 }
@@ -210,6 +301,7 @@ fn get_globe_preferences(app: AppHandle) -> Result<GlobePreferences, String> {
 #[tauri::command]
 async fn save_globe_preferences(app: AppHandle, mut prefs: GlobePreferences) -> Result<(), String> {
     validate_logo_link(&prefs.logo_link_url)?;
+    prefs.ticker_symbols = normalize_ticker_symbols(&prefs.ticker_symbols)?;
     // The Settings form doesn't carry `last_update_check`; keep the stored date so
     // saving settings doesn't trigger a second update check the same day.
     if prefs.last_update_check.is_empty() {
@@ -301,6 +393,66 @@ fn remove_logo(app: AppHandle) -> Result<(), String> {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("Failed to remove logo: {}", e)),
+    }
+}
+
+#[cfg(test)]
+mod ticker_prefs_tests {
+    use super::*;
+
+    fn ts(symbol: &str, label: &str) -> TickerSymbol {
+        TickerSymbol { symbol: symbol.into(), label: label.into() }
+    }
+
+    #[test]
+    fn older_globe_prefs_get_ticker_defaults() {
+        let p: GlobePreferences =
+            serde_json::from_str(r#"{"rotation_speed":0.001,"auto_select_interval":20}"#).unwrap();
+        let p = p.migrated();
+        assert!(p.ticker_enabled && p.ticker_match_rotation);
+        assert_eq!(p.ticker_direction, "rtl");
+        assert_eq!(p.ticker_speed_px_s, 60);
+        assert_eq!(p.ticker_symbols.len(), 14);
+        assert_eq!(p.ticker_symbols[0], ts("^GSPC", "S&P 500"));
+        assert_eq!(p.ticker_symbols[7], ts("GBP=X", "USD/GBP"));
+        assert_eq!(p.ticker_symbols[13], ts("SOL-USD", "SOL"));
+        assert_eq!(GlobePreferences::default().ticker_symbols, p.ticker_symbols);
+        assert!(p.ticker_symbols.iter().all(|t| quotes::is_valid_symbol(&t.symbol)));
+    }
+
+    #[test]
+    fn bad_direction_and_speed_are_fixed_on_load() {
+        let load = |extra: &str| -> GlobePreferences {
+            serde_json::from_str::<GlobePreferences>(&format!(r#"{{"auto_select_interval":20,{}}}"#, extra))
+                .unwrap()
+                .migrated()
+        };
+        assert_eq!(load(r#""ticker_direction":"up""#).ticker_direction, "rtl");
+        assert_eq!(load(r#""ticker_direction":"ltr""#).ticker_direction, "ltr");
+        assert_eq!(load(r#""ticker_speed_px_s":0"#).ticker_speed_px_s, 10);
+        assert_eq!(load(r#""ticker_speed_px_s":5000"#).ticker_speed_px_s, 200);
+        assert_eq!(load(r#""ticker_speed_px_s":120"#).ticker_speed_px_s, 120);
+        // A hand-edited list keeps its valid entries only.
+        let p = load(r#""ticker_symbols":[{"symbol":"a/b","label":"x"},{"symbol":"msft","label":""}]"#);
+        assert_eq!(p.ticker_symbols, vec![ts("MSFT", "MSFT")]);
+        assert!(load(r#""ticker_symbols":[]"#).ticker_symbols.is_empty());
+    }
+
+    #[test]
+    fn save_normalizes_ticker_symbols() {
+        assert!(normalize_ticker_symbols(&[ts("AAPL", "A"), ts("x?y", "bad")]).is_err());
+        let out = normalize_ticker_symbols(&[
+            ts(" btc-usd ", "  Bitcoin price in dollars  "),
+            ts("BTC-USD", "dupe"),
+            ts("^gspc", "   "),
+        ])
+        .unwrap();
+        assert_eq!(out, vec![ts("BTC-USD", "Bitcoin price in"), ts("^GSPC", "^GSPC")]);
+        let many: Vec<_> = (0..40).map(|i| ts(&format!("S{}", i), "")).collect();
+        assert_eq!(normalize_ticker_symbols(&many).unwrap().len(), 30);
+        // Labels cap at 16 characters, not bytes.
+        let out = normalize_ticker_symbols(&[ts("X", "日経平均株価指数日経平均株価指数日経")]).unwrap();
+        assert_eq!(out[0].label.chars().count(), 16);
     }
 }
 
@@ -1609,6 +1761,10 @@ fn main() {
             clouds::fetch_cloud_tiles,
             clouds::get_cloud_cache,
             clouds::get_cloud_meta,
+            quotes::fetch_quotes,
+            quotes::get_quotes_cache,
+            quotes::get_stale_quotes_cache,
+            quotes::search_symbols,
             get_screensaver_status,
             mark_screensaver_prompted,
             set_as_screensaver

@@ -4,6 +4,12 @@
   box-sizing: border-box;
 }
 
+/* Height of the stock ticker bar (issue #39): 0px when it is off, TICKER_HEIGHT_PX when on
+   (set by src/ticker.ts). Everything pinned to the top offsets itself by this. */
+:root {
+  --ticker-h: 0px;
+}
+
 body {
   margin: 0;
   padding: 0;
@@ -68,10 +74,10 @@ body {
 /* Callout box styling */
 .callout {
   position: absolute;
-  top: 20px;
+  top: calc(var(--ticker-h) + 20px);
   right: 20px;
   width: 350px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100vh - 40px - var(--ticker-h));
   background-color: rgba(255, 255, 255, 0.95);
   border-radius: 12px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
@@ -818,7 +824,7 @@ input[type="range"] {
   border-radius: 6px;
 }
 
-.brand-logo.corner-top-left     { top: 28px;    left: 28px; }
+.brand-logo.corner-top-left     { top: calc(var(--ticker-h) + 28px); left: 28px; }
 .brand-logo.corner-bottom-left  { bottom: 28px; left: 28px; }
 .brand-logo.corner-bottom-right { bottom: 28px; right: 28px; }
 
@@ -1038,6 +1044,288 @@ input[type="range"] {
   border-top: 1px solid #e8e8e8;
 }
 
+/* ── Settings → Ticker (issue #39, src/tickerSettings.ts) ─────────────────── */
+.ticker-settings-body.disabled .ticker-list-header,
+.ticker-settings-body.disabled .ticker-symbol-list,
+.ticker-settings-body.disabled .ticker-add,
+.ticker-settings-body.disabled .ticker-direction,
+.ticker-settings-body.disabled .form-group-inline,
+.ticker-settings-body.disabled .ticker-speed-row {
+  opacity: 0.5;
+}
+
+.ticker-settings button:disabled,
+.ticker-settings input:disabled,
+.ticker-settings input:disabled + label {
+  cursor: not-allowed;
+}
+
+.ticker-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.ticker-list-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #555;
+}
+
+.ticker-symbol-count {
+  font-weight: 400;
+  font-size: 12px;
+  color: #999;
+  margin-left: 4px;
+}
+
+.ticker-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  color: #2196F3;
+  cursor: pointer;
+}
+
+.ticker-link-btn:hover:not(:disabled),
+.ticker-link-btn:focus-visible {
+  text-decoration: underline;
+}
+
+.ticker-symbol-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 168px; /* ~5 rows; the list scrolls inside the fixed-height panel */
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #f8f8f8;
+}
+
+.ticker-symbol-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+
+.ticker-symbol-row:hover {
+  background: #eef5fc;
+}
+
+.ticker-settings .ticker-label-input {
+  width: 150px;
+  flex: 0 0 150px;
+  padding: 5px 8px;
+  font-size: 13px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.ticker-settings .ticker-label-input:focus {
+  outline: none;
+  border-color: #2196F3;
+}
+
+.ticker-symbol-code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 12px;
+  color: #888;
+}
+
+.ticker-row-btn {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  color: #555;
+  background: #e8e8e8;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ticker-row-btn:hover:not(:disabled) {
+  background: #d4d4d4;
+}
+
+.ticker-row-btn.ticker-remove:hover:not(:disabled) {
+  background: #f3d0d0;
+  color: #c62828;
+}
+
+.ticker-row-btn:disabled {
+  opacity: 0.35;
+}
+
+.ticker-row-btn:focus-visible {
+  outline: 2px solid #2196F3;
+  outline-offset: 1px;
+}
+
+.ticker-symbol-empty {
+  padding: 8px;
+  font-size: 12px;
+  color: #999;
+  font-style: italic;
+}
+
+.ticker-add {
+  position: relative;
+  margin-top: 8px;
+}
+
+.ticker-settings .ticker-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  font-size: 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #f8f8f8;
+}
+
+.ticker-settings .ticker-search-input:focus {
+  outline: none;
+  border-color: #2196F3;
+  background: #fff;
+}
+
+/* In flow (not absolute): the modal body scrolls, so an overlay would be clipped. */
+.ticker-search-results {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 4px 0;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+.ticker-search-results[hidden] {
+  display: none;
+}
+
+.ticker-result {
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.ticker-result.active,
+.ticker-result:hover {
+  background: #eef5fc;
+}
+
+.ticker-result.added {
+  opacity: 0.55;
+}
+
+.ticker-result-top {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.ticker-result-symbol {
+  flex: 0 0 auto;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.ticker-result-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #444;
+}
+
+.ticker-result-meta {
+  font-size: 11px;
+  color: #999;
+}
+
+.ticker-result-empty {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: #999;
+}
+
+.ticker-symbol-error {
+  margin-top: 4px;
+  color: #c62828;
+}
+
+.ticker-symbol-error[hidden] {
+  display: none;
+}
+
+.ticker-settings .settings-subtitle {
+  margin-top: 16px;
+}
+
+.ticker-direction {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+  color: #555;
+}
+
+.ticker-direction label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ticker-settings .ticker-direction input[type="radio"] {
+  width: auto;
+  margin: 0;
+}
+
+.ticker-speed-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: #555;
+}
+
+.ticker-speed-row label {
+  font-weight: 600;
+}
+
+.ticker-settings .ticker-speed-row input[type="range"] {
+  flex: 1;
+  width: auto;
+}
+
+.ticker-speed-value {
+  flex: 0 0 auto;
+  min-width: 110px;
+  text-align: right;
+  font-size: 0.85em;
+  color: rgba(0, 0, 0, 0.55);
+}
+
 /* Self-update banner (src/updater.ts, issue #31): non-modal, bottom centre, above the
    globe and logo but below modals. */
 .update-banner {
@@ -1071,4 +1359,78 @@ input[type="range"] {
 #check-updates-btn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Stock & index ticker (src/ticker.ts, issue #39). Height = TICKER_HEIGHT_PX (tested).
+   Above the globe, logo (4) and callout line (5); below the update banner (900) and modals
+   (1000). The callout sits below it (top: --ticker-h + 20px), so they never overlap.
+   pointer-events: none — drags that start over the bar still rotate the globe. */
+.stock-ticker {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: rgba(20, 20, 20, 0.75);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: 'Consolas', 'Menlo', 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 17px;
+  line-height: 38px;
+  color: #fff;
+  pointer-events: none;
+  user-select: none;
+  z-index: 6;
+}
+
+.stock-ticker.hidden {
+  display: none;
+}
+
+.stock-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.stock-ticker-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+}
+
+.ticker-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
+  padding: 0 0.2em;
+}
+
+.ticker-label {
+  font-weight: 700;
+  color: #ffc107;
+  letter-spacing: 0.02em;
+}
+
+.ticker-price {
+  color: #fff;
+}
+
+.ticker-change {
+  color: #9e9e9e;
+}
+
+.ticker-item.trend-up .ticker-change {
+  color: #00c853;
+}
+
+.ticker-item.trend-down .ticker-change {
+  color: #ff1744;
+}
+
+.ticker-sep {
+  color: rgba(255, 255, 255, 0.35);
+  padding: 0 1.1em;
 }

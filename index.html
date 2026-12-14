@@ -56,6 +56,7 @@
             <button type="button" class="settings-tab active" role="tab" id="settings-tab-globe" data-settings-tab="globe" aria-controls="settings-panel-globe" aria-selected="true">Globe</button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-news" data-settings-tab="news" aria-controls="settings-panel-news" aria-selected="false" tabindex="-1">News</button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-weather" data-settings-tab="weather" aria-controls="settings-panel-weather" aria-selected="false" tabindex="-1">Weather</button>
+            <button type="button" class="settings-tab" role="tab" id="settings-tab-ticker" data-settings-tab="ticker" aria-controls="settings-panel-ticker" aria-selected="false" tabindex="-1">Ticker</button>
             <button type="button" class="settings-tab" role="tab" id="settings-tab-branding" data-settings-tab="branding" aria-controls="settings-panel-branding" aria-selected="false" tabindex="-1">Branding</button>
           </div>
           <div class="modal-body">
@@ -147,6 +148,44 @@
               </div>
               <p class="help-text" id="clouds-key-message" hidden>Clouds need an OpenWeatherMap key (above)</p>
               <p class="help-text">Near-real-time cloud cover from OpenWeatherMap, refreshed every 3 hours.</p>
+            </div>
+            <!-- Stock ticker (issue #39). Wired by src/tickerSettings.ts; staged until Save. -->
+            <div class="settings-section settings-panel ticker-settings" role="tabpanel" id="settings-panel-ticker" data-settings-panel="ticker" aria-labelledby="settings-tab-ticker" hidden>
+              <h4 class="settings-section-title">Stock Ticker</h4>
+              <div class="form-group form-group-inline feature-toggle">
+                <input type="checkbox" id="ticker-enabled-toggle" checked>
+                <label for="ticker-enabled-toggle">Show stock ticker</label>
+              </div>
+              <p class="help-text feature-toggle-help">A scrolling bar of index, stock, currency and crypto prices across the screen.</p>
+              <div id="ticker-settings-body" class="ticker-settings-body">
+                <div class="ticker-list-header">
+                  <span class="ticker-list-title">Symbols <span id="ticker-symbol-count" class="ticker-symbol-count"></span></span>
+                  <button type="button" id="ticker-reset-btn" class="ticker-link-btn">Reset to defaults</button>
+                </div>
+                <ul id="ticker-symbol-list" class="ticker-symbol-list" aria-label="Ticker symbols (labels are editable)"></ul>
+                <div class="ticker-add">
+                  <input type="text" id="ticker-symbol-search" class="ticker-search-input" autocomplete="off" spellcheck="false"
+                         aria-label="Add a symbol" placeholder="Add a symbol: search e.g. Tesla, DAX, EURUSD=X"
+                         role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ticker-search-results">
+                  <ul id="ticker-search-results" class="ticker-search-results" role="listbox" hidden></ul>
+                </div>
+                <p id="ticker-symbol-error" class="help-text ticker-symbol-error" role="status" hidden></p>
+                <h4 class="settings-section-title settings-subtitle">Scrolling</h4>
+                <div class="ticker-direction" role="radiogroup" aria-label="Scroll direction">
+                  <label><input type="radio" name="ticker-direction" id="ticker-direction-rtl" value="rtl" checked> Right to left</label>
+                  <label><input type="radio" name="ticker-direction" id="ticker-direction-ltr" value="ltr"> Left to right</label>
+                </div>
+                <div class="form-group form-group-inline">
+                  <input type="checkbox" id="ticker-match-rotation" checked>
+                  <label for="ticker-match-rotation">Match globe rotation speed</label>
+                </div>
+                <div class="ticker-speed-row">
+                  <label for="ticker-speed-slider">Speed</label>
+                  <input type="range" id="ticker-speed-slider" min="10" max="200" step="5" value="60">
+                  <span id="ticker-speed-value" class="ticker-speed-value">60 px/s</span>
+                </div>
+              </div>
+              <p class="help-text">Prices are delayed, from Yahoo Finance.</p>
             </div>
             <div class="settings-section settings-panel" role="tabpanel" id="settings-panel-branding" data-settings-panel="branding" aria-labelledby="settings-tab-branding" hidden>
               <h4 class="settings-section-title">Branding — Logo</h4>

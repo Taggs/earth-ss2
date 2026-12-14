@@ -41,6 +41,8 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
+    // cargo build writes src-tauri/target while Vite runs; watching it crashed Vite with EBUSY
+    watch: { ignored: ["**/src-tauri/target/**"] },
   },
   // Env variables starting with VITE_ are exposed to the source code
   envPrefix: ['VITE_', 'TAURI_'],

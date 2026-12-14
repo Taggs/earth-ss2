@@ -49,7 +49,7 @@
     ],
     "BD": [
       "https://www.tbsnews.net/top-news/rss.xml",
-      "https://en.prothomalo.com/feed/"
+      "https://www.dhakatribune.com/feed/"
     ],
     "RU": [
       "https://www.rt.com/rss/",
@@ -72,7 +72,7 @@
     "PH": [
       "https://www.rappler.com/feed/",
       "https://www.philstar.com/rss/headlines",
-      "https://newsinfo.inquirer.net/feed"
+      "https://data.gmanetwork.com/gno/rss/news/feed.xml"
     ],
     "EG": [
       "https://www.egyptindependent.com/feed/"

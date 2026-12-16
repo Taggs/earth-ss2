@@ -447,9 +447,14 @@ and publishes `Earth-Screensaver-setup-x64.exe` + `SHA256SUMS.txt`.
 
 **winget (issue #25)**: the `winget` job (`vedantmgoyal9/winget-releaser@v2`, i.e. komac) opens the
 `Taggs.EarthScreensaver` version-bump PR at microsoft/winget-pkgs from the `Taggs/winget-pkgs` fork. It is skipped
-until the repo secret `WINGET_TOKEN` (classic PAT, `public_repo`) exists, and for pre-release tags. Add the secret
+until the repo variable `WINGET_ENABLED` is `true`, and for pre-release tags. Set it, and add `WINGET_TOKEN` (classic PAT,
+`public_repo`) to the `release` environment,
 only after the package is in winget-pkgs (komac can't update a package that isn't there). Manual fallback:
 `wingetcreate update Taggs.EarthScreensaver -v X.Y.Z -u https://github.com/Taggs/earth-ss2/releases/download/vX.Y.Z/Earth-Screensaver-setup-x64.exe -s`.
+
+**Release security (issue #47)**: all release secrets live in the GitHub environment `release` (v* tags only, owner approves
+each run), never at repo level. Only the owner can create or move `v*` tags (repo ruleset). Actions are pinned to commit SHAs;
+the build job has no secrets, a read-only token and no cache.
 
 Workflow actions must run on Node 24 (Node 20 is deprecated on runners, issue #26): before bumping one,
 read `runs.using` in its `action.yml` at the new tag.
@@ -458,7 +463,7 @@ read `runs.using` in its `action.yml` at the new tag.
 `https://github.com/Taggs/earth-ss2/releases/latest/download/latest.json`, verify the installer's
 **minisign** signature against `plugins.updater.pubkey` in `tauri.conf.json`, and run it (NSIS passive,
 UAC prompt). This signature is independent of Authenticode/SignPath.
-- **Repo secrets**: `TAURI_SIGNING_PRIVATE_KEY` (contents of the private key file) and
+- **Secrets, in the `release` environment only**: `TAURI_SIGNING_PRIVATE_KEY` (contents of the private key file) and
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty — the current key has no password). The release job fails
   without the key rather than publish a release installed apps can't update to.
 - **Signing happens in the release job, not the build**: after SignPath (if active) the final installer is

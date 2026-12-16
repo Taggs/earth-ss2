@@ -438,6 +438,19 @@ fetchNewsData(countryCode)
   - Pause rendering when window minimized (not yet implemented)
   - Simplify GeoJSON borders if needed (currently using Natural Earth 50m resolution)
 
+## macOS and Linux builds (v1.5.0, in progress)
+
+- `.github/workflows/ci.yml` tests and bundles all three platforms on every PR (unsigned; artifacts `test-build-*`), then
+  `scripts/ci-smoke-test.sh` starts the packages and uploads screenshots (`smoke-*`). The macOS globe is black in some CI
+  screenshots: a VM compositing limit, not the app (pixel readback shows it drawn).
+- Per-OS overrides: `tauri.linux.conf.json` (binary `earth-screensaver`, AppImage + deb), `tauri.macos.conf.json` (app + dmg).
+  Both set `resizable: true`: a fixed-size fullscreen window stays 800×600 under GTK and gets no keyboard focus on macOS.
+  These files replace the whole `windows` array, so repeat any window change made in `tauri.conf.json`.
+- Launch flags: `screensaver::parse_mode`. Windows matches `/s` `/c` `/p` by prefix; elsewhere only exact `-s` / `-c`. The mode
+  reaches the page as `window.__SCREENSAVER_RUN__` / `__SCREENSAVER_CONFIGURE__` through an init script.
+- `write_json_atomic` creates files 0600 on Unix, because `preferences.json` holds API keys.
+- Idle start on Linux is documented in README (Omarchy 4 has its own idle service and no `hypridle`).
+
 ## Releasing
 
 Push a tag `vX.Y.Z` (after bumping `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`).

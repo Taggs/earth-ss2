@@ -59,7 +59,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libssl-dev patchelf xdg-utils \
-            xvfb openbox xdotool imagemagick
+            xvfb openbox xdotool wmctrl imagemagick
       - run: npm ci
       # frontendDist must exist before the Rust crate compiles.
       - run: npx vite build

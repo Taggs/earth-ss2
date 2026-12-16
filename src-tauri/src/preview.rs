@@ -10,7 +10,6 @@
 /// Parse the parent window handle from `/p <hwnd>` / `/p:<hwnd>` (also `-p`, any case).
 /// `args` excludes the program name. None if there is no `/p` flag or the handle is
 /// missing, non-numeric or zero.
-#[cfg_attr(not(windows), allow(dead_code))]
 pub fn parse_preview_hwnd<S: AsRef<str>>(args: &[S]) -> Option<isize> {
     let mut iter = args.iter().map(|a| a.as_ref().trim());
     while let Some(arg) = iter.next() {

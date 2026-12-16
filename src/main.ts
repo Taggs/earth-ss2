@@ -202,16 +202,12 @@ async function init() {
   // Usage / exit hint at the bottom centre on mouse or touch (issue #21)
   initExitHint(() => !!(window as any).__SCREENSAVER_RUN__);
 
-  // Windows screensaver /c mode: open settings immediately when signaled by Rust backend
-  window.addEventListener('screensaver-configure', () => {
-    const settingsModal = document.getElementById('settings-modal');
-    if (settingsModal) {
-      refreshScreensaverSettings();
-      settingsModal.classList.remove('hidden');
-    }
-  });
+  // Screensaver configure mode (/c, flag set by the backend): open settings immediately
+  if ((window as any).__SCREENSAVER_CONFIGURE__) {
+    document.getElementById('settings-btn')?.click(); // the normal way in: loads the saved values first
+  }
 
-  // Windows screensaver /s mode: any keypress exits (standard screensaver behavior).
+  // Screensaver mode (/s, or -s on macOS/Linux): any keypress exits (standard screensaver behavior).
   // Mouse interaction (click/drag) is intentionally kept so users can explore the globe;
   // keyboard is reserved for dismissal since there are no keyboard interactions in the UI.
   if ((window as any).__SCREENSAVER_RUN__) {

@@ -13,6 +13,8 @@ use chrono::{DateTime, Utc, Duration};
 use std::collections::HashMap;
 
 mod screensaver;
+use screensaver::ScreensaverMode;
+#[cfg(windows)]
 mod preview;
 mod country_cache;
 use country_cache::CountryCacheEntry;
@@ -709,6 +711,37 @@ fn read_data_file(_app: &AppHandle, rel_path: &str) -> Result<String, String> {
         .map_err(|e| format!("Failed to read {}: {} (path: {:?})", rel_path, e, path))
 }
 
+/// Create a new file only the current user can read (mode 0600 on Unix): preferences.json
+/// holds API keys. On Windows, %APPDATA% is already private to the user.
+fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)?.write_all(bytes)
+}
+
+#[cfg(all(test, unix))]
+mod private_file_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn json_files_are_private_even_when_replacing_a_readable_one() {
+        let path = std::env::temp_dir().join(format!("earth-ss2-private-{}.json", std::process::id()));
+        fs::write(&path, "{}").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        write_json_atomic(&path, &serde_json::json!({ "api_key": "x" })).unwrap();
+        let mode = fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        fs::remove_file(&path).unwrap();
+        assert_eq!(mode, 0o600);
+    }
+}
+
 /// Serialize `value` and atomically replace `path` with it (write a temp sibling, then rename).
 /// Each write gets its own temp name, so overlapping writes can't clobber each other's temp file.
 fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
@@ -719,7 +752,8 @@ fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String>
     let temp = path.with_file_name(format!(
         "{}.{}-{}.tmp", name, std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)
     ));
-    fs::write(&temp, json).map_err(|e| format!("Failed to write temp file for {}: {}", name, e))?;
+    write_private(&temp, json.as_bytes())
+        .map_err(|e| format!("Failed to write temp file for {}: {}", name, e))?;
     fs::rename(&temp, path).map_err(|e| {
         let _ = fs::remove_file(&temp);
         format!("Failed to replace {}: {}", name, e)
@@ -1622,38 +1656,7 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
     Ok(entries)
 }
 
-/// Windows screensaver mode, detected from command-line args.
-#[derive(Debug, PartialEq)]
-enum ScreensaverMode {
-    /// /s — run the screensaver (default behavior)
-    Run,
-    /// /c [hwnd] — show configuration dialog
-    Configure,
-    /// /p <hwnd> — preview in the given parent window (static thumbnail, see preview.rs)
-    Preview,
-}
-
-/// Parse Windows screensaver command-line arguments.
-/// Windows passes args like: `app.scr /s`, `app.scr /c`, `app.scr /p 12345`
-fn parse_screensaver_args() -> ScreensaverMode {
-    let args: Vec<String> = std::env::args().collect();
-    for arg in &args[1..] {
-        let lower = arg.to_lowercase();
-        if lower.starts_with("/s") || lower.starts_with("-s") {
-            return ScreensaverMode::Run;
-        }
-        if lower.starts_with("/c") || lower.starts_with("-c") {
-            return ScreensaverMode::Configure;
-        }
-        if lower.starts_with("/p") || lower.starts_with("-p") {
-            return ScreensaverMode::Preview;
-        }
-    }
-    // No screensaver arg — run normally (e.g. during development)
-    ScreensaverMode::Run
-}
-
-/// Whether this process was started by Windows as a screensaver (/s, /c or /p).
+/// Whether this process was started with a screensaver flag (/s, /c or /p; -s or -c off Windows).
 struct LaunchedAsScreensaver(bool);
 
 #[tauri::command]
@@ -1678,60 +1681,45 @@ fn set_as_screensaver() -> Result<(), String> {
     screensaver::install_as_current()
 }
 
+/// Tells the frontend how the app was launched. An initialization script runs before any page
+/// script on every platform; `window.eval` at setup could land before the page existed.
+fn launch_mode_plugin(mode: Option<ScreensaverMode>) -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let script = match mode {
+        // Any key exits, like a Windows screensaver.
+        Some(ScreensaverMode::Run) => "window.__SCREENSAVER_RUN__ = true;",
+        // Settings open immediately.
+        Some(ScreensaverMode::Configure) => "window.__SCREENSAVER_CONFIGURE__ = true;",
+        _ => "",
+    };
+    tauri::plugin::Builder::new("launch-mode").js_init_script(script).build()
+}
+
 fn main() {
-    let mode = parse_screensaver_args();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mode = screensaver::parse_mode(&args, cfg!(windows));
 
     // /p <hwnd> preview: paint a static globe thumbnail into the Screen Saver Settings
     // window and exit when Windows destroys it. Handled here, in whichever copy Windows
     // started (the image is embedded), so no install-dir relaunch and no WebView.
-    if mode == ScreensaverMode::Preview {
+    if mode == Some(ScreensaverMode::Preview) {
         #[cfg(windows)]
-        {
-            let args: Vec<String> = std::env::args().skip(1).collect();
-            if let Some(parent) = preview::parse_preview_hwnd(&args) {
-                preview::run_preview(parent);
-            }
+        if let Some(parent) = preview::parse_preview_hwnd(&args) {
+            preview::run_preview(parent);
         }
         std::process::exit(0);
     }
 
     // Started as the System32 `.scr` copy: run the installed exe instead (it has the
     // bundled data files next to it) and exit when it does.
+    #[cfg(windows)]
     screensaver::relaunch_from_install_dir();
 
-    let launched_as_screensaver = std::env::args().skip(1).any(|a| {
-        let l = a.to_lowercase();
-        ["/s", "-s", "/c", "-c", "/p", "-p"].iter().any(|f| l.starts_with(f))
-    });
-
-    // /c configure: launch the app in a special configuration-only window.
-    // The frontend detects the `?configure=1` query param and shows the
-    // settings modal immediately, then exits when the user closes it.
-    let configure_flag = mode == ScreensaverMode::Configure;
-
-    // True only when /s was explicitly passed (real screensaver invocation, not dev mode).
-    // In this mode the frontend will exit on any keypress, matching Windows screensaver behavior.
-    let screensaver_run_flag = std::env::args().any(|a| {
-        let l = a.to_lowercase();
-        l.starts_with("/s") || l.starts_with("-s")
-    });
-
     tauri::Builder::default()
-        .manage(LaunchedAsScreensaver(launched_as_screensaver))
+        .manage(LaunchedAsScreensaver(mode.is_some()))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(move |app| {
-            if let Some(window) = app.get_webview_window("main") {
-                if configure_flag {
-                    let _ = window.eval("window.__SCREENSAVER_CONFIGURE__ = true; window.dispatchEvent(new Event('screensaver-configure'));");
-                }
-                if screensaver_run_flag {
-                    let _ = window.eval("window.__SCREENSAVER_RUN__ = true;");
-                }
-            }
-            Ok(())
-        })
+        .plugin(launch_mode_plugin(mode))
         .invoke_handler(tauri::generate_handler![
             load_countries_geojson,
             load_countries_meta,

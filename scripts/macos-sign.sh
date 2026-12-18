@@ -81,14 +81,15 @@ APP="$APP_NAME"
 
 # Nested code first (none today), then the bundle. Hardened runtime, secure timestamp.
 MAIN="$APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")"
-TIMESTAMP=(--timestamp)
-[ "$DRY_RUN" = 1 ] && TIMESTAMP=()
+# macOS bash is 3.2: no empty arrays under set -u, so a plain flag.
+TIMESTAMP=--timestamp
+if [ "$DRY_RUN" = 1 ]; then TIMESTAMP=--timestamp=none; fi
 while IFS= read -r -d '' f; do
   if file -b "$f" | grep -q 'Mach-O'; then
-    codesign --force --options runtime "${TIMESTAMP[@]}" --sign "$IDENTITY" "$f"
+    codesign --force --options runtime "$TIMESTAMP" --sign "$IDENTITY" "$f"
   fi
 done < <(find "$APP/Contents" -type f ! -path "$MAIN" -print0)
-codesign --force --options runtime "${TIMESTAMP[@]}" --sign "$IDENTITY" "$APP"
+codesign --force --options runtime "$TIMESTAMP" --sign "$IDENTITY" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 # Notarise and staple the .app itself, so it passes Gatekeeper offline once copied out of the .dmg.
@@ -104,7 +105,7 @@ for i in 1 2 3; do
   if [ "$i" = 3 ]; then echo "::error::hdiutil create failed."; exit 1; fi
   sleep 10
 done
-codesign --force "${TIMESTAMP[@]}" --sign "$IDENTITY" "$DMG_NAME"
+codesign --force "$TIMESTAMP" --sign "$IDENTITY" "$DMG_NAME"
 notarise "$DMG_NAME"
 staple "$DMG_NAME"
 

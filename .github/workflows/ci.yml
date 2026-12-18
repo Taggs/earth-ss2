@@ -85,6 +85,19 @@ jobs:
           path: ${{ matrix.bundles }}
           if-no-files-found: error
           retention-days: 14
+      # The release signing script, ad hoc and without notarisation (no secrets here).
+      - name: macOS signing dry run
+        if: runner.os == 'macOS'
+        env:
+          MACOS_SIGN_DRY_RUN: '1'
+        run: |
+          ditto -c -k --keepParent \
+            "src-tauri/target/universal-apple-darwin/release/bundle/macos/Earth Screensaver.app" "$RUNNER_TEMP/app.zip"
+          bash scripts/macos-sign.sh "$RUNNER_TEMP/app.zip" "$RUNNER_TEMP/signed"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/signed/Earth-Screensaver-macos-universal.dmg"
+          codesign --verify --deep --strict "$RUNNER_TEMP/dmg/Earth Screensaver.app"
+          test -L "$RUNNER_TEMP/dmg/Applications"
+          hdiutil detach "$RUNNER_TEMP/dmg"
       - name: Smoke test
         if: runner.os != 'Windows'
         run: bash scripts/ci-smoke-test.sh

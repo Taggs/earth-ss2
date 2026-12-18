@@ -52,3 +52,24 @@ run deb earth-screensaver
 appimage=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
 chmod +x "$appimage"
 APPIMAGE_EXTRACT_AND_RUN=1 run appimage "$appimage"
+
+# linux/install.sh in a throwaway home (the generic path: no Omarchy, hypridle or swayidle here),
+# then the app through its wrapper, then uninstall.sh.
+export HOME
+real_home=$HOME
+HOME=$(mktemp -d)
+bash linux/install.sh "$appimage" | tee smoke/install.log
+for f in .local/share/earth-screensaver/Earth-Screensaver.AppImage .local/bin/earth-screensaver \
+         .local/bin/earth-screensaver-idle .local/share/applications/earth-screensaver.desktop; do
+  test -x "$HOME/$f" -o -f "$HOME/$f" || { echo "::error::install.sh did not create ~/$f"; exit 1; }
+done
+ls "$HOME"/.local/share/icons/hicolor/*/apps/earth-screensaver.* > /dev/null || { echo "::error::no icon installed"; exit 1; }
+if command -v desktop-file-validate > /dev/null; then desktop-file-validate "$HOME/.local/share/applications/earth-screensaver.desktop"; fi
+test ! -e "$HOME/.local/bin/earth-screensaver-launch" || { echo "::error::Omarchy launcher installed off Omarchy"; exit 1; }
+run installed "$HOME/.local/bin/earth-screensaver"
+bash linux/uninstall.sh | tee smoke/uninstall.log
+echo "After uninstall:"; find "$HOME" -iname '*earth*' | tee smoke/after-uninstall.txt
+left=$(find "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons" "$HOME/.local/share/earth-screensaver" \
+  -name '*earth-screensaver*' 2>/dev/null || true)
+[ -z "$left" ] || { echo "::error::uninstall.sh left: $left"; exit 1; }
+HOME=$real_home

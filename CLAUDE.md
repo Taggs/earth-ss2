@@ -455,7 +455,9 @@ fetchNewsData(countryCode)
   `MACOS_SIGNING_ENABLED` = `true`; secrets `APPLE_CERTIFICATE` (base64 .p12), `APPLE_CERTIFICATE_PASSWORD`,
   `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `APPLE_API_KEY_P8`. CI runs the script with `MACOS_SIGN_DRY_RUN=1` (ad hoc).
   With it on, a release needs two approvals (`macos-sign`, then `release`).
-- Idle start on Linux is documented in README (Omarchy 4 has its own idle service and no `hypridle`).
+- Linux install: `linux/install.sh` / `uninstall.sh` (any x86-64 distro; on Omarchy 4 it swaps in an adapted copy of Omarchy's idle
+  service, patched by exact-match strings, so re-check after Omarchy updates). The wrapper preloads the system `libwayland`:
+  the AppImage's bundled one makes current Mesa fail with `EGL_BAD_PARAMETER`. CI runs install → app → uninstall in a temp HOME.
 
 ## Releasing
 

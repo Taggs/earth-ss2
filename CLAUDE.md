@@ -449,7 +449,9 @@ fetchNewsData(countryCode)
 - Launch flags: `screensaver::parse_mode`. Windows matches `/s` `/c` `/p` by prefix; elsewhere only exact `-s` / `-c`. The mode
   reaches the page as `window.__SCREENSAVER_RUN__` / `__SCREENSAVER_CONFIGURE__` through an init script.
 - `write_json_atomic` creates files 0600 on Unix, because `preferences.json` holds API keys.
-- Idle start on Linux is documented in README (Omarchy 4 has its own idle service and no `hypridle`).
+- Linux install: `linux/install.sh` / `uninstall.sh` (any x86-64 distro; on Omarchy 4 it swaps in an adapted copy of Omarchy's idle
+  service, patched by exact-match strings, so re-check after Omarchy updates). The wrapper preloads the system `libwayland`:
+  the AppImage's bundled one makes current Mesa fail with `EGL_BAD_PARAMETER`. CI runs install → app → uninstall in a temp HOME.
 
 ## Releasing
 

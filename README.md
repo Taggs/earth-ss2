@@ -55,59 +55,21 @@ do that later from **Settings → Globe**.
 
 ### Linux (in testing)
 
-Test builds (x86-64 AppImage and `.deb`, not yet released) are attached to each
-[CI run](https://github.com/Taggs/earth-ss2/actions/workflows/ci.yml) as `test-build-linux`; downloading them needs a
-GitHub login. To install the AppImage for your user:
+Test builds are on the [releases page](https://github.com/Taggs/earth-ss2/releases) as pre-releases: an x86-64
+AppImage for any distro, plus a `.deb`. Download the AppImage with `install.sh` and `uninstall.sh` from
+[`linux/`](linux/), then:
 
 ```bash
-install -Dm755 Earth*.AppImage ~/.local/bin/earth-screensaver
-~/.local/bin/earth-screensaver      # normal launch
-~/.local/bin/earth-screensaver -s   # screensaver mode: any key exits
+bash install.sh Earth-Screensaver-linux-x86_64.AppImage
+earth-screensaver        # normal launch (also in your app menu)
+earth-screensaver -s     # screensaver mode: any key exits
 ```
 
-On Arch and Omarchy, AppImages need `sudo pacman -S --needed fuse2`.
+On **Omarchy 4** the installer also makes it the screensaver, in place of Omarchy's own. With **hypridle** or
+**swayidle** it prints the line to add. GNOME and KDE don't let an app replace the screensaver. Details, uninstalling
+and what it changes: [linux/README.md](linux/README.md).
 
 > **Earth Screensaver doesn't lock your screen.** Keep your desktop's own lock enabled.
-
-#### Start when idle on Omarchy 4
-
-Omarchy has no setting for a different screensaver, so this uses `swayidle` to start the globe and leaves Omarchy's lock
-alone.
-
-1. Install `swayidle`: `sudo pacman -S --needed swayidle`
-2. In `~/.config/omarchy/shell.json`, turn off Omarchy's screensaver but keep the lock. Times are seconds since you went
-   idle, so the globe below shows from 2½ minutes until the lock at 10:
-
-   ```json
-   "idle": { "screensaver": 0, "lock": 600 }
-   ```
-
-3. Save this as `~/.local/bin/earth-screensaver-idle` and run `chmod +x` on it. It respects Omarchy's
-   **Stay awake** toggle and never starts a second copy:
-
-   ```bash
-   #!/bin/bash
-   [[ -e ~/.local/state/omarchy/indicators/stay-awake ]] && exit
-   exec flock -n "$XDG_RUNTIME_DIR/earth-screensaver.lock" ~/.local/bin/earth-screensaver -s
-   ```
-
-4. Add this to `~/.config/hypr/autostart.lua`, then log out and back in:
-
-   ```lua
-   o.launch_on_start("swayidle timeout 150 ~/.local/bin/earth-screensaver-idle")
-   ```
-
-#### Start when idle with hypridle
-
-On older Omarchy versions and other Hyprland setups, use the same script in `~/.config/hypr/hypridle.conf`. Replace any
-existing screensaver listener and keep the lock listener, with a longer timeout:
-
-```
-listener {
-    timeout = 150
-    on-timeout = ~/.local/bin/earth-screensaver-idle
-}
-```
 
 ## Configuration
 

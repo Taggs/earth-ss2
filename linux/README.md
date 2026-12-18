@@ -1,0 +1,94 @@
+# Earth Screensaver for Linux
+
+`install.sh` installs the Earth Screensaver AppImage for your user on any x86-64 Linux. On
+[Omarchy](https://omarchy.org/) 4 it also makes it the screensaver.
+
+## Install
+
+```bash
+bash install.sh path/to/Earth-Screensaver-linux-x86_64.AppImage
+```
+
+If you don't give a path, it looks for `Earth-Screensaver*.AppImage` next to the script, then in `~/Downloads`. To
+update an existing install, run it again. `--no-idle` installs the app without touching any idle settings.
+
+Then run `earth-screensaver`, or `earth-screensaver -s` for screensaver mode, where any key exits. It's also in your
+app menu.
+
+> **Earth Screensaver doesn't lock your screen.** Keep your desktop's own lock enabled.
+
+### Start when idle
+
+- **Omarchy 4:** done by the installer. After the normal idle delay Earth opens full screen. The mouse drives the
+  globe, and **any key closes it**. While you're using the mouse the lock is held off; once nothing is touched,
+  Omarchy locks the screen at the usual time. Try it with `earth-screensaver-launch`. If nothing appears when
+  you're idle, check that idle isn't switched off: `omarchy toggle idle allow-idle`.
+- **hypridle** (other Hyprland setups, older Omarchy): add a listener with a shorter timeout than your lock's to
+  `~/.config/hypr/hypridle.conf`:
+  ```
+  listener {
+      timeout = 150
+      on-timeout = ~/.local/bin/earth-screensaver-idle
+  }
+  ```
+- **swayidle** (Sway, niri, other wlroots compositors): `swayidle timeout 150 ~/.local/bin/earth-screensaver-idle`,
+  alongside your existing lock timeout.
+- **GNOME, KDE and most other desktops** don't let an app replace the screensaver. Start it from the app menu.
+
+`earth-screensaver-idle` never starts a second copy and respects Omarchy's **Stay awake** toggle.
+
+## Uninstall
+
+```bash
+bash uninstall.sh            # remove everything
+bash uninstall.sh --keep-app # remove everything except the AppImage copy
+```
+
+On Omarchy this brings back its own screensaver. Your settings, your idle and lock timings in
+`~/.config/omarchy/shell.json`, and any hypridle or swayidle lines you added are never changed.
+
+## What it changes
+
+Everything is in your home directory. Nothing under `/usr` is touched, and you don't need `sudo`.
+
+| Path | What it's for |
+|------|---------------|
+| `~/.local/share/earth-screensaver/Earth-Screensaver.AppImage` | A copy of the app |
+| `~/.local/bin/earth-screensaver` | Starts it, with the `libwayland` fix below |
+| `~/.local/bin/earth-screensaver-idle` | For hypridle / swayidle: screensaver mode, one copy only |
+| `~/.local/share/applications/earth-screensaver.desktop`, `~/.local/share/icons/hicolor/*/apps/earth-screensaver.*` | App menu entry and icon |
+| **Omarchy only:** | |
+| `~/.local/bin/earth-screensaver-launch` | Starts Earth and closes it when the idle cycle ends or the lock screen comes up |
+| `~/.config/hypr/earth-screensaver.lua` | Fullscreen rule, plus the key mode that lets any key close Earth |
+| One `require(...)` line at the end of `~/.config/hypr/hyprland.lua` | Loads the file above |
+| `~/.config/omarchy/plugins/earth-screensaver.idle/` | Omarchy's idle service, adapted; enabled in place of the built-in `omarchy.idle` |
+
+## How it works
+
+- **Crash fix.** The AppImage bundles an old `libwayland` that current Mesa rejects. Its web view then aborts with
+  `Could not create default EGL display: EGL_BAD_PARAMETER`. `earth-screensaver` loads the system's `libwayland`
+  instead with `LD_PRELOAD`. Without FUSE 2 it runs the AppImage unpacked (`APPIMAGE_EXTRACT_AND_RUN`).
+- **Omarchy: swapping the screensaver.** Omarchy has no setting for the screensaver command. The installer copies
+  Omarchy's current idle service and changes it to start Earth. It also keeps any activity while Earth is running from
+  counting as "the user is back"; mouse activity only postpones the lock. If a future Omarchy update changes that
+  code, the installer stops with a message instead of installing a stale copy. Re-run `install.sh` after Omarchy
+  updates to pick up their idle-service fixes.
+- **Omarchy: key-only dismissal.** While Earth is up, a Hyprland submap (key mode) is active. Its catch-all bind closes
+  Earth and leaves the mode. Mouse buttons and the scroll wheel are bound as pass-throughs so they reach the globe.
+  Pressing a key always leaves the mode, even if the launcher has died.
+- **Omarchy: shell restart.** Omarchy keeps the idle service loaded across plugin reloads, so both scripts restart the
+  shell (`omarchy restart shell`). The bar blinks once.
+
+## Requirements
+
+Any x86-64 Linux with WebKitGTK-capable graphics. For the Omarchy screensaver: Omarchy 4 with its Lua Hyprland config
+(Hyprland 0.57 or later), `omarchy`, `omarchy-shell`, `hyprctl`, `jq`, `python3` and `systemd-run`. The installer
+checks for these. It won't replace an idle service that another plugin has already replaced.
+
+## Troubleshooting
+
+- **Omarchy idle and screensaver state:** `omarchy debug idle`
+- **Omarchy idle log:** `journalctl -t omarchy-shell | grep "omarchy idle"`
+- **Keyboard stuck after Earth closed** (it shouldn't happen): `hyprctl eval 'hl.dispatch(hl.dsp.submap("reset"))'`
+- **Editing the scripts on Windows:** save them with Unix (LF) line endings, or bash will fail with
+  `$'\r': command not found`.

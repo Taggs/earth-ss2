@@ -449,6 +449,12 @@ fetchNewsData(countryCode)
 - Launch flags: `screensaver::parse_mode`. Windows matches `/s` `/c` `/p` by prefix; elsewhere only exact `-s` / `-c`. The mode
   reaches the page as `window.__SCREENSAVER_RUN__` / `__SCREENSAVER_CONFIGURE__` through an init script.
 - `write_json_atomic` creates files 0600 on Unix, because `preferences.json` holds API keys.
+- macOS release (issue #49): `release.yml` `build-macos` (no secrets) → `macos-sign` (`release` environment) runs
+  `scripts/macos-sign.sh`: throwaway keychain, Developer ID + hardened runtime (no entitlements), notarise and staple
+  the `.app` and then the `.dmg`, fail on any `codesign`/`spctl`/`stapler` check. Off until repo variable
+  `MACOS_SIGNING_ENABLED` = `true`; secrets `APPLE_CERTIFICATE` (base64 .p12), `APPLE_CERTIFICATE_PASSWORD`,
+  `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, `APPLE_API_KEY_P8`. CI runs the script with `MACOS_SIGN_DRY_RUN=1` (ad hoc).
+  With it on, a release needs two approvals (`macos-sign`, then `release`).
 - Linux install: `linux/install.sh` / `uninstall.sh` (any x86-64 distro; on Omarchy 4 it swaps in an adapted copy of Omarchy's idle
   service, patched by exact-match strings, so re-check after Omarchy updates). The wrapper preloads the system `libwayland`:
   the AppImage's bundled one makes current Mesa fail with `EGL_BAD_PARAMETER`. CI runs install → app → uninstall in a temp HOME.

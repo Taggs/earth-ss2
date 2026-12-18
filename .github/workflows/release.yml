@@ -1,4 +1,5 @@
-# Builds the Windows installer on a GitHub-hosted runner, optionally signs it via
+# Builds the Windows installer (and, once enabled, a signed and notarised macOS .dmg — see
+# build-macos below) on GitHub-hosted runners, optionally signs the installer via
 # SignPath (once the SignPath Foundation application is approved), and publishes a
 # GitHub release. Triggered by pushing a tag like v1.2.0.
 #
@@ -71,10 +72,83 @@ jobs:
           path: out/Earth-Screensaver-setup-x64.exe
           if-no-files-found: error
 
-  release:
-    needs: build
-    runs-on: ubuntu-latest
+  # macOS (issue #49). Skipped until the repo variable MACOS_SIGNING_ENABLED is "true", which needs
+  # these `release` environment secrets:
+  #   APPLE_CERTIFICATE           base64 of the Developer ID Application .p12 (certificate + key)
+  #   APPLE_CERTIFICATE_PASSWORD  the .p12 password
+  #   APPLE_API_KEY_ID            App Store Connect API key ID (notarisation)
+  #   APPLE_API_ISSUER            its issuer ID
+  #   APPLE_API_KEY_P8            contents of its AuthKey_<id>.p8 file
+  # The build gets no secrets: it produces an unsigned universal .app, and macos-sign runs
+  # scripts/macos-sign.sh to sign, notarise and staple it and the .dmg (ci.yml dry-runs the script).
+  build-macos:
+    runs-on: macos-latest
+    if: vars.MACOS_SIGNING_ENABLED == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: npm ci
+      - run: npm run build -- --target universal-apple-darwin --bundles app
+      - name: Collect app
+        run: |
+          mkdir out
+          ditto -c -k --keepParent \
+            "src-tauri/target/universal-apple-darwin/release/bundle/macos/Earth Screensaver.app" out/app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-macos-app
+          path: out/app.zip
+          if-no-files-found: error
+
+  macos-sign:
+    needs: build-macos
+    runs-on: macos-latest
     if: startsWith(github.ref, 'refs/tags/v')
+    environment: release
+    permissions: {}
+    timeout-minutes: 90
+    steps:
+      # Only the signing script, from the tagged commit; no install or build step runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/macos-sign.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-macos-app
+      - name: Sign, notarise and staple
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: bash scripts/macos-sign.sh app.zip signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-macos-dmg
+          path: signed/Earth-Screensaver-macos-universal.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [build, build-macos, macos-sign]
+    runs-on: ubuntu-latest
+    # Runs with or without macOS (macos-sign is skipped until MACOS_SIGNING_ENABLED), but never
+    # after a macOS failure: a release is never published missing a platform it was meant to have.
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' &&
+      (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped') &&
+      (needs.macos-sign.result == 'success' || needs.macos-sign.result == 'skipped')
     environment: release
     permissions:
       contents: write # create the release
@@ -96,6 +170,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned-installer
+          path: dist
+      - name: Get macOS .dmg
+        if: needs.macos-sign.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-macos-dmg
           path: dist
       # The signing CLI, at the version and integrity hash in package-lock.json. Installed
       # without install scripts and before the key is in scope.
@@ -142,9 +222,11 @@ jobs:
           prerelease=()
           case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
           cd dist
-          sha256sum Earth-Screensaver-setup-x64.exe > SHA256SUMS.txt
+          files=(Earth-Screensaver-setup-x64.exe)
+          [ -f Earth-Screensaver-macos-universal.dmg ] && files+=(Earth-Screensaver-macos-universal.dmg)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" \
-            Earth-Screensaver-setup-x64.exe Earth-Screensaver-setup-x64.exe.sig latest.json SHA256SUMS.txt \
+            "${files[@]}" Earth-Screensaver-setup-x64.exe.sig latest.json SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --title "Earth Screensaver ${GITHUB_REF_NAME#v}" \
             --notes-file ../notes.md "${prerelease[@]}"
 

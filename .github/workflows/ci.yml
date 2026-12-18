@@ -97,7 +97,11 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/signed/Earth-Screensaver-macos-universal.dmg"
           codesign --verify --deep --strict "$RUNNER_TEMP/dmg/Earth Screensaver.app"
           test -L "$RUNNER_TEMP/dmg/Applications"
+          # Smoke-test the hardened-runtime app from the .dmg, as a user would run it.
+          mkdir "$RUNNER_TEMP/hardened"
+          ditto "$RUNNER_TEMP/dmg/Earth Screensaver.app" "$RUNNER_TEMP/hardened/Earth Screensaver.app"
           hdiutil detach "$RUNNER_TEMP/dmg"
+          echo "SMOKE_MAC_APP=$RUNNER_TEMP/hardened/Earth Screensaver.app" >> "$GITHUB_ENV"
       - name: Smoke test
         if: runner.os != 'Windows'
         run: bash scripts/ci-smoke-test.sh

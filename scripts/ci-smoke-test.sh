@@ -7,7 +7,8 @@ mkdir -p smoke
 alive() { kill -0 "$1" 2>/dev/null || { echo "::error::$2 exited early"; cat "smoke/$2.log"; exit 1; }; }
 
 if [ "$(uname)" = Darwin ]; then
-  app="src-tauri/target/universal-apple-darwin/release/bundle/macos/Earth Screensaver.app"
+  # CI points this at the hardened-runtime copy from the signing dry run.
+  app="${SMOKE_MAC_APP:-src-tauri/target/universal-apple-darwin/release/bundle/macos/Earth Screensaver.app}"
   test -f "$app/Contents/Resources/data/static/countries.geojson"
   lipo -archs "$app/Contents/MacOS/Earth Screensaver"
   "$app/Contents/MacOS/Earth Screensaver" -s > smoke/macos.log 2>&1 &

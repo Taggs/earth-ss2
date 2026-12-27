@@ -234,7 +234,7 @@ fetchNewsData(countryCode)
   FEEDS_FILE=/path/candidates.json cargo test feed_health -- --ignored --nocapture  # vet replacements
   ```
 - Last refreshed 2026-12-14: Antara (ID, whole site times out) → detik.com; Prothom Alo (BD, feed redirects to an empty stories.rss) → Dhaka Tribune, Inquirer (PH,
-  Cloudflare 403) → GMA News; all 76 pass. Previous refresh 2026-11-03 replaced 15 of 69.
+  Cloudflare 403) → GMA News. rt.com (RU) dropped 2026-12-27: intermittent timeouts (#38). Previous refresh 2026-11-03 replaced 15 of 69.
   Prefer feeds with `<pubDate>` — undated ones (nltimes, tuoitrenews) rarely reach the top 10.
 
 ### Rust Backend (main.rs)

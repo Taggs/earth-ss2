@@ -453,7 +453,7 @@ fetchNewsData(countryCode)
   - Pause rendering when window minimized (not yet implemented)
   - Simplify GeoJSON borders if needed (currently using Natural Earth 50m resolution)
 
-## macOS and Linux builds (v1.5.0, in progress)
+## macOS and Linux builds (since v1.5.0)
 
 - `.github/workflows/ci.yml` tests and bundles all three platforms on every PR (unsigned; artifacts `test-build-*`), then
   `scripts/ci-smoke-test.sh` starts the packages and uploads screenshots (`smoke-*`). The macOS globe is black in some CI

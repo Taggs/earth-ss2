@@ -77,6 +77,7 @@ main.ts                         │                   │
      │    └─ cloudMesh (child → rotates with the globe; r = 1.012; only exists while a cloud image is loaded)
      ├─ bordersGroup (Line geometries for country borders)
      ├─ countriesGroup (Invisible Mesh geometries for raycasting)
+     ├─ citiesGroup (base city dots + labels; CityLayer's pooled labels + weather badges when zoomed in)
      └─ Lights (Ambient + Directional)
    ```
 
@@ -314,7 +315,18 @@ fetchNewsData(countryCode)
 
    OWM lookups are **country-qualified** (`?q={city},{iso2}`) and cached to `data/cache/weather-cache-v2.json` (12h TTL, keyed by `{city},{ISO2}`). This is not cosmetic: querying by bare city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK, St Petersburg→US), and the bare name also collides in the cache (Victoria/SC vs Victoria/HK).
 
-   **Per-city weather icons on the globe were built and then scrapped** — they read as too large and sat nowhere near their cities. Do not reinstate on-globe icons without first solving placement and scale (now issue #20).
+   **Zoomed-in cities and weather badges (issue #20)** — at camera distance ≤ `CITY_DETAIL_ZOOM` (2.05), `data/static/cities-extended.json`
+   (~5,600 GeoNames cities, CC BY 4.0, on top of `cities.json`; regenerate with `scripts/gen-cities-extended.mjs`) is loaded once and labelled
+   around the base cities. At the default zoom nothing changes. A first attempt at icons was scrapped as too large and far from their cities, so:
+   - `src/cityLayer.ts`: a pool of flat planes in `citiesGroup`, handed to whichever cities win the 8 Hz declutter pass (≤ 70 extra labels,
+     ≤ 60 badges), redrawn only when they change city. The badge lies in the label's own plane, just south of the name, at the label's scale,
+     so it can't drift off or outgrow it. Glyphs are drawn on canvas from OWM icon codes; no image files.
+   - `src/cityDetailLogic.ts` (pure, tested): threshold with hysteresis, label size (readable, but under the country label), priority, °C/°F.
+   - `src/cityWeather.ts`: lifecycle. The visible set goes to `src/cityWeatherQueue.ts` 500 ms after it settles (3 s at most, as the globe may
+     keep turning): cache first, then ≤ 30 OWM calls/min **by lat/lon**, failures backed off. No key, weather off, or the Settings → Weather
+     toggle (`city_weather_enabled`) off = labels only, no requests.
+   - `weather-cache-v2.json` holds up to 6,500 cities: a smaller cap would evict fresh entries and refetch them. The callout looks cities up by
+     lat/lon too (forecast included); `q={city},{iso2}` is the fallback when no coordinates are given.
 
    **Cloud overlay (issue #5)** — OWM `clouds_new` tiles, **OWM key required** (no key → no clouds; a bundled
    static fallback is a possible follow-up). See `docs/research-cloud-overlay.md` for why not NASA GIBS.
@@ -532,6 +544,9 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 ```bash
 node tests/logo.test.mjs                # logo corners, sizing, 0.5s fade, dominant colour (default logo ≈ #42A346)
 node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
+node tests/city-detail.test.mjs         # zoomed-in cities: threshold, label size, priority, badge text
+node tests/city-weather-queue.test.mjs  # weather queue: ≤ 30 calls/min, no repeats, dropped when out of view, back-off
+node tests/e2e-cities.test.cjs          # needs vite + CHROMIUM_PATH: zoom threshold, badges, no-key (faked Tauri, no live calls)
 node tests/clouds.test.mjs              # mercatorV (Mercator v, matches the shader), cloud refresh TTL
 cd src-tauri && cargo test cloud_tests  # tile stitching (synthetic 4×4 tiles → 1024² in XYZ order)
 node tests/update-check.test.mjs        # self-update: once per day, never in /s /c /p, never when disabled

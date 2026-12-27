@@ -616,6 +616,12 @@ struct ScrapeTarget {
     source: String,
 }
 
+/// The extra cities shown when zoomed in (issue #20). Async: half a megabyte, read mid-zoom.
+#[tauri::command]
+async fn load_extended_cities_json(app: AppHandle) -> Result<String, String> {
+    read_data_file(&app, "data/static/cities-extended.json")
+}
+
 #[tauri::command]
 fn load_cities_json(app: AppHandle) -> Result<String, String> {
     read_data_file(&app, "data/static/cities.json")
@@ -1428,7 +1434,8 @@ fn weather_cache_key(city_name: &str, iso2: &str) -> String {
 /// Fresh-cache TTL for weather. Mirrored by WEATHER_TTL_MS in src/dataService.ts.
 const WEATHER_TTL_HOURS: i64 = 12;
 /// Upper bound on cached cities (the zoomed-in globe can ask for thousands, issue #20).
-const WEATHER_CACHE_CAP: usize = 2000;
+/// Room for every bundled city (~5,900): a smaller cap would evict fresh entries and refetch them.
+const WEATHER_CACHE_CAP: usize = 6500;
 
 /// Drop the oldest entries beyond `cap`; an unreadable timestamp counts as oldest. As with the
 /// country cache, never by TTL: expired entries are what the stale (offline) fallback serves.
@@ -1711,7 +1718,10 @@ struct OWMForecastMain {
 }
 
 #[tauri::command]
-async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Result<Vec<ForecastEntry>, String> {
+async fn fetch_forecast(
+    app: AppHandle, city_name: String, iso2: String, lat: Option<f64>, lon: Option<f64>,
+) -> Result<Vec<ForecastEntry>, String> {
+    let mut query = weather_location_query(&city_name, &iso2, lat, lon)?;
     let prefs = get_weather_preferences(app)?;
 
     if prefs.api_key.trim().is_empty() {
@@ -1724,15 +1734,12 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
         prefs.api_url.clone()
     };
 
-    // Country-qualified like fetch_weather so the callout's forecast matches the
+    // Located like fetch_weather so the callout's forecast matches the
     // same city its current conditions resolved to.
     let url = format!("{}/forecast", api_url.trim_end_matches('/'));
-    let query = [
-        ("q", format!("{},{}", city_name, iso2)),
-        ("units", "imperial".to_string()),
-        ("cnt", "40".to_string()),
-        ("appid", prefs.api_key.clone()),
-    ];
+    query.push(("units", "imperial".to_string()));
+    query.push(("cnt", "40".to_string()));
+    query.push(("appid", prefs.api_key.clone()));
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
@@ -1747,7 +1754,7 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
     }
 
     let owm: OWMForecastResponse = response.json().await
-        .map_err(|e| format!("Failed to parse forecast response: {}", e))?;
+        .map_err(|e| format!("Failed to parse forecast response: {}", e.without_url()))?;
 
     // Group by date: track min/max temps and pick icon from the midday slot
     let mut day_map: std::collections::BTreeMap<String, (f64, f64, String, String)> =
@@ -1870,6 +1877,7 @@ fn main() {
             load_countries_geojson,
             load_countries_meta,
             load_cities_json,
+            load_extended_cities_json,
             fetch_rss_feeds,
             fetch_newsapi,
             get_news_cache,

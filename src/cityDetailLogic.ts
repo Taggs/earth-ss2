@@ -15,12 +15,12 @@ export function cityDetailActive(distance: number, wasActive: boolean): boolean 
 
 /**
  * World scale of a city label while zoomed in. The normal zoom factor lets text shrink to ~5px
- * just past the threshold, so below 1.35 or so away it wins, and further out the label is held at
- * a constant, readable size on screen (a surface label's size goes as 1/(distance - 1)).
+ * just past the threshold and balloon to ~40px fully in, so the size on screen is kept between two
+ * bounds (a surface label's size goes as 1/(distance - 1)).
  * `cap` keeps it smaller than its own country's label at every zoom.
  */
 export function detailLabelScale(raw: number, cap: number, zoomFactor: number, distance: number): number {
-  return Math.min(raw * Math.max(zoomFactor, 1.62 * (distance - 1)), cap * zoomFactor);
+  return Math.min(raw * Math.min(Math.max(zoomFactor, 1.62 * (distance - 1)), 2.6 * (distance - 1)), cap * zoomFactor);
 }
 
 /** City dots shrink as the camera closes in, or they'd cover the map (and names) up close. */

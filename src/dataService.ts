@@ -309,7 +309,7 @@ export function formatTimestamp(isoString: string): string {
  * and every cache is keyed by `{city},{iso2}` so same-named cities in different
  * countries don't collide.
  */
-export async function fetchWeatherData(cityName: string, iso2: string): Promise<WeatherData | null> {
+export async function fetchWeatherData(cityName: string, iso2: string, at?: { lat: number; lon: number }): Promise<WeatherData | null> {
   const cacheKey = `${cityName},${iso2}`;
 
   // 1. In-memory cache
@@ -327,7 +327,7 @@ export async function fetchWeatherData(cityName: string, iso2: string): Promise<
 
     // 3. Fresh fetch from OWM
     try {
-      const fresh = await invoke<WeatherData>('fetch_weather', { cityName, iso2 });
+      const fresh = await invoke<WeatherData>('fetch_weather', { cityName, iso2, lat: at?.lat, lon: at?.lon });
       weatherDataCache.set(cacheKey, fresh);
       await invoke('update_weather_cache', { cityName, iso2, weatherData: fresh });
       return fresh;
@@ -414,11 +414,11 @@ export async function fetchCityWeatherAt(city: WeatherCity): Promise<WeatherData
 
 const forecastCache = new Map<string, ForecastEntry[]>();
 
-export async function fetchForecastData(cityName: string, iso2: string): Promise<ForecastEntry[] | null> {
+export async function fetchForecastData(cityName: string, iso2: string, at?: { lat: number; lon: number }): Promise<ForecastEntry[] | null> {
   const cacheKey = `${cityName},${iso2}`;
   if (forecastCache.has(cacheKey)) return forecastCache.get(cacheKey)!;
   try {
-    const forecast = await invoke<ForecastEntry[]>('fetch_forecast', { cityName, iso2 });
+    const forecast = await invoke<ForecastEntry[]>('fetch_forecast', { cityName, iso2, lat: at?.lat, lon: at?.lon });
     forecastCache.set(cacheKey, forecast);
     return forecast;
   } catch (error) {

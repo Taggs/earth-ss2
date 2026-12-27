@@ -14,6 +14,7 @@ import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 import { DEFAULT_ROTATION_RAD_S, LOW_SPEED_WARNING, legacyPerFrameToRadPerSec, multipleToSpeed, speedToMultiple, parseMultiple, sliderPositionFor, showLowSpeedWarning } from './rotationSpeed';
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
+import { applyCityWeatherSettings, getCityWeatherEnabled, initCityDetail } from './cityWeather';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 import { initUpdater, initUpdateSettings } from './updater';
 import { applyTickerSettings, tickerSettingsFromPrefs } from './ticker';
@@ -101,6 +102,7 @@ async function init() {
         citiesData = await res.json();
       }
       globe.loadCities(citiesData);
+      initCityDetail(globe);
       console.log('Cities loaded:', citiesData.length);
     } catch (e) {
       console.warn('Failed to load cities:', e);
@@ -228,6 +230,11 @@ async function init() {
       cloudsEnabled: savedGlobePrefs.clouds_enabled ?? true,
       opacity: savedGlobePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY,
     });
+    void applyCityWeatherSettings({
+      weatherEnabled,
+      cityWeatherEnabled: savedGlobePrefs.city_weather_enabled ?? true,
+      unit: temperatureUnit,
+    });
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
     // Daily self-update check (issue #31): background, normal launches only
@@ -261,6 +268,7 @@ interface GlobePreferences {
   news_enabled?: boolean;
   weather_enabled?: boolean;
   clouds_enabled?: boolean;
+  city_weather_enabled?: boolean;  // weather badges on the zoomed-in globe (issue #20)
   cloud_opacity?: number;   // 0–100
   auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
   last_update_check?: string;   // YYYY-MM-DD; written by the backend, kept on Save
@@ -306,6 +314,7 @@ async function setupSettingsModal() {
   const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
   const logoLinkMessage = document.getElementById('logo-link-message');
   const cloudsEnabledToggle = document.getElementById('clouds-enabled-toggle') as HTMLInputElement | null;
+  const cityWeatherToggle = document.getElementById('city-weather-toggle') as HTMLInputElement | null;
   const cloudOpacityInput = document.getElementById('cloud-opacity') as HTMLInputElement | null;
   const cloudOpacityValue = document.getElementById('cloud-opacity-value');
   const cloudsKeyMessage = document.getElementById('clouds-key-message');
@@ -494,6 +503,7 @@ async function setupSettingsModal() {
     const hasKey = !!weatherApiKeyInput?.value.trim();
     if (cloudsEnabledToggle) cloudsEnabledToggle.disabled = !hasKey;
     if (cloudOpacityInput) cloudOpacityInput.disabled = !hasKey;
+    if (cityWeatherToggle) cityWeatherToggle.disabled = !hasKey;
     if (cloudsKeyMessage) cloudsKeyMessage.hidden = hasKey;
   }
   function setCloudOpacityInput(pct: number) {
@@ -514,6 +524,7 @@ async function setupSettingsModal() {
     if (logoLinkInput) logoLinkInput.value = getLogoLink();
     if (newsEnabledToggle) newsEnabledToggle.checked = newsEnabled;
     if (weatherEnabledToggle) weatherEnabledToggle.checked = weatherEnabled;
+    if (cityWeatherToggle) cityWeatherToggle.checked = getCityWeatherEnabled();
     const liveClouds = getCloudSettings();
     if (cloudsEnabledToggle) cloudsEnabledToggle.checked = liveClouds.cloudsEnabled;
     setCloudOpacityInput(liveClouds.opacity);
@@ -536,6 +547,7 @@ async function setupSettingsModal() {
       if (newsEnabledToggle) newsEnabledToggle.checked = globePrefs.news_enabled ?? true;
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
       if (cloudsEnabledToggle) cloudsEnabledToggle.checked = globePrefs.clouds_enabled ?? true;
+      if (cityWeatherToggle) cityWeatherToggle.checked = globePrefs.city_weather_enabled ?? true;
       setCloudOpacityInput(normalizeCloudOpacity(globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY));
       const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
       if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
@@ -603,6 +615,7 @@ async function setupSettingsModal() {
         news_enabled: newsEnabledToggle?.checked ?? true,
         weather_enabled: weatherEnabledToggle?.checked ?? true,
         clouds_enabled: cloudsEnabledToggle?.checked ?? true,
+        city_weather_enabled: cityWeatherToggle?.checked ?? true,
         cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
         auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
       };
@@ -633,6 +646,11 @@ async function setupSettingsModal() {
         rotationMultiple: speedToMultiple(rotationSpeed),
       });
       temperatureUnit = selectedUnit;
+      void applyCityWeatherSettings({
+        weatherEnabled,
+        cityWeatherEnabled: globePrefs.city_weather_enabled ?? true,
+        unit: selectedUnit,
+      });
       if (autoSelectTimer !== null) {
         stopAutoSelect();
         startAutoSelect(globePrefs.auto_select_interval * 1000);
@@ -867,8 +885,8 @@ async function selectCity(city: { name: string; lat: number; lon: number; iso2: 
 
   // Fetch weather, forecast, and news in parallel (skipping whatever is turned off)
   const [weather, forecast, news] = await Promise.all([
-    weatherEnabled ? fetchWeatherData(city.name, city.iso2) : null,
-    weatherEnabled ? fetchForecastData(city.name, city.iso2) : null,
+    weatherEnabled ? fetchWeatherData(city.name, city.iso2, city) : null,
+    weatherEnabled ? fetchForecastData(city.name, city.iso2, city) : null,
     newsEnabled ? fetchNewsData(city.iso2) : null,
   ]);
   if (seq !== selectionSeq) return; // user picked something else meanwhile

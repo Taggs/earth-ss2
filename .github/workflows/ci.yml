@@ -70,7 +70,7 @@ jobs:
         run: cargo test --locked
       - name: Frontend unit tests
         run: |
-          for t in logo exit-hint clouds city-weather-queue update-check data-integrity label-scale rotation-speed ticker regression; do
+          for t in logo exit-hint clouds city-weather-queue city-detail update-check data-integrity label-scale rotation-speed ticker regression; do
             node "tests/$t.test.mjs"
           done
           node tests/sun.test.cjs

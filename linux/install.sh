@@ -12,7 +12,7 @@
 #   ~/.local/bin/earth-screensaver-launch                         started by the idle service below
 #   ~/.config/hypr/earth-screensaver.lua                          fullscreen rule + "any key closes it"
 #   ~/.config/omarchy/plugins/earth-screensaver.idle/             Omarchy's idle service, adapted
-# Elsewhere it prints the line to add to hypridle or swayidle, if you use one.
+# Elsewhere, turn on "Start when idle" in the app's Settings, or add the line it prints to hypridle or swayidle.
 #
 # Running it again updates an existing install.
 
@@ -26,6 +26,7 @@ WRAPPER="$BIN_DIR/earth-screensaver"
 IDLE_HELPER="$BIN_DIR/earth-screensaver-idle"
 LAUNCHER="$BIN_DIR/earth-screensaver-launch"
 DESKTOP_FILE="$HOME/.local/share/applications/earth-screensaver.desktop"
+IDLE_AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/com.earthscreensaver.app.idle.desktop"
 ICON_DIR="$HOME/.local/share/icons/hicolor"
 HYPR_DIR="$HOME/.config/hypr"
 HYPR_FILE="$HYPR_DIR/earth-screensaver.lua"
@@ -167,7 +168,8 @@ fi
 if ! is_omarchy; then
   say "Installed. Run it with: earth-screensaver   (-s for screensaver mode: any key exits)"
   echo
-  echo "To start it when idle, add a step to your idle daemon BEFORE its lock step."
+  echo "To start it when idle, turn on Settings > Globe > Start when idle (Hyprland, Sway, KDE)."
+  echo "Or, instead of that, add a step to your idle daemon BEFORE its lock step."
   echo "Earth Screensaver doesn't lock the screen, so keep your lock enabled."
   if command -v hypridle >/dev/null || [[ -f $HOME/.config/hypr/hypridle.conf ]]; then
     echo
@@ -183,8 +185,8 @@ if ! is_omarchy; then
   fi
   if ! command -v hypridle >/dev/null && ! command -v swayidle >/dev/null; then
     echo
-    echo "  No hypridle or swayidle found. GNOME, KDE and most other desktops don't let an app"
-    echo "  replace the screensaver; start it from the app menu instead."
+    echo "  No hypridle or swayidle found. GNOME and X11 desktops can't start it when idle;"
+    echo "  start it from the app menu instead."
   fi
   exit 0
 fi
@@ -415,6 +417,10 @@ omarchy plugin list --json | jq -e --arg id "$PLUGIN_ID" 'any(.[]; .id == $id an
 
 # The shell keeps idle services loaded across plugin reloads, so a restart is
 # what makes it run the new code.
+if [[ -e $IDLE_AUTOSTART ]]; then
+  note "Turning off the app's own \"Start when idle\": Omarchy starts it from now on."
+  rm -f "$IDLE_AUTOSTART"
+fi
 say "Restarting the Omarchy shell"
 omarchy restart shell >/dev/null 2>&1 || true
 sleep 3

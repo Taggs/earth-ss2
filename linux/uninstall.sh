@@ -3,7 +3,7 @@
 #
 #   ./uninstall.sh [--keep-app]
 #
-# Removes the commands, the app menu entry and icons, the copy of the AppImage in
+# Removes the commands, the app menu entry and icons, the "Start when idle" autostart entry, the copy of the AppImage in
 # ~/.local/share/earth-screensaver (kept with --keep-app), and on Omarchy the adapted
 # idle service (restoring Omarchy's own screensaver) and the Hyprland rule and key mode.
 # Your settings (~/.local/share/com.earthscreensaver.app), idle and lock timings, and any
@@ -15,6 +15,7 @@ PLUGIN_ID="earth-screensaver.idle"
 APP_DIR="$HOME/.local/share/earth-screensaver"
 BIN_DIR="$HOME/.local/bin"
 DESKTOP_FILE="$HOME/.local/share/applications/earth-screensaver.desktop"
+IDLE_AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/com.earthscreensaver.app.idle.desktop"
 ICON_DIR="$HOME/.local/share/icons/hicolor"
 HYPR_DIR="$HOME/.config/hypr"
 HYPR_FILE="$HYPR_DIR/earth-screensaver.lua"
@@ -80,6 +81,8 @@ fi
 # --- Files --------------------------------------------------------------------
 
 say "Removing the commands and menu entry"
+# The app's own "Start when idle" (its running watcher stops by itself once this is gone).
+rm -f "$IDLE_AUTOSTART"
 rm -f "$BIN_DIR/earth-screensaver" "$BIN_DIR/earth-screensaver-idle" "$BIN_DIR/earth-screensaver-launch" "$DESKTOP_FILE"
 find "$ICON_DIR" -path '*/apps/earth-screensaver.*' -type f -delete 2>/dev/null
 has update-desktop-database && update-desktop-database -q "$(dirname "$DESKTOP_FILE")" 2>/dev/null

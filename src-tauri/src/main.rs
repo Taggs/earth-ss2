@@ -21,6 +21,7 @@ use country_cache::CountryCacheEntry;
 mod clouds;
 mod quotes;
 mod self_update;
+mod idle;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -135,6 +136,9 @@ struct GlobePreferences {
     /// Manual speed, px/s, clamped to 10–200 by `migrated()`.
     #[serde(default = "default_ticker_speed_px_s")]
     ticker_speed_px_s: u32,
+    /// Start when idle (issues #51, #52): the delay. Whether it is on is the login item, see idle.rs.
+    #[serde(default = "default_idle_start_minutes")]
+    idle_start_minutes: u32,
 }
 
 /// One ticker entry: a Yahoo symbol and the label shown for it.
@@ -172,6 +176,7 @@ fn default_ticker_symbols() -> Vec<TickerSymbol> {
 }
 fn default_ticker_direction() -> String { "rtl".to_string() }
 fn default_ticker_speed_px_s() -> u32 { 60 }
+fn default_idle_start_minutes() -> u32 { idle::DEFAULT_MINUTES }
 
 /// Normalise a ticker list for saving: symbols trimmed + upper-cased and validated (an
 /// invalid one fails the save), duplicates dropped, at most 30, labels trimmed to 16
@@ -232,6 +237,7 @@ impl GlobePreferences {
             .cloned()
             .collect();
         self.ticker_symbols = normalize_ticker_symbols(&valid).unwrap_or_else(|_| default_ticker_symbols());
+        self.idle_start_minutes = idle::clamp_minutes(self.idle_start_minutes);
         self
     }
 }
@@ -282,6 +288,7 @@ impl Default for GlobePreferences {
             ticker_direction: default_ticker_direction(),
             ticker_match_rotation: true,
             ticker_speed_px_s: default_ticker_speed_px_s(),
+            idle_start_minutes: default_idle_start_minutes(),
         }
     }
 }
@@ -1849,6 +1856,13 @@ fn launch_mode_plugin(mode: Option<ScreensaverMode>) -> tauri::plugin::TauriPlug
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    // Login item for "Start when idle": no window, never gets as far as Tauri.
+    #[cfg(unix)]
+    if args.first().is_some_and(|a| a == idle::WATCH_FLAG) {
+        std::process::exit(idle::watch());
+    }
+
     let mode = screensaver::parse_mode(&args, cfg!(windows));
 
     // /p <hwnd> preview: paint a static globe thumbnail into the Screen Saver Settings
@@ -1866,6 +1880,10 @@ fn main() {
     // bundled data files next to it) and exit when it does.
     #[cfg(windows)]
     screensaver::relaunch_from_install_dir();
+
+    // Tells the idle watcher that a globe is open, for as long as this process lives.
+    #[cfg(unix)]
+    let _open = idle::mark_open();
 
     tauri::Builder::default()
         .manage(LaunchedAsScreensaver(mode.is_some()))
@@ -1890,6 +1908,8 @@ fn main() {
             record_update_check,
             self_update::can_self_update,
             self_update::restart_after_update,
+            idle::get_idle_start_status,
+            idle::set_idle_start,
             get_country_cache,
             get_stale_country_cache,
             set_country_cache,

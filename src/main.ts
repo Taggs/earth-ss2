@@ -9,6 +9,7 @@ import { open } from '@tauri-apps/plugin-shell';
 import { getCountryData, getCountryBasics, formatNumber, formatCurrency, CountryData, fetchNewsData, fetchWeatherData, fetchForecastData, WeatherData, ForecastEntry, NewsResponse, formatTimestamp, getCachedFlagUrl, flagUrlForIso2 } from './dataService';
 import { initLogo, setCustomLogo, getCustomLogoUrl, setLogoEnabled, setLogoLink, getLogoLink, moveLogoToNextCorner, prepareLogoFile, PreparedLogo, DEFAULT_LOGO_URL } from './logo';
 import { DEFAULT_LOGO_LINK, normalizeLogoLink } from './logoLogic';
+import { loadIdleStartSettings, readIdleMinutes, saveIdleStart } from './idleStart';
 import { initScreensaverPrompt, isScreensaverPromptOpen, dismissScreensaverPrompt, refreshScreensaverSettings } from './screensaverPrompt';
 import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
@@ -283,6 +284,7 @@ interface GlobePreferences {
   ticker_direction?: 'rtl' | 'ltr';
   ticker_match_rotation?: boolean;
   ticker_speed_px_s?: number;
+  idle_start_minutes?: number;  // Settings → Globe, macOS and Linux (issues #51, #52)
 }
 
 /** Rotation speed in rad/s, falling back to the legacy per-frame field (×60). */
@@ -545,6 +547,7 @@ function setupSettingsModal(): SettingsDialog | null {
       console.error('Failed to load preferences:', error);
     }
     updateCloudControls();
+    let idleMinutes: number | undefined;
     try {
       const globePrefs = await invoke<GlobePreferences>('get_globe_preferences');
       setRotationSlider(rotationRadPerSec(globePrefs));
@@ -561,9 +564,11 @@ function setupSettingsModal(): SettingsDialog | null {
       if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
       if (logoLinkInput) logoLinkInput.value = globePrefs.logo_link_url ?? DEFAULT_LOGO_LINK;
       loadTickerSettings(globePrefs);
+      idleMinutes = globePrefs.idle_start_minutes;
     } catch (error) {
       console.error('Failed to load globe preferences:', error);
     }
+    await loadIdleStartSettings(idleMinutes);
   }
 
   // Every value Save would write, to tell whether anything was edited since Settings opened.
@@ -635,6 +640,7 @@ function setupSettingsModal(): SettingsDialog | null {
         city_weather_enabled: cityWeatherToggle?.checked ?? true,
         cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
         auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
+        idle_start_minutes: readIdleMinutes(),
       };
       await invoke('save_globe_preferences', { prefs: globePrefs });
 
@@ -674,6 +680,7 @@ function setupSettingsModal(): SettingsDialog | null {
       }
 
       await applyPendingLogo();
+      await saveIdleStart();
 
       console.log('Preferences saved successfully');
       settingsModal.classList.add('hidden');

@@ -19,7 +19,7 @@ fn appimage_can_update(bundle: Option<BundleType>, appimage: Option<&Path>) -> b
 /// runs it from a read-only "translocated" copy), it can't be replaced. In a folder that needs an
 /// administrator, the plugin asks for the password.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn mac_app_can_update(exe: &Path) -> bool {
+pub fn mac_app_can_update(exe: &Path) -> bool {
     let path = exe.to_string_lossy();
     path.contains(".app/Contents/MacOS/")
         && !path.starts_with("/Volumes/")

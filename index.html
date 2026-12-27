@@ -80,6 +80,19 @@
                 <input type="checkbox" id="day-night-toggle">
                 <label for="day-night-toggle">Day/Night Lighting</label>
               </div>
+              <!-- macOS and Linux only: src/idleStart.ts -->
+              <div id="idle-start-settings" hidden>
+                <h4 class="settings-section-title">Start when idle</h4>
+                <div class="form-group form-group-inline">
+                  <input type="checkbox" id="idle-start-toggle" aria-describedby="idle-start-note">
+                  <label for="idle-start-toggle">Start the globe when the computer is idle</label>
+                </div>
+                <div class="form-group">
+                  <label for="idle-start-minutes">Start after (minutes)</label>
+                  <input type="number" id="idle-start-minutes" min="1" max="120" step="1" value="3" inputmode="numeric">
+                </div>
+                <p class="help-text" id="idle-start-note"></p>
+              </div>
               <div id="screensaver-settings" hidden>
                 <h4 class="settings-section-title">Windows Screensaver</h4>
                 <p class="help-text" id="screensaver-status-text"></p>

@@ -22,7 +22,7 @@ const APP_URL = process.env.APP_URL || 'http://localhost:1420'; // override if 1
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH || undefined;
 
 // Default: everything. '1-4' share one page and must run in order; '5' has its own, so the two
-// halves can run at the same time (E2E_PLANS=1-4 and E2E_PLANS=5).
+// halves can run at the same time (E2E_PLANS=1-4 and E2E_PLANS=5, which also runs plan 6).
 const PLANS = process.env.E2E_PLANS || 'all';
 
 // ─── result helpers ──────────────────────────────────────────────────────────
@@ -1061,6 +1061,82 @@ async function runPlan5(ctx) {
   await page.close();
 }
 
+// ─── Plan 6: Start when idle (issues #51, #52) ───────────────────────────────
+
+async function runPlan6(ctx) {
+  console.log('\n══════════════════════════════════════════════');
+  console.log(' PLAN 6 — Settings → Start when idle (issues #51, #52)');
+  console.log('══════════════════════════════════════════════');
+  /** A page whose faked backend reports `status`; saves are recorded in window.__saved. */
+  const openGlobeSettings = async (status) => {
+    const page = await ctx.newPage();
+    await page.addInitScript(status => {
+      const w = /** @type {any} */ (window);
+      w.__saved = [];
+      let minutes = 7, id = 0;
+      w.__TAURI_INTERNALS__ = {
+        transformCallback: () => ++id,
+        unregisterCallback: () => {},
+        invoke: async (cmd, args) => {
+          if (cmd === 'load_countries_geojson') return (await fetch('/data/static/countries.geojson')).text();
+          if (cmd === 'load_cities_json') return (await fetch('/data/static/cities.json')).text();
+          if (cmd === 'get_globe_preferences') return { rotation_speed: 0, auto_select_interval: 3600, idle_start_minutes: minutes };
+          if (cmd === 'save_weather_preferences') return null;
+          if (cmd === 'save_globe_preferences') { minutes = args.prefs.idle_start_minutes; w.__saved.push(minutes); return null; }
+          if (cmd === 'get_idle_start_status') return { ...status };
+          if (cmd === 'set_idle_start') { status.enabled = args.enabled; w.__saved.push(args.enabled); return null; }
+          throw new Error(`not mocked: ${cmd}`);
+        },
+      };
+    }, status);
+    await page.goto(APP_URL);
+    await waitForGlobe(page);
+    await openCallout(page);
+    await clearAllTimers(page);
+    await openSettings(page);
+    return page;
+  };
+  const openSettings = async (page) => { await page.click('#settings-btn'); await page.waitForTimeout(300); };
+  const saved = (page) => page.evaluate(() => JSON.stringify(/** @type {any} */ (window).__saved.splice(0)));
+  const save = async (page) => { await page.click('#settings-save-btn'); await page.waitForTimeout(300); return saved(page); };
+  const minutesShown = (page) => page.$eval('#idle-start-minutes', i => /** @type {HTMLInputElement} */ (i).value);
+
+  let page = await openGlobeSettings({ platform: 'linux', enabled: false, blocked: null });
+  (await isVisible(page, '#idle-start-settings') && !(await page.isChecked('#idle-start-toggle')) && await minutesShown(page) === '7')
+    ? pass('T6.1 Linux: shown, off, with the saved delay')
+    : fail('T6.1', await minutesShown(page));
+  let got = await save(page);
+  got === '[7]' ? pass('T6.2 Save while off leaves the login item alone') : fail('T6.2', got);
+
+  await openSettings(page);
+  await page.check('#idle-start-toggle');
+  await page.fill('#idle-start-minutes', '12');
+  await page.click('#settings-cancel-btn');
+  await openSettings(page);
+  got = await saved(page);
+  (got === '[]' && !(await page.isChecked('#idle-start-toggle')) && await minutesShown(page) === '7')
+    ? pass('T6.3 Cancel discards the toggle and the delay') : fail('T6.3', got);
+
+  await page.check('#idle-start-toggle');
+  await page.fill('#idle-start-minutes', '12');
+  got = await save(page);
+  got === '[12,true]' ? pass('T6.4 Save turns it on, after storing the delay') : fail('T6.4', got);
+  await openSettings(page);
+  await page.uncheck('#idle-start-toggle');
+  got = await save(page);
+  got === '[12,false]' ? pass('T6.5 Save turns it off') : fail('T6.5', got);
+  await page.close();
+
+  page = await openGlobeSettings({ platform: 'linux', enabled: false, blocked: 'no-idle-protocol' });
+  (await page.isDisabled('#idle-start-toggle') && (await getText(page, '#idle-start-note')).includes('README'))
+    ? pass('T6.6 no idle protocol: disabled, points to the README') : fail('T6.6', await getText(page, '#idle-start-note'));
+  await page.close();
+
+  page = await openGlobeSettings({ platform: 'windows', enabled: false, blocked: 'unsupported' });
+  await isHidden(page, '#idle-start-settings') ? pass('T6.7 Windows: not shown') : fail('T6.7', 'visible');
+  await page.close();
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 (async () => {
@@ -1089,7 +1165,10 @@ async function runPlan5(ctx) {
       await runPlan3(page);
       await runPlan4(page);
     }
-    if (PLANS !== '1-4') await runPlan5(ctx);
+    if (PLANS !== '1-4') {
+      await runPlan5(ctx);
+      await runPlan6(ctx);
+    }
   } catch (err) {
     _log('\n  💥 Unexpected error:', err.message);
     failCount++; // an abort is a failure, not a pass

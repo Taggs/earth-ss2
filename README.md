@@ -69,9 +69,10 @@ earth-screensaver        # normal launch (also in your app menu)
 earth-screensaver -s     # screensaver mode: any key exits
 ```
 
-On **Omarchy 4** the installer also makes it the screensaver, in place of Omarchy's own. With **hypridle** or
-**swayidle** it prints the line to add. GNOME and KDE don't let an app replace the screensaver. Details, uninstalling
-and what it changes: [linux/README.md](linux/README.md).
+On **Omarchy 4** the installer also makes it the screensaver, in place of Omarchy's own. On
+other Hyprland setups, Sway and KDE, turn on **Settings → Globe → Start when idle**, or use the **hypridle** or
+**swayidle** line the installer prints, not both. GNOME and X11 can't start it when idle. Details, uninstalling and
+what it changes: [linux/README.md](linux/README.md).
 
 > **Earth Screensaver doesn't lock your screen.** Keep your desktop's own lock enabled.
 
@@ -96,6 +97,7 @@ Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 | **Globe** | **Rotation speed** | How fast the globe spins. |
 | | **Auto-select interval** | Seconds between automatic country picks (default 20). |
 | | **Day/night lighting** | Toggle the real-time sunlight shading. |
+| | **Start when idle** *(macOS, Linux)* | Start the globe after this many minutes without input (off by default, 3 minutes). It waits while a video or call keeps the display on, and it doesn't lock the screen, so set your lock, screen saver and display-off times later. |
 
 Both API keys are free, and the app works fully without them. The Settings page links straight to each
 provider's sign-up and key pages:

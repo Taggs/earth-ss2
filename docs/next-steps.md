@@ -3,55 +3,46 @@
 Between-sessions memo. Replaced at each session close; history lives in git and the issues
 ([issues](https://github.com/Taggs/earth-ss2/issues), [board](https://github.com/users/Taggs/projects/10)).
 
-Last revised: 2026-12-14.
+Last revised: 2026-12-27.
 
 ## Current state
 
-- **v1.4.2 released** (latest): https://github.com/Taggs/earth-ss2/releases/tag/v1.4.2. It cuts idle CPU from ~9% to
-  ~2–3% (#34; the click meshes are no longer drawn, the borders are merged into one draw call, and the globe renders
-  at 30 fps while idle). It also stops the ticker showing "−0.00%", and swaps Antara (ID) for detik.com.
-  Earlier today: v1.4.0, the stock ticker (#39), and v1.4.1, the accent-coloured callout (#40).
-- `main` = 1138437. Green: E2E 102/0 (Brave), cargo 38 passed / 3 ignored, all node unit suites, `feed_health` 76/76.
-- #34's memory target was raised to < 800 MB by the owner today; an empty WebView2 window already uses ~250 MB.
-- **winget**: the job still skips itself (no `WINGET_TOKEN`); #25 waits on the winget-pkgs moderator.
-- Milestone **v1.4.0** due 2027-01-28: 7 open, 4 closed.
+- **v1.4.2** is the latest release. Main also has self-update on Linux and macOS (#50), zoomed-in cities with weather
+  (#20), the Check now fix (#44), the drag fix (#66), and dependency security updates, all unreleased.
+- **Start when idle** for macOS and Linux (#51, #52) is in PR #71. CI has passed on all three platforms, including the
+  macOS tests. The packaged app hasn't been tried with it on a real Mac or Omarchy.
+- **Tropical storms** (#32) is in PR #70. It conflicts with #71 in `ci.yml` and `CLAUDE.md` only, so whichever merges
+  second needs both sides kept.
+- `v1.5.0-rc.1` carries only the Windows installer. `MACOS_SIGNING_ENABLED` is now `true`, so the next `-rc` will be the
+  first signed macOS run.
+- Milestone **v1.5.0** was due 2026-12-23 and has 6 open issues.
 
-## Residual from 2026-12-14
+## Residual from 2026-12-27
 
-- **#34 Verify installed app** — passed today: offline launch (#31), offline stats from an expired cache (#7), cloud
-  alignment / opacity / readability / no-key (#5). Still open: the tampered `.sig` check (left out on purpose today),
-  and idle CPU/memory measured on the *installed* v1.4.2 (the fix was measured in the dev build only).
-- **#44 Update banner hidden behind Settings** — logged today, decided: close Settings when an update is found, warn
-  first if there are unsaved edits; "You are up to date" otherwise.
-- **#38 rt.com flaky** — passed both `feed_health` runs today; Antara failed instead and was replaced.
+- **#51, #52 Start when idle**: device tests left. They need real machines; the checks are in the comments on each issue.
 
 ## Next session (5 h)
 
-Blocking item first. Times total 4.5 h.
+Times total 4.5 h. Merge #70 and #71 first.
 
 | # | Item | Est. | Done when |
 |---|---|---|---|
-| 1 | **#44** Check now: close Settings on update (warn on unsaved edits), "You are up to date" otherwise; pure helper in `updateLogic.ts` | 1.5 h | #44 criteria ticked; `tests/update-check.test.mjs` covers result → UI action; E2E green |
-| 2 | **#34** tampered `.sig`: build a test copy whose endpoint points at a hand-made `latest.json` with a corrupted signature | 1 h | install refused with nothing changed; #31 box ticked |
-| 3 | **#32** storm indicators, first slice: `storms.rs` fetch + 1 h cache, `stormLogic.ts` with tests | 2 h | cargo + unit tests green against a recorded GDACS response |
+| 1 | **#53** pre-release checks: `feed_health`, unit, cargo and E2E suites, `cargo audit`, `npm audit`, no keys in the bundles | 1.5 h | the first three #53 boxes are ticked |
+| 2 | **#49** cut `v1.5.0-rc.2`, with Linux and signed macOS packages | 1.5 h | the signed run passes `codesign`, `spctl` and `stapler`; all three platforms are on the pre-release |
+| 3 | **#48, #51, #52** fix what device testing finds | 1 h | each issue's own checks pass |
+| 4 | **#53** README install steps, download links and limitations for each OS | 0.5 h | that #53 box is ticked |
 
-Release by running `feed_health` on its own and tagging only if it passes.
+**Needs Neil, can't be delegated**
 
-**Needs Neil, can't be delegated** (~1 h)
-
-- **#34**: update the installed app to v1.4.2 (Settings → Globe → Check now → Restart to update), then let the session
-  re-measure idle CPU (< 5%) and memory (< 800 MB) and tick #5.
-- **Slipped target dates** — set new ones: #34 (2026-12-10), #25 (2026-12-10), #38 (2026-12-11).
-- **#32**: written OK from GDACS to display their storm data.
-- **#25**: once microsoft/winget-pkgs#495355 merges, add the `WINGET_TOKEN` secret (classic PAT, `public_repo`).
-- **#27** SignPath application; **#30** Apple Developer ID certificate and App Store Connect API key.
-- Back up `C:\Users\User\.tauri\earth-ss2.key` offline, if not done yet.
-
-Parked in **Plan** (not promoted by this memo): #20 cities + weather, #27 signing, #30 macOS/Linux.
+- **#48, #52**: test on Omarchy, then get the friend to. **#49, #51**: get the friend to test on the Mac.
+- **#49**: approve the `macos-sign` and `release` steps for the `-rc`.
+- **#32**: written OK from GDACS before a release ships the storms.
+- **#25**: microsoft/winget-pkgs#495355 is still waiting for a moderator.
+- **#27**: SignPath application.
+- New dates for the slipped targets: #25 (2026-12-10), #48 (2026-12-19), #49 (2026-12-20), #52 (2026-12-21),
+  #51 (2026-12-22), #30 and #53 (2026-12-23), and milestone v1.5.0.
 
 ## Decisions worth not relitigating
 
-There's no decision log yet; draft entries D-01 to D-05 were proposed at the 2026-12-09 close-out and are still
-waiting on approval. Until then: clouds are OWM-only (no key, no clouds). The updater signature is made in the release
-job over the published bytes. The `/p` preview is a static GDI thumbnail. The country cache is pruned by key and size,
-never by age. Rotation is stored in rad/s and shown as whole multiples of real speed, default ×300 (#36).
+There's still no decision log; reasons live in `CLAUDE.md`. For "Start when idle", see its section under macOS and Linux
+builds: the login item file is the on/off switch, and only the delay is a preference.

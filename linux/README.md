@@ -25,6 +25,15 @@ install the newer `.deb` instead. New versions of `install.sh` aren't fetched th
 
 ### Start when idle
 
+Use one of these, not two:
+
+- **Settings → Globe → Start when idle** (Hyprland, Sway, KDE and other Wayland desktops with `ext-idle-notify-v1`):
+  tick it, choose the minutes and save. A small background helper then starts at login and opens Earth in screensaver
+  mode when you've been idle that long. A playing video holds it off. Choose a shorter time than your lock's. The
+  helper is an autostart entry; if your compositor doesn't run those (plain Sway or Hyprland, without `uwsm`), add
+  `exec earth-screensaver --idle-watch` (Sway) or `exec-once = earth-screensaver --idle-watch` (Hyprland) to its
+  config. It still needs the toggle on. If you move the app, open Settings and save again. On Omarchy it's for installs made with
+  `--no-idle`; Omarchy's own screensaver still runs at its own time unless you turn that off.
 - **Omarchy 4:** done by the installer. After the normal idle delay Earth opens full screen. The mouse drives the
   globe, and **any key closes it**. While you're using the mouse the lock is held off; once nothing is touched,
   Omarchy locks the screen at the usual time. Try it with `earth-screensaver-launch`. If nothing appears when
@@ -39,7 +48,8 @@ install the newer `.deb` instead. New versions of `install.sh` aren't fetched th
   ```
 - **swayidle** (Sway, niri, other wlroots compositors): `swayidle timeout 150 ~/.local/bin/earth-screensaver-idle`,
   alongside your existing lock timeout.
-- **GNOME, KDE and most other desktops** don't let an app replace the screensaver. Start it from the app menu.
+- **GNOME and X11 desktops** don't tell apps when you're idle in a way Earth can use, so the setting is greyed out.
+  Start it from the app menu.
 
 `earth-screensaver-idle` never starts a second copy and respects Omarchy's **Stay awake** toggle.
 
@@ -63,6 +73,7 @@ Everything is in your home directory. Nothing under `/usr` is touched, and you d
 | `~/.local/bin/earth-screensaver` | Starts it, with the `libwayland` fix below |
 | `~/.local/bin/earth-screensaver-idle` | For hypridle / swayidle: screensaver mode, one copy only |
 | `~/.local/share/applications/earth-screensaver.desktop`, `~/.local/share/icons/hicolor/*/apps/earth-screensaver.*` | App menu entry and icon |
+| `~/.config/autostart/com.earthscreensaver.app.idle.desktop` | Only while **Start when idle** is on in Settings |
 | **Omarchy only:** | |
 | `~/.local/bin/earth-screensaver-launch` | Starts Earth and closes it when the idle cycle ends or the lock screen comes up |
 | `~/.config/hypr/earth-screensaver.lua` | Fullscreen rule, plus the key mode that lets any key close Earth |

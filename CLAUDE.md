@@ -471,6 +471,13 @@ fetchNewsData(countryCode)
   These files replace the whole `windows` array, so repeat any window change made in `tauri.conf.json`.
 - Launch flags: `screensaver::parse_mode`. Windows matches `/s` `/c` `/p` by prefix; elsewhere only exact `-s` / `-c`. The mode
   reaches the page as `window.__SCREENSAVER_RUN__` / `__SCREENSAVER_CONFIGURE__` through an init script.
+- **Start when idle (issues #51, #52)**: `src-tauri/src/idle.rs` + `idle/{linux,macos}.rs`; UI `src/idleStart.ts` + `idleStartLogic.ts`
+  (tested). A login item (LaunchAgent / XDG autostart, both `com.earthscreensaver.app.idle.*`) runs the binary with `--idle-watch`, which
+  never reaches Tauri. **The login item file is the on/off switch**, not a preference: deleting it stops the watcher within 2 s, so
+  `uninstall.sh` needs no kill. Only the delay (`idle_start_minutes`) is in `globe-preferences.json`, re-read live. Every globe holds a shared
+  lock on `config/globe-open.lock`, so the watcher never starts a second one. Linux: `ext-idle-notify-v1`; launches install.sh's wrapper when
+  that is the copy in use (the bare AppImage fails on current Mesa), else `$APPIMAGE`. macOS: polls CoreGraphics + IOKit assertions every 2 s,
+  no permissions. Disabled in debug builds.
 - `write_json_atomic` creates files 0600 on Unix, because `preferences.json` holds API keys.
 - macOS release (issue #49): `release.yml` `build-macos` (no secrets) → `macos-sign` (`release` environment) runs
   `scripts/macos-sign.sh`: throwaway keychain, Developer ID + hardened runtime (no entitlements), notarise and staple
@@ -554,8 +561,9 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 109 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend).
-`E2E_PLANS=1-4` and `E2E_PLANS=5` run the two independent halves, which can go at the same time. By default both run. The suite exits non-zero on any failure or abort, so it
+**Baseline: 116 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend;
+Plan 6 = Start when idle, faked backend).
+`E2E_PLANS=1-4` and `E2E_PLANS=5` (5 and 6) run the two independent halves, which can go at the same time. By default both run. The suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):
@@ -565,6 +573,7 @@ node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never
 node tests/storms.test.mjs              # storms: wind/name/time parsing, marker size, one request an hour
 node tests/e2e-storms.test.cjs          # needs vite + CHROMIUM_PATH: placement, click, offline, off (faked Tauri)
 cd src-tauri && cargo test live_storms -- --ignored --nocapture   # hits LIVE GDACS
+node tests/idle-start.test.mjs          # Start when idle: delay limits, where it is offered, notes
 node tests/drag.test.mjs                # drag speed: unchanged at default zoom, 1:1 with the pointer close in
 node tests/city-detail.test.mjs         # zoomed-in cities: threshold, label size, priority, badge text
 node tests/city-weather-queue.test.mjs  # weather queue: ≤ 30 calls/min, no repeats, dropped when out of view, back-off

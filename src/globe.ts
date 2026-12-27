@@ -7,6 +7,8 @@ import { cappedCityScale } from './labelScale';
 import { DEFAULT_ROTATION_RAD_S } from './rotationSpeed';
 import { dragRadPerPixel } from './dragLogic';
 import { CityLayer } from './cityLayer';
+import { stormColour, stormGlyphSize } from './stormLogic';
+import type { Storm } from './stormLogic';
 import type { CityWeather, PlacedCity } from './cityLayer';
 import { byCityPriority, cityDetailActive, cityKey, detailMarkerScale, fits } from './cityDetailLogic';
 
@@ -127,6 +129,8 @@ export class Globe {
   private cityLabelMeshes: Array<{ mesh: THREE.Mesh; priority: number }> = [];
   // Zoomed-in city detail (issue #20)
   private cityLayer: CityLayer;
+  // Tropical storm markers (issue #32), children of the globe so they turn with it
+  private stormsGroup = new THREE.Group();
   private baseCities: Array<{ mesh: THREE.Mesh; marker: THREE.Mesh; base: number; placed: PlacedCity }> = [];
   private cityDetail = false;
   private visibleCityKeys = '';
@@ -1428,6 +1432,84 @@ export class Globe {
     return Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
   }
 
+  // ---- Tropical storms (issue #32) ----
+
+  /** Replace the storm markers; [] removes them all. */
+  public setStorms(storms: Storm[]): void {
+    for (const child of this.stormsGroup.children) {
+      const mesh = child as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.dispose();
+    }
+    this.stormsGroup.clear();
+    this.globe.add(this.stormsGroup);
+    for (const storm of storms) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+        map: this.stormTexture(storm), transparent: true, depthWrite: false,
+      }));
+      // Above the clouds (1.012) and the labels (1.015), flat on the globe with north up
+      const pos = this.latLonToVector3(storm.lat, storm.lon, this.globeRadius + 0.017);
+      const out = pos.clone().normalize();
+      const east = new THREE.Vector3(0, 1, 0).cross(out).normalize();
+      mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, out.clone().cross(east), out));
+      mesh.position.copy(pos);
+      mesh.renderOrder = 2;
+      mesh.userData.storm = storm;
+      this.stormsGroup.add(mesh);
+    }
+    this.scaleStorms(this.camera.position.length());
+  }
+
+  private scaleStorms(distance: number): void {
+    for (const mesh of this.stormsGroup.children) {
+      mesh.scale.setScalar(stormGlyphSize((mesh.userData.storm as Storm).alert, distance));
+    }
+  }
+
+  /** The usual cyclone symbol: a ring with two arms, turning the way storms do in that hemisphere. */
+  private stormTexture(storm: Storm): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.translate(64, 64);
+    // Drawn for the south (clockwise, arms trailing); mirrored for the north
+    if (storm.lat >= 0) ctx.scale(-1, 1);
+    ctx.lineCap = 'round';
+    const draw = (width: number, colour: string) => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.arc(0, 0, 21, 0, Math.PI * 2);
+      ctx.stroke();
+      for (const turn of [0, Math.PI]) {
+        ctx.save();
+        ctx.rotate(turn);
+        ctx.beginPath();
+        ctx.moveTo(21, 0);
+        ctx.bezierCurveTo(22, -24, 8, -42, -20, -48);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+    draw(22, 'rgba(255,255,255,0.95)');
+    draw(13, stormColour(storm.alert));
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
+  public getStormAtPoint(x: number, y: number): Storm | null {
+    if (this.isAnimating || this._isDragging) return null;
+    this.raycaster.setFromCamera(new THREE.Vector2(
+      (x / window.innerWidth) * 2 - 1,
+      -(y / window.innerHeight) * 2 + 1
+    ), this.camera);
+    // The markers are one-sided, so those on the far side of the globe can't be hit.
+    const hit = this.raycaster.intersectObjects(this.stormsGroup.children, false)[0];
+    return hit ? hit.object.userData.storm as Storm : null;
+  }
+
   /** Cities shown only when zoomed in (issue #20). Call after loadCities. */
   public setExtraCities(cities: CityEntry[]): void {
     this.cityLayer.setExtraCities(cities, iso2 => this.countryLabelScales.get(iso2));
@@ -1514,6 +1596,7 @@ export class Globe {
       entry.mesh.scale.set(s, s, s);
     }
     if (this.cityDetail) this.cityLayer.rescale(distance, f);
+    this.scaleStorms(distance);
     const markerScale = this.cityDetail ? detailMarkerScale(distance) : 1;
     for (const { mesh, marker, base, placed } of this.baseCities) {
       mesh.scale.setScalar(this.cityDetail ? this.cityLayer.labelScale(placed) : base * f);

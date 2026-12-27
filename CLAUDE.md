@@ -75,6 +75,7 @@ main.ts                         │                   │
    Scene
      ├─ Globe (SphereGeometry with Earth texture)
      │    └─ cloudMesh (child → rotates with the globe; r = 1.012; only exists while a cloud image is loaded)
+     │    └─ stormsGroup (child; one flat marker per active tropical cyclone, r = 1.017)
      ├─ bordersGroup (Line geometries for country borders)
      ├─ countriesGroup (Invisible Mesh geometries for raycasting)
      ├─ citiesGroup (base city dots + labels; CityLayer's pooled labels + weather badges when zoomed in)
@@ -201,6 +202,7 @@ the ground follows the pointer exactly.
   - `weather-cache-v2.json` — 12-hour TTL, keyed by `{city},{ISO2}`
   - `news-cache.json` — 6-hour TTL, keyed by ISO2 country code
   - `clouds-z2.png` + `clouds-meta.json` (`fetched_at`) — 3-hour TTL, one stitched 1024×1024 cloud image
+  - `storms-cache.json` — GDACS storms, 1-hour TTL, served up to 6 hours old when offline
   - `quotes-cache.json` — ticker quotes, symbol → `{ quote, fetched_at }`, 5-min freshness; stale entries are the offline fallback
 - Weather is keyed by `{city},{ISO2}` and queried as `?q={city},{iso2}` because a bare
   city name resolved ~5% of cities to the wrong country (San José→US, Victoria→HK) and
@@ -349,6 +351,12 @@ fetchNewsData(countryCode)
      Opacity previews live (`previewCloudOpacity`), Cancel reverts. Without a key the controls are disabled.
    - Dev spike: `OWM_KEY=... CLOUDS_OUT=x.png cargo test live_cloud_stitch -- --ignored --nocapture` writes the
      stitched PNG plus an opaque `.preview.png` for eyeballing.
+
+   **Tropical storms (issue #32)** — `src-tauri/src/storms.rs` (fetch + cache), `src/storms.ts` (hourly refresh), `src/stormLogic.ts`
+   (pure, tested), markers in `globe.ts`, callout `selectStorm()` in `main.ts`. Toggle `storms_enabled` (Settings → Weather), no key needed.
+   - GDACS quirks: `iscurrent` is the string `"true"` and stays so for days after the last fix, so the callout shows the position time;
+     `severitytext` is the storm's **peak** wind, not the current one; without `alertlevel=` Green storms are left out.
+   - Its RSS feed rejects non-browser clients: use the JSON API only.
 
 ### Completed (no longer TODO)
 
@@ -554,6 +562,9 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 ```bash
 node tests/logo.test.mjs                # logo corners, sizing, 0.5s fade, dominant colour (default logo ≈ #42A346)
 node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
+node tests/storms.test.mjs              # storms: wind/name/time parsing, marker size, one request an hour
+node tests/e2e-storms.test.cjs          # needs vite + CHROMIUM_PATH: placement, click, offline, off (faked Tauri)
+cd src-tauri && cargo test live_storms -- --ignored --nocapture   # hits LIVE GDACS
 node tests/drag.test.mjs                # drag speed: unchanged at default zoom, 1:1 with the pointer close in
 node tests/city-detail.test.mjs         # zoomed-in cities: threshold, label size, priority, badge text
 node tests/city-weather-queue.test.mjs  # weather queue: ≤ 30 calls/min, no repeats, dropped when out of view, back-off
@@ -594,6 +605,7 @@ node tests/country-composition.test.mjs # hits the LIVE World Bank API for 10 co
   (URL derived from the ISO2 code, so flags render offline-first from cache).
 - **GDP Data**: World Bank Open Data API (free, CC BY 4.0)
 - **Weather**: OpenWeatherMap API (BYOK, free tier available)
+- **Tropical storms**: GDACS event list (keyless; no explicit reuse licence, so attribute it and say "indicative only")
 - **Stock ticker**: Yahoo Finance keyless chart/search endpoints (unofficial, delayed quotes; no key)
 - **News**: RSS feeds in `data/rss-feeds.json` (66 country-specific across 27 countries + 8 global); optional NewsAPI.org (BYOK, 100 req/day free tier) for wider coverage and bylines
 

@@ -14,6 +14,9 @@ import { initExitHint } from './exitHint';
 import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './countryLogic';
 import { DEFAULT_ROTATION_RAD_S, LOW_SPEED_WARNING, legacyPerFrameToRadPerSec, multipleToSpeed, speedToMultiple, parseMultiple, sliderPositionFor, showLowSpeedWarning } from './rotationSpeed';
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
+import { applyStormSettings, getStormsEnabled } from './storms';
+import { parseWindKmh, positionTime, stormColour, stormName, stormUrl } from './stormLogic';
+import type { Storm } from './stormLogic';
 import { applyCityWeatherSettings, getCityWeatherEnabled, initCityDetail } from './cityWeather';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 import {
@@ -31,7 +34,7 @@ let temperatureUnit: string = 'F';
 // Settings → News / Weather toggles. Off = the tab is hidden and nothing is fetched.
 let newsEnabled = true;
 let weatherEnabled = true;
-let calloutMode: 'country' | 'city' = 'country';
+let calloutMode: 'country' | 'city' | 'storm' = 'country';
 
 // Click history — last 50 user-clicked countries, newest first
 const MAX_HISTORY = 50;
@@ -240,6 +243,7 @@ async function init() {
       cityWeatherEnabled: savedGlobePrefs.city_weather_enabled ?? true,
       unit: temperatureUnit,
     });
+    applyStormSettings(globe, { weatherEnabled, stormsEnabled: savedGlobePrefs.storms_enabled ?? true });
     // Restart auto-select with the saved interval (replaces the default-interval timer started above)
     startAutoSelect(savedGlobePrefs.auto_select_interval * 1000);
     // Daily self-update check (issue #31): background, normal launches only
@@ -273,6 +277,7 @@ interface GlobePreferences {
   news_enabled?: boolean;
   weather_enabled?: boolean;
   clouds_enabled?: boolean;
+  storms_enabled?: boolean;  // tropical storm markers (issue #32)
   city_weather_enabled?: boolean;  // weather badges on the zoomed-in globe (issue #20)
   cloud_opacity?: number;   // 0–100
   auto_update_check?: boolean;  // Settings → Globe; daily self-update check (issue #31)
@@ -319,6 +324,7 @@ function setupSettingsModal(): SettingsDialog | null {
   const logoLinkInput = document.getElementById('logo-link-url') as HTMLInputElement | null;
   const logoLinkMessage = document.getElementById('logo-link-message');
   const cloudsEnabledToggle = document.getElementById('clouds-enabled-toggle') as HTMLInputElement | null;
+  const stormsToggle = document.getElementById('storms-toggle') as HTMLInputElement | null;
   const cityWeatherToggle = document.getElementById('city-weather-toggle') as HTMLInputElement | null;
   const cloudOpacityInput = document.getElementById('cloud-opacity') as HTMLInputElement | null;
   const cloudOpacityValue = document.getElementById('cloud-opacity-value');
@@ -533,6 +539,7 @@ function setupSettingsModal(): SettingsDialog | null {
     if (newsEnabledToggle) newsEnabledToggle.checked = newsEnabled;
     if (weatherEnabledToggle) weatherEnabledToggle.checked = weatherEnabled;
     if (cityWeatherToggle) cityWeatherToggle.checked = getCityWeatherEnabled();
+    if (stormsToggle) stormsToggle.checked = getStormsEnabled();
     const liveClouds = getCloudSettings();
     if (cloudsEnabledToggle) cloudsEnabledToggle.checked = liveClouds.cloudsEnabled;
     setCloudOpacityInput(liveClouds.opacity);
@@ -556,6 +563,7 @@ function setupSettingsModal(): SettingsDialog | null {
       if (weatherEnabledToggle) weatherEnabledToggle.checked = globePrefs.weather_enabled ?? true;
       if (cloudsEnabledToggle) cloudsEnabledToggle.checked = globePrefs.clouds_enabled ?? true;
       if (cityWeatherToggle) cityWeatherToggle.checked = globePrefs.city_weather_enabled ?? true;
+      if (stormsToggle) stormsToggle.checked = globePrefs.storms_enabled ?? true;
       setCloudOpacityInput(normalizeCloudOpacity(globePrefs.cloud_opacity ?? DEFAULT_CLOUD_OPACITY));
       const autoUpdateToggle = document.getElementById('auto-update-toggle') as HTMLInputElement | null;
       if (autoUpdateToggle) autoUpdateToggle.checked = globePrefs.auto_update_check ?? true;
@@ -633,6 +641,7 @@ function setupSettingsModal(): SettingsDialog | null {
         weather_enabled: weatherEnabledToggle?.checked ?? true,
         clouds_enabled: cloudsEnabledToggle?.checked ?? true,
         city_weather_enabled: cityWeatherToggle?.checked ?? true,
+        storms_enabled: stormsToggle?.checked ?? true,
         cloud_opacity: normalizeCloudOpacity(cloudOpacityInput?.value ?? DEFAULT_CLOUD_OPACITY),
         auto_update_check: (document.getElementById('auto-update-toggle') as HTMLInputElement | null)?.checked ?? true,
       };
@@ -668,6 +677,7 @@ function setupSettingsModal(): SettingsDialog | null {
         cityWeatherEnabled: globePrefs.city_weather_enabled ?? true,
         unit: selectedUnit,
       });
+      applyStormSettings(globe, { weatherEnabled, stormsEnabled: globePrefs.storms_enabled ?? true });
       if (autoSelectTimer !== null) {
         stopAutoSelect();
         startAutoSelect(globePrefs.auto_select_interval * 1000);
@@ -713,6 +723,12 @@ function setupSettingsModal(): SettingsDialog | null {
 function handleGlobeClick(event: MouseEvent) {
   if (!globe) return;
 
+  const storm = globe.getStormAtPoint(event.clientX, event.clientY);
+  if (storm) {
+    selectStorm(storm);
+    return;
+  }
+
   const city = globe.getCityAtPoint(event.clientX, event.clientY);
   if (city) {
     console.log(`Clicked city: ${city.name} (${city.iso2})`);
@@ -737,7 +753,8 @@ let idleTimer: number | null = null;
 type CalloutTab = 'stats' | 'news' | 'weather';
 
 /** Tabs the callout offers for a mode, given the News / Weather settings. */
-function visibleTabs(mode: 'country' | 'city'): CalloutTab[] {
+function visibleTabs(mode: 'country' | 'city' | 'storm'): CalloutTab[] {
+  if (mode === 'storm') return ['weather']; // one tab, so no tab bar
   // A city callout also shows its country's stats: a tiny country's capital label can
   // cover the whole country (Bridgetown/Barbados), so the click lands on the city.
   const tabs: CalloutTab[] = mode === 'country' ? ['stats'] : weatherEnabled ? ['weather', 'stats'] : ['stats'];
@@ -760,7 +777,7 @@ function applyTabVisibility(): void {
   if (!active || !tabs.includes(active)) switchTab(tabs[0] ?? 'weather');
 }
 
-function setTabMode(mode: 'country' | 'city') {
+function setTabMode(mode: 'country' | 'city' | 'storm') {
   calloutMode = mode;
   applyTabVisibility();
   switchTab(visibleTabs(mode)[0]);
@@ -852,6 +869,46 @@ function renderWeatherSection(weather: WeatherData | null, forecast: ForecastEnt
       <div class="weather-updated-dark">Updated ${formatTimestamp(weather.last_updated)}</div>
     </div>
   `;
+}
+
+/** Callout for a storm marker (issue #32), shown in the weather section. */
+function selectStorm(storm: Storm): void {
+  selectionSeq++; // anything still loading belongs to the previous selection
+  hideCalloutLine();
+  stopAutoSelect();
+  cancelIdleTimer();
+  if (autoCloseTimer !== null) {
+    clearTimeout(autoCloseTimer);
+    autoCloseTimer = null;
+  }
+  globe?.pauseRotation();
+  globe?.clearHighlight();
+
+  const nameEl = document.getElementById('country-name');
+  if (nameEl) nameEl.textContent = stormName(storm.name);
+  const flagEl = document.getElementById('country-flag');
+  if (flagEl) flagEl.style.display = 'none';
+  setTabMode('storm');
+
+  const section = document.getElementById('weather-section');
+  if (section) {
+    const wind = parseWindKmh(storm.severity);
+    const windText = wind === null ? 'Unknown' : `${wind} km/h (${Math.round(wind / 1.609344)} mph)`;
+    section.innerHTML = `
+      <h3 class="section-title">Tropical cyclone</h3>
+      <div class="weather-dark-card storm-card">
+        <div><span>Alert level</span><strong><i style="background:${stormColour(storm.alert)}"></i>${esc(storm.alert || 'Unknown')}</strong></div>
+        <div><span>Peak wind so far</span><strong>${windText}</strong></div>
+        <div><span>Last position</span><strong>${esc(positionTime(storm.position_time) ?? 'Unknown')}</strong></div>
+        <a href="#" class="storm-link">Full report on gdacs.org ↗</a>
+      </div>
+      <p class="storm-source">Source: GDACS. Indicative only, not an official warning.</p>`;
+    section.querySelector('.storm-link')?.addEventListener('click', async e => {
+      e.preventDefault();
+      try { await open(stormUrl(storm.id)); } catch (err) { console.error('Failed to open URL:', err); }
+    });
+  }
+  document.getElementById('callout-container')?.classList.remove('hidden');
 }
 
 async function selectCity(city: { name: string; lat: number; lon: number; iso2: string }) {

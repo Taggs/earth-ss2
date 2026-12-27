@@ -527,7 +527,7 @@ Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail grace
 UI structure, interactions, and CSS — not live API data.
 
 **Baseline: 109 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend).
-`E2E_PLANS=1-4` and `E2E_PLANS=5` run the two independent halves, which can go at the same time. The full suite covers both, and the suite exits non-zero on any failure or abort, so it
+`E2E_PLANS=1-4` and `E2E_PLANS=5` run the two independent halves, which can go at the same time. By default both run. The suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

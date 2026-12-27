@@ -15,7 +15,9 @@ import { resolveCountryName, escapeHtml as esc, isSafeExternalUrl } from './coun
 import { DEFAULT_ROTATION_RAD_S, LOW_SPEED_WARNING, legacyPerFrameToRadPerSec, multipleToSpeed, speedToMultiple, parseMultiple, sliderPositionFor, showLowSpeedWarning } from './rotationSpeed';
 import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudOpacity } from './clouds';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
-import { initUpdater, initUpdateSettings } from './updater';
+import {
+  dismissUnsavedPrompt, initUpdater, initUpdateSettings, isUnsavedPromptOpen, type SettingsDialog,
+} from './updater';
 import { applyTickerSettings, tickerSettingsFromPrefs } from './ticker';
 import type { TickerSymbol } from './tickerLogic';
 import { initTickerSettings, loadTickerSettings, readTickerSettings, commitTickerSettings } from './tickerSettings';
@@ -165,6 +167,10 @@ async function init() {
   // Set up ESC key to close callout or exit app
   document.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') {
+      if (isUnsavedPromptOpen()) {
+        dismissUnsavedPrompt();
+        return;
+      }
       if (isScreensaverPromptOpen()) {
         await dismissScreensaverPrompt();
         return;
@@ -193,8 +199,7 @@ async function init() {
 
 
   // Set up settings modal
-  setupSettingsModal();
-  initUpdateSettings();
+  initUpdateSettings(setupSettingsModal());
 
   // First normal launch: offer to make this the Windows screensaver (no-op outside Windows/Tauri)
   initScreensaverPrompt();
@@ -280,7 +285,7 @@ function rotationRadPerSec(prefs: Partial<GlobePreferences>): number {
 }
 
 // Set up settings modal handlers
-async function setupSettingsModal() {
+function setupSettingsModal(): SettingsDialog | null {
   const settingsBtn = document.getElementById('settings-btn');
   const settingsModal = document.getElementById('settings-modal');
   const settingsCloseBtn = document.getElementById('settings-close-btn');
@@ -406,6 +411,7 @@ async function setupSettingsModal() {
     } catch (error) {
       if (token === logoToken) setLogoMessage(error instanceof Error ? error.message : String(error), 'error');
     } finally {
+      if (token === logoToken) logoProcessing = null;
       if (logoFileInput) logoFileInput.value = ''; // allow re-selecting the same file
     }
   }
@@ -437,7 +443,7 @@ async function setupSettingsModal() {
 
   if (!settingsBtn || !settingsModal || !settingsCloseBtn || !settingsSaveBtn || !settingsCancelBtn) {
     console.error('API Settings modal elements not found');
-    return;
+    return null;
   }
 
   // Rotation speed (issue #36): a number box (whole multiples of real Earth speed,
@@ -546,6 +552,22 @@ async function setupSettingsModal() {
     }
   }
 
+  // Every value Save would write, to tell whether anything was edited since Settings opened.
+  const settingsValues = () => JSON.stringify([
+    [...settingsModal.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input[id], select[id]')]
+      .filter(el => el.type !== 'file' && el.id !== 'ticker-symbol-search')
+      .map(el => (el instanceof HTMLInputElement && /^(checkbox|radio)$/.test(el.type) ? el.checked : el.value)),
+    readTickerSettings(),
+  ]);
+  let openedValues = '';
+
+  /** Close without saving (X, Cancel, click outside, or an update found by "Check now"). */
+  function closeSettings() {
+    resetLogoSetting();
+    revertCloudOpacity();
+    settingsModal!.classList.add('hidden');
+  }
+
   // Open settings modal
   settingsBtn.addEventListener('click', async () => {
     refreshScreensaverSettings();
@@ -553,22 +575,15 @@ async function setupSettingsModal() {
     setLogoLinkMessage('');
     showSettingsTab('globe');
     await loadPreferences();
+    openedValues = settingsValues();
     settingsModal.classList.remove('hidden');
   });
 
   // Close settings modal (X button)
-  settingsCloseBtn.addEventListener('click', () => {
-    resetLogoSetting();
-    revertCloudOpacity();
-    settingsModal.classList.add('hidden');
-  });
+  settingsCloseBtn.addEventListener('click', closeSettings);
 
   // Cancel button
-  settingsCancelBtn.addEventListener('click', () => {
-    resetLogoSetting();
-    revertCloudOpacity();
-    settingsModal.classList.add('hidden');
-  });
+  settingsCancelBtn.addEventListener('click', closeSettings);
 
   // Save button
   settingsSaveBtn.addEventListener('click', async () => {
@@ -665,12 +680,14 @@ async function setupSettingsModal() {
 
   // Close modal when clicking outside
   settingsModal.addEventListener('click', (e) => {
-    if (e.target === settingsModal) {
-      resetLogoSetting();
-      revertCloudOpacity();
-      settingsModal.classList.add('hidden');
-    }
+    if (e.target === settingsModal) closeSettings();
   });
+
+  return {
+    isOpen: () => !settingsModal.classList.contains('hidden'),
+    hasUnsavedChanges: () => settingsValues() !== openedValues || pendingLogo !== undefined || logoProcessing !== null,
+    close: closeSettings,
+  };
 }
 
 function handleGlobeClick(event: MouseEvent) {

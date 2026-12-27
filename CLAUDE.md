@@ -503,7 +503,8 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   `globe-preferences.json`, written by `record_update_check` after a check completes and kept across Settings
   saves), never in `npm run dev`. Downloads in the background, then a non-modal "Restart to update / Later"
   banner — nothing installs without that click. Settings → Globe → Updates: `auto_update_check` toggle and
-  "Check now". Failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
+  "Check now", which closes Settings when an update is found (the banner is behind it), after a warning if there are unsaved
+  edits (issue #44). Automatic-check failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
   so `System32\Earth Screensaver.scr` is refreshed.
 - **Linux (issue #50)**: only an AppImage in a writable folder updates (`can_self_update` in `src-tauri/src/self_update.rs`);
   `.deb` copies never check, and nor does macOS until releases carry its archive. The plugin overwrites the file named by
@@ -525,7 +526,8 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 102 passed / 0 failed** (Plan 4 = stock ticker, issue #39), and the suite exits non-zero on any failure or abort, so it
+**Baseline: 109 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend).
+`E2E_PLANS=1-4` and `E2E_PLANS=5` run the two independent halves, which can go at the same time. The full suite covers both, and the suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)
 
 **Unit / integration suites** (plain `node`, no framework):

@@ -20,9 +20,9 @@ tauri-plugin-updater = "2.12"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.11", features = ["json", "gzip", "brotli", "deflate"] }
+reqwest = { version = "0.12", features = ["json", "gzip", "brotli", "deflate"] }
 chrono = "0.4"
-rss = "2.0"
+rss = "2.1"
 futures = "0.3"
 scraper = "0.20"
 png = "0.18"

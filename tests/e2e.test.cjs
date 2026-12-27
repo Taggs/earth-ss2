@@ -5,6 +5,7 @@
  *   Plan 2: News Fetching Overhaul (10 headlines, bylines, NewsAPI key field)
  *   Plan 3: Country Flags (DOM structure, CSS, flag display)
  *   Plan 4: Stock ticker (issue #39: bar, callout offset, Settings → Ticker)
+ *   Plan 5: Settings → Check now (issue #44; its own page, with a faked updater backend)
  *
  * Runs against the Vite dev server at http://localhost:1420.
  * In browser mode (no Tauri IPC) API calls fail gracefully — tests focus on
@@ -19,6 +20,10 @@ const APP_URL = process.env.APP_URL || 'http://localhost:1420'; // override if 1
 // Optional override; otherwise Playwright uses its own installed Chromium
 // (`npx playwright install chromium`).
 const CHROMIUM_PATH = process.env.CHROMIUM_PATH || undefined;
+
+// Default: everything. '1-4' share one page and must run in order; '5' has its own, so the two
+// halves can run at the same time (E2E_PLANS=1-4 and E2E_PLANS=5).
+const PLANS = process.env.E2E_PLANS || 'all';
 
 // ─── result helpers ──────────────────────────────────────────────────────────
 
@@ -959,6 +964,103 @@ async function runPlan4(page) {
   await page.waitForTimeout(300);
 }
 
+// ─── Plan 5: Check now (issue #44) ──────────────────────────────────────────
+
+async function runPlan5(ctx) {
+  console.log('\n══════════════════════════════════════════════');
+  console.log(' PLAN 5 — Settings → Check now (issue #44)');
+  console.log('══════════════════════════════════════════════');
+  const page = await ctx.newPage();
+  // Only the globe's data and the updater commands answer; everything else fails, as in browser mode.
+  await page.addInitScript(() => {
+    const w = /** @type {any} */ (window);
+    w.__update = 'none';
+    let id = 0;
+    w.__TAURI_INTERNALS__ = {
+      transformCallback: () => ++id,
+      unregisterCallback: () => {},
+      invoke: async (cmd) => {
+        if (cmd === 'load_countries_geojson') return (await fetch('/data/static/countries.geojson')).text();
+        if (cmd === 'load_cities_json') return (await fetch('/data/static/cities.json')).text();
+        if (cmd === 'can_self_update') return true;
+        if (cmd === 'plugin:app|version') return '1.0.0';
+        if (cmd === 'record_update_check') return null;
+        if (cmd === 'plugin:updater|download') return 2;
+        if (cmd === 'plugin:updater|check') {
+          if (w.__update === 'error') throw new Error('offline');
+          return w.__update === 'none' ? null : { rid: 1, currentVersion: '1.0.0', version: '9.9.9', rawJson: {} };
+        }
+        throw new Error(`not mocked: ${cmd}`);
+      },
+    };
+  });
+  await page.goto(APP_URL);
+  await waitForGlobe(page);
+
+  const openBranding = async () => {
+    await page.click('#settings-btn');
+    await page.waitForTimeout(300);
+    await page.click('#settings-tab-branding');
+  };
+  const checkNow = async (update) => {
+    await page.evaluate(u => { /** @type {any} */ (window).__update = u; }, update);
+    await page.click('#check-updates-btn');
+    await page.waitForTimeout(300);
+  };
+  const settingsOpen = () => isVisible(page, '#settings-modal');
+  // Really on top, not just displayed: what is under the middle of the button?
+  const bannerOnTop = () => page.evaluate(() => {
+    const b = document.getElementById('update-restart-btn');
+    if (!b) return false;
+    const r = b.getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b;
+  });
+
+  await openCallout(page); // the gear is in its header
+  await clearAllTimers(page);
+  await openBranding();
+  await checkNow('none');
+  (await settingsOpen() && (await getText(page, '#update-status')).startsWith('You are up to date'))
+    ? pass('T5.1 no update: Settings stays open, "You are up to date"')
+    : fail('T5.1', await getText(page, '#update-status'));
+  await checkNow('error');
+  (await settingsOpen() && (await getText(page, '#update-status')).includes('Check your connection'))
+    ? pass('T5.2 failed check: Settings stays open with the connection message')
+    : fail('T5.2', await getText(page, '#update-status'));
+
+  await page.fill('#logo-link-url', 'https://example.com/');
+  await checkNow('ready');
+  (await settingsOpen() && await isVisible(page, '#unsaved-settings-prompt'))
+    ? pass('T5.3 update with unsaved edits: warns first')
+    : fail('T5.3', 'no warning, or Settings closed');
+  await page.click('#unsaved-settings-keep');
+  (await settingsOpen() && await isHidden(page, '#unsaved-settings-prompt')
+    && (await page.$eval('#logo-link-url', i => /** @type {HTMLInputElement} */ (i).value)) === 'https://example.com/')
+    ? pass('T5.4 Keep editing: Settings stays open with the edit')
+    : fail('T5.4', 'Settings closed or edit lost');
+  await page.click('#settings-cancel-btn');
+  await page.waitForTimeout(300);
+  await bannerOnTop()
+    ? pass('T5.5 the banner is there once Settings closes')
+    : fail('T5.5', 'banner missing or covered');
+
+  await openBranding();
+  await page.fill('#logo-link-url', 'https://example.com/');
+  await checkNow('ready');
+  await page.click('#unsaved-settings-discard');
+  await page.waitForTimeout(300);
+  (!(await settingsOpen()) && await bannerOnTop())
+    ? pass('T5.6 Discard & close: Settings closes and the banner is clickable')
+    : fail('T5.6', 'Settings open or banner covered');
+
+  await openBranding();
+  await checkNow('ready');
+  (!(await settingsOpen()) && await isHidden(page, '#unsaved-settings-prompt') && await bannerOnTop())
+    ? pass('T5.7 update without edits: Settings closes straight away, banner clickable')
+    : fail('T5.7', 'Settings open, a warning shown, or banner covered');
+  await page.close();
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 (async () => {
@@ -981,10 +1083,13 @@ async function runPlan4(page) {
   });
 
   try {
-    await runPlan1(page);
-    await runPlan2(page);
-    await runPlan3(page);
-    await runPlan4(page);
+    if (PLANS !== '5') {
+      await runPlan1(page);
+      await runPlan2(page);
+      await runPlan3(page);
+      await runPlan4(page);
+    }
+    if (PLANS !== '1-4') await runPlan5(ctx);
   } catch (err) {
     _log('\n  💥 Unexpected error:', err.message);
     failCount++; // an abort is a failure, not a pass

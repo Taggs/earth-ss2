@@ -120,8 +120,13 @@ wait_for 60 restarted || fail "the app did not restart"
 second=$(app_pids)
 codesign --verify --deep --strict "$app" || fail "the updated app's signature is broken"
 [ "$(stat -f %Lp "$app")" = "$app_mode" ] || fail "the app folder's permissions changed to $(stat -f %Lp "$app")"
-# The ticker and logo show even on CI machines that can't display WebGL.
-drawn() { screencapture -x "$out/after.png" && [ "$(magick "$out/after.png" -format %k info:)" -gt 500 ]; }
-wait_for 120 drawn || fail "the new version started but its screen stayed blank"
+# Earth must be back in front, full screen: look for its green logo (#42A346) in the top left corner.
+# The logo shows even on CI machines that can't display WebGL. Any other window or the desktop fails.
+drawn() {
+  screencapture -x "$out/after.png"
+  magick "$out/after.png" -alpha off -crop 20%x25%+0+0 +repage -depth 8 txt:- | awk -F'[,:() ]+' '
+    NR > 1 && $3 < 105 && $4 > 135 && $4 < 190 && $5 < 105 { n++ } END { exit n < 500 }'
+}
+wait_for 90 drawn || fail "the new version is running but is not showing on screen"
 [ "$(app_pids)" = "$second" ] || fail "the new version did not stay up"
 echo "PASS (good)"

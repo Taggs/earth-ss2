@@ -16,6 +16,16 @@ Country borders (data/static/countries.geojson)
 -----------------------------------------------
 Natural Earth 50m — public domain.
 
+Extended city list (data/static/cities-extended.json)
+-----------------------------------------------------
+Contains data from GeoNames (cities15000), CC BY 4.0.
+  Source:  https://www.geonames.org  (https://download.geonames.org/export/dump/)
+  License: https://creativecommons.org/licenses/by/4.0/
+
+Changes made: filtered to capitals and cities of 100,000 people or more, reduced to a few
+fields, coordinates rounded, duplicates and cities already in data/static/cities.json
+removed. Regenerate it with `node scripts/gen-cities-extended.mjs`.
+
 GDP and population statistics
 -----------------------------
 World Bank Open Data API (indicators NY.GDP.MKTP.CD, SP.POP.TOTL), CC BY 4.0.

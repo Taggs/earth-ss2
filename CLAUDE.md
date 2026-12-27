@@ -488,12 +488,12 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty — the current key has no password). The release job fails
   without the key rather than publish a release installed apps can't update to.
 - **Signing happens in the release job, not the build**: after SignPath (if active) the final installer is
-  signed with `tauri signer sign` (CLI version from `package-lock.json`), so the `.sig` covers the exact
-  bytes published. `bundle.createUpdaterArtifacts` is deliberately **not** set in `tauri.conf.json`, so a
+  signed with `tauri signer sign` (CLI version from `package-lock.json`), as is the AppImage, so each `.sig` covers
+  the exact bytes published. `bundle.createUpdaterArtifacts` is deliberately **not** set in `tauri.conf.json`, so a
   local `npm run build` needs no key.
 - **`latest.json`** is generated in the release job: `version` (tag without `v`), `notes` (GitHub's generated
-  release notes, also used as the release body), `pub_date`, `platforms.windows-x86_64.{url, signature}`.
-  It is uploaded with the installer, its `.sig` and `SHA256SUMS.txt`.
+  release notes, also used as the release body), `pub_date`, `platforms.{windows-x86_64,linux-x86_64}.{url, signature}`.
+  It is uploaded with the packages, both `.sig` files and `SHA256SUMS.txt`. A missing platform fails the release.
 - **Pre-release tags** (`v1.3.0-rc.1`) are published as GitHub pre-releases; `releases/latest` skips them,
   so they never reach installed apps (use them for manual updater tests).
 - ⚠️ **Back up the private key offline** (owner's copy: `~/.tauri/earth-ss2.key`). If it is lost, every
@@ -505,6 +505,12 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   banner — nothing installs without that click. Settings → Globe → Updates: `auto_update_check` toggle and
   "Check now". Failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
   so `System32\Earth Screensaver.scr` is refreshed.
+- **Linux (issue #50)**: only an AppImage in a writable folder updates (`can_self_update` in `src-tauri/src/self_update.rs`);
+  `.deb` copies never check, and nor does macOS until releases carry its archive. The plugin overwrites the file named by
+  `$APPIMAGE`, which can be unset when an AppImage runs unpacked, so the `install.sh` wrapper exports it. The plugin doesn't
+  restart the app on Linux; `restart_after_update` does.
+  `updater-test.yml` runs a good and a tampered update end to end with a throwaway key; its `updater-test-linux`
+  artifact is the same kit for a real desktop (`bash updater-test.sh good|tampered`).
 - The Rust crate and `@tauri-apps/plugin-updater` must share a major.minor (both 2.12) or `tauri build`
   refuses with "version mismatched Tauri packages".
 

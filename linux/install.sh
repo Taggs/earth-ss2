@@ -101,6 +101,10 @@ if ! command -v fusermount >/dev/null 2>&1 && [[ ! -e /usr/lib/libfuse.so.2 && !
   export APPIMAGE_EXTRACT_AND_RUN=1
 fi
 
+# The file the app replaces when it updates itself. An AppImage sets this when mounted, but not
+# always when run unpacked.
+export APPIMAGE="$APP"
+
 exec env ${PRELOAD:+LD_PRELOAD="$PRELOAD"} "$APP" "$@"
 WRAPPER_EOF
 chmod +x "$WRAPPER.tmp" && mv -f "$WRAPPER.tmp" "$WRAPPER"

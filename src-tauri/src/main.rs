@@ -20,6 +20,7 @@ mod country_cache;
 use country_cache::CountryCacheEntry;
 mod clouds;
 mod quotes;
+mod self_update;
 
 const DEFAULT_WEATHER_API_URL: &str = "https://api.openweathermap.org/data/2.5";
 
@@ -1734,6 +1735,8 @@ fn main() {
             get_globe_preferences,
             save_globe_preferences,
             record_update_check,
+            self_update::can_self_update,
+            self_update::restart_after_update,
             get_country_cache,
             get_stale_country_cache,
             set_country_cache,

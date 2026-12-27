@@ -1,6 +1,6 @@
 // Unit tests for the daily self-update check's pure logic (src/updateLogic.ts, issue #31).
 // Run with: node tests/update-check.test.mjs
-import { shouldCheckForUpdate, localIsoDate, updateReadyMessage } from '../src/updateLogic.ts';
+import { cannotSelfUpdateMessage, shouldCheckForUpdate, localIsoDate, updateReadyMessage } from '../src/updateLogic.ts';
 
 let passed = 0;
 let failed = 0;
@@ -49,6 +49,12 @@ console.log('\nupdateReadyMessage');
 {
   eq('plain version', updateReadyMessage('1.3.0'), 'Earth Screensaver v1.3.0 is ready');
   eq('leading v not doubled', updateReadyMessage('v1.3.0'), 'Earth Screensaver v1.3.0 is ready');
+}
+
+console.log('\ncannotSelfUpdateMessage');
+{
+  assert('shows the version', cannotSelfUpdateMessage('1.5.0').startsWith("Version 1.5.0. This copy can't update itself."));
+  assert('version unknown → no prefix', cannotSelfUpdateMessage('').startsWith("This copy can't update itself."));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

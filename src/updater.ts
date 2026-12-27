@@ -1,6 +1,8 @@
 // Self-update (issue #31) via tauri-plugin-updater. The plugin fetches latest.json from
 // the GitHub release, verifies the installer's minisign signature against the public key
-// in tauri.conf.json, and runs the NSIS installer (passive mode, UAC prompt: per-machine).
+// in tauri.conf.json, and runs the NSIS installer (passive mode, UAC prompt: per-machine) or,
+// on Linux (issue #50), overwrites the AppImage. Copies that can't replace themselves (.deb,
+// distro package, read-only folder; macOS for now) never check: see src-tauri/src/self_update.rs.
 //
 // - Automatic check: normal launches only, at most once per calendar day, in the
 //   background after the globe is up. Failures are logged, never shown.
@@ -10,7 +12,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { check, Update } from '@tauri-apps/plugin-updater';
-import { LaunchMode, localIsoDate, shouldCheckForUpdate, updateReadyMessage } from './updateLogic';
+import { LaunchMode, cannotSelfUpdateMessage, localIsoDate, shouldCheckForUpdate, updateReadyMessage } from './updateLogic';
 
 /** Delay after startup before the automatic check, so it never competes with the first render. */
 const AUTO_CHECK_DELAY_MS = 15_000;
@@ -37,6 +39,9 @@ async function detectLaunchMode(): Promise<LaunchMode | null> {
     return null;
   }
 }
+
+/** Whether this copy can replace itself. False if the backend can't say. */
+const canSelfUpdate = () => invoke<boolean>('can_self_update').catch(() => false);
 
 /** Check, download if newer, record today's date. Never throws. */
 function checkAndDownload(): Promise<CheckResult> {
@@ -86,6 +91,7 @@ function showBanner(update: Update): void {
       btn.disabled = true;
       try {
         await readyUpdate.install(); // Windows: launches the installer and exits the app
+        await invoke('restart_after_update'); // Linux: the file is replaced, so start it
       } catch (err) {
         console.warn('[updater] install failed:', err);
         btn.disabled = false;
@@ -106,6 +112,7 @@ export async function initUpdater(prefs: { enabled: boolean; lastCheck?: string 
   if (!hasTauri() || import.meta.env.DEV) return; // browser-only E2E / `npm run dev`: no auto check
   const mode = await detectLaunchMode();
   if (!mode || !shouldCheckForUpdate(prefs.lastCheck, localIsoDate(), mode, prefs.enabled)) return;
+  if (!(await canSelfUpdate())) return;
   window.setTimeout(() => { void checkAndDownload(); }, AUTO_CHECK_DELAY_MS);
 }
 
@@ -118,9 +125,15 @@ export function initUpdateSettings(): void {
     btn.disabled = true;
     return;
   }
-  getVersion()
-    .then(v => { if (!statusEl.textContent) statusEl.textContent = `Version ${v}`; })
-    .catch(() => {});
+  void (async () => {
+    const [version, updatable] = await Promise.all([getVersion().catch(() => ''), canSelfUpdate()]);
+    if (!updatable) {
+      btn.disabled = true;
+      statusEl.textContent = cannotSelfUpdateMessage(version);
+    } else if (version && !statusEl.textContent) {
+      statusEl.textContent = `Version ${version}`;
+    }
+  })();
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     statusEl.textContent = 'Checking for updates…';

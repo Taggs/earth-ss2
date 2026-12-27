@@ -29,6 +29,12 @@ export function shouldCheckForUpdate(
   return (lastCheck ?? '') !== today;
 }
 
+/** Settings text for a copy that can't replace itself (.deb, distro package, read-only folder). */
+export function cannotSelfUpdateMessage(version: string): string {
+  const prefix = version ? `Version ${version.replace(/^v/i, '')}. ` : '';
+  return `${prefix}This copy can't update itself. Get new versions the same way you installed it.`;
+}
+
 /** The banner text once an update has been downloaded. */
 export function updateReadyMessage(version: string): string {
   return `Earth Screensaver v${version.replace(/^v/i, '')} is ready`;

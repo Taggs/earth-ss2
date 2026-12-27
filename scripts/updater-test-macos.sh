@@ -120,11 +120,16 @@ wait_for 60 restarted || fail "the app did not restart"
 second=$(app_pids)
 codesign --verify --deep --strict "$app" || fail "the updated app's signature is broken"
 [ "$(stat -f %Lp "$app")" = "$app_mode" ] || fail "the app folder's permissions changed to $(stat -f %Lp "$app")"
-# Earth must be back in front, full screen: look for its green logo (#42A346) in the top left corner.
+# Earth must be back in front, full screen: look for its green logo (#42A346), which hops between
+# three corners: top left, bottom left and bottom right.
 # The logo shows even on CI machines that can't display WebGL. Any other window or the desktop fails.
 drawn() {
   screencapture -x "$out/after.png"
-  magick "$out/after.png" -alpha off -crop 20%x25%+0+0 +repage -depth 8 txt:- | awk -F'[,:() ]+' '
+  magick "$out/after.png" -alpha off \
+    \( -clone 0 -gravity NorthWest -crop 20%x25%+0+0 +repage \) \
+    \( -clone 0 -gravity SouthWest -crop 20%x25%+0+0 +repage \) \
+    \( -clone 0 -gravity SouthEast -crop 20%x25%+0+0 +repage \) \
+    -delete 0 -append -depth 8 txt:- | awk -F'[,:() ]+' '
     NR > 1 && $3 < 105 && $4 > 135 && $4 < 190 && $5 < 105 { n++ } END { exit n < 500 }'
 }
 wait_for 90 drawn || fail "the new version is running but is not showing on screen"

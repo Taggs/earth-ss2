@@ -68,6 +68,7 @@ console.log('\nafterManualCheck — Check now closes Settings only when there is
 console.log('\ncannotSelfUpdateMessage');
 {
   assert('shows the version', cannotSelfUpdateMessage('1.5.0').startsWith("Version 1.5.0. This copy can't update itself."));
+  assert('Mac: says to install it', cannotSelfUpdateMessage('1.5.0', true).includes('Applications folder'));
   assert('version unknown → no prefix', cannotSelfUpdateMessage('').startsWith("This copy can't update itself."));
 }
 

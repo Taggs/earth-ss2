@@ -500,11 +500,12 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty — the current key has no password). The release job fails
   without the key rather than publish a release installed apps can't update to.
 - **Signing happens in the release job, not the build**: after SignPath (if active) the final installer is
-  signed with `tauri signer sign` (CLI version from `package-lock.json`), as is the AppImage, so each `.sig` covers
+  signed with `tauri signer sign` (CLI version from `package-lock.json`), as are the AppImage and the macOS update archive, so each `.sig` covers
   the exact bytes published. `bundle.createUpdaterArtifacts` is deliberately **not** set in `tauri.conf.json`, so a
   local `npm run build` needs no key.
 - **`latest.json`** is generated in the release job: `version` (tag without `v`), `notes` (GitHub's generated
-  release notes, also used as the release body), `pub_date`, `platforms.{windows-x86_64,linux-x86_64}.{url, signature}`.
+  release notes, also used as the release body), `pub_date`, `platforms.{windows-x86_64,linux-x86_64,darwin-aarch64,darwin-x86_64}.{url, signature}`
+  (both darwin entries are the universal archive; left out while `MACOS_SIGNING_ENABLED` is off).
   It is uploaded with the packages, both `.sig` files and `SHA256SUMS.txt`. A missing platform fails the release.
 - **Pre-release tags** (`v1.3.0-rc.1`) are published as GitHub pre-releases; `releases/latest` skips them,
   so they never reach installed apps (use them for manual updater tests).
@@ -519,11 +520,15 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   edits (issue #44). Automatic-check failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
   so `System32\Earth Screensaver.scr` is refreshed.
 - **Linux (issue #50)**: only an AppImage in a writable folder updates (`can_self_update` in `src-tauri/src/self_update.rs`);
-  `.deb` copies never check, and nor does macOS until releases carry its archive. The plugin overwrites the file named by
+  `.deb` copies never check. The plugin overwrites the file named by
   `$APPIMAGE`, which can be unset when an AppImage runs unpacked, so the `install.sh` wrapper exports it. The plugin doesn't
-  restart the app on Linux; `restart_after_update` does.
-  `updater-test.yml` runs a good and a tampered update end to end with a throwaway key; its `updater-test-linux`
-  artifact is the same kit for a real desktop (`bash updater-test.sh good|tampered`).
+  restart the app on Linux or macOS; `restart_after_update` does.
+- **macOS (issue #50)**: updates from `Earth-Screensaver-macos-universal.app.tar.gz`, the notarised and stapled `.app`, packed by
+  `macos-sign.sh` without `._` files (the plugin can't unpack them). A copy opened from the .dmg or translocated by Gatekeeper
+  never checks; Settings says to move it to Applications.
+- `updater-test.yml` runs a good and a tampered update end to end with a throwaway key; its `updater-test-linux`
+  and `updater-test-macos` artifacts are the same kits for a real desktop (`bash updater-test.sh good|tampered`,
+  `updater-test-macos.sh` on a Mac).
 - The Rust crate and `@tauri-apps/plugin-updater` must share a major.minor (both 2.12) or `tauri build`
   refuses with "version mismatched Tauri packages".
 

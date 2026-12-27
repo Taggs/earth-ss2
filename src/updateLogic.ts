@@ -29,9 +29,10 @@ export function shouldCheckForUpdate(
   return (lastCheck ?? '') !== today;
 }
 
-/** Settings text for a copy that can't replace itself (.deb, distro package, read-only folder). */
-export function cannotSelfUpdateMessage(version: string): string {
+/** Settings text for a copy that can't replace itself (.deb, distro package, read-only folder; on a Mac, not installed). */
+export function cannotSelfUpdateMessage(version: string, mac = false): string {
   const prefix = version ? `Version ${version.replace(/^v/i, '')}. ` : '';
+  if (mac) return `${prefix}Move Earth Screensaver to your Applications folder and open it from there to get updates.`;
   return `${prefix}This copy can't update itself. Get new versions the same way you installed it.`;
 }
 

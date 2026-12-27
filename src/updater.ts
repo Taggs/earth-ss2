@@ -1,8 +1,8 @@
 // Self-update (issue #31) via tauri-plugin-updater. The plugin fetches latest.json from
 // the GitHub release, verifies the installer's minisign signature against the public key
 // in tauri.conf.json, and runs the NSIS installer (passive mode, UAC prompt: per-machine) or,
-// on Linux (issue #50), overwrites the AppImage. Copies that can't replace themselves (.deb,
-// distro package, read-only folder; macOS for now) never check: see src-tauri/src/self_update.rs.
+// (issue #50) replaces the AppImage or the Mac app. Copies that can't replace themselves (.deb,
+// distro package, read-only folder, a Mac app opened from its .dmg) never check: see src-tauri/src/self_update.rs.
 //
 // - Automatic check: normal launches only, at most once per calendar day, in the
 //   background after the globe is up. Failures are logged, never shown.
@@ -94,7 +94,7 @@ function showBanner(update: Update): void {
       btn.disabled = true;
       try {
         await readyUpdate.install(); // Windows: launches the installer and exits the app
-        await invoke('restart_after_update'); // Linux: the file is replaced, so start it
+        await invoke('restart_after_update'); // Linux, macOS: replaced in place, so start it
       } catch (err) {
         console.warn('[updater] install failed:', err);
         btn.disabled = false;
@@ -157,7 +157,7 @@ export function initUpdateSettings(settings: SettingsDialog | null): void {
     const [version, updatable] = await Promise.all([getVersion().catch(() => ''), canSelfUpdate()]);
     if (!updatable) {
       btn.disabled = true;
-      statusEl.textContent = cannotSelfUpdateMessage(version);
+      statusEl.textContent = cannotSelfUpdateMessage(version, /Mac/.test(navigator.platform));
     } else if (version && !statusEl.textContent) {
       statusEl.textContent = `Version ${version}`;
     }

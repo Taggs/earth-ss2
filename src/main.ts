@@ -505,6 +505,8 @@ async function setupSettingsModal() {
     if (cloudOpacityInput) cloudOpacityInput.disabled = !hasKey;
     if (cityWeatherToggle) cityWeatherToggle.disabled = !hasKey;
     if (cloudsKeyMessage) cloudsKeyMessage.hidden = hasKey;
+    const cityWeatherKeyMessage = document.getElementById('city-weather-key-message');
+    if (cityWeatherKeyMessage) cityWeatherKeyMessage.hidden = hasKey;
   }
   function setCloudOpacityInput(pct: number) {
     if (cloudOpacityInput) cloudOpacityInput.value = String(pct);

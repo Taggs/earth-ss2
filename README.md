@@ -29,21 +29,22 @@ Press **Esc** to close the information card.
 
 ## Install
 
-Windows 10/11 (64-bit). Linux is in testing: see [Linux](#linux-in-testing).
+| | Download | Needs |
+|---|---|---|
+| [Windows](#windows) | [setup.exe](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-setup-x64.exe) | Windows 10/11, 64-bit |
+| [macOS](#macos) | [.dmg](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-macos-universal.dmg) | Apple silicon or Intel |
+| [Linux](#linux) | [AppImage](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-linux-x86_64.AppImage) or [.deb](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-linux-amd64.deb) | x86-64 |
 
-### Recommended: winget
+[All releases](https://github.com/Taggs/earth-ss2/releases) include `SHA256SUMS.txt` to verify the download. Once
+installed, the app updates itself (except the `.deb`): when a new version is ready it offers **Restart to update**.
 
-```powershell
-winget install Taggs.EarthScreensaver
-```
+> **Earth Screensaver doesn't lock your screen.** Keep your system's own lock enabled.
 
-winget installs straight from this repo's GitHub release without a browser download, so you won't get
-the browser's "dangerous download" warning. Upgrade later with `winget upgrade Taggs.EarthScreensaver`.
+### Windows
 
-### Or download the installer
-
-**[⬇ Earth-Screensaver-setup-x64.exe](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-setup-x64.exe)**
-([all releases](https://github.com/Taggs/earth-ss2/releases), with `SHA256SUMS.txt` to verify the download)
+Download and run
+**[Earth-Screensaver-setup-x64.exe](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-setup-x64.exe)**.
+(A winget package is [awaiting approval](https://github.com/microsoft/winget-pkgs/pull/495355).)
 
 > Until code signing is approved (see [Code signing policy](#code-signing-policy)), browsers and Windows
 > SmartScreen may warn about the installer. Keep the download, then choose **More info → Run anyway**.
@@ -55,13 +56,22 @@ do that later from **Settings → Globe**.
 > **Upgrading from 1.1.0 installed with the `.msi`?** Uninstall it first (Settings → Apps), then run the
 > new installer. The `.msi` is no longer published.
 
-### Linux (in testing)
+### macOS
 
-Test builds are on the [releases page](https://github.com/Taggs/earth-ss2/releases) as pre-releases: an x86-64
-AppImage for any distro, plus a `.deb`. Download the AppImage with `install.sh` and `uninstall.sh` from
-[`linux/`](linux/), then:
+1. Open the [.dmg](https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-macos-universal.dmg)
+   and drag **Earth Screensaver** to **Applications**. It is signed and notarised by Apple.
+2. Open it from Applications. It can only update itself from there.
+3. To have it start by itself, turn on **Settings → Globe → Start when idle**.
+
+It's an app, not a macOS screen saver module, so it isn't listed under System Settings → Screen Saver.
+
+### Linux
+
+Any x86-64 distro. This installs the AppImage for your user, without root:
 
 ```bash
+curl -fLO https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-linux-x86_64.AppImage
+curl -fLO https://raw.githubusercontent.com/Taggs/earth-ss2/main/linux/install.sh
 bash install.sh Earth-Screensaver-linux-x86_64.AppImage
 earth-screensaver        # normal launch (also in your app menu)
 earth-screensaver -s     # screensaver mode: any key exits
@@ -71,8 +81,6 @@ On **Omarchy 4** the installer also makes it the screensaver, in place of Omarch
 other Hyprland setups, Sway and KDE, turn on **Settings → Globe → Start when idle**, or use the **hypridle** or
 **swayidle** line the installer prints, not both. GNOME and X11 can't start it when idle. Details, uninstalling and
 what it changes: [linux/README.md](linux/README.md).
-
-> **Earth Screensaver doesn't lock your screen.** Keep your desktop's own lock enabled.
 
 ## Configuration
 
@@ -118,7 +126,7 @@ untick **Show logo on screen**. Your logo is scaled to at most 512 px and kept o
 itself is clickable; while it is faded out it never blocks clicks on the globe.
 
 Settings, including your logo, are stored on your machine only, in `%APPDATA%\com.earthscreensaver.app\config\`
-(Linux: `~/.local/share/com.earthscreensaver.app/config/`).
+(macOS: `~/Library/Application Support/com.earthscreensaver.app/config/`, Linux: `~/.local/share/com.earthscreensaver.app/config/`).
 
 ## Building from source
 

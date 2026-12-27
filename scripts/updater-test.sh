@@ -123,7 +123,10 @@ wait_for 60 updated || fail "the AppImage was not replaced"
 restarted() { local now; now=$(app_pids); [[ -n $now && $now != *"$first"* ]]; }
 wait_for 60 restarted || fail "the app did not restart"
 second=$(app_pids)
-sleep 20
-import -window root "$out/after.png"
+# Running isn't enough: it must draw the globe. A blank window has a handful of colours; software
+# rendering in CI takes about half a minute to get there.
+drawn() { import -window root "$out/after.png" && (( $(identify -format %k "$out/after.png") > 5000 )); }
+wait_for 120 drawn || fail "the new version started but its screen stayed blank"
+echo "The new version drew the globe."
 [[ $(app_pids) == "$second" ]] || fail "the new version did not stay up"
 echo "PASS (good)"

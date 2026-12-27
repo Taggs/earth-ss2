@@ -12,13 +12,16 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { check, Update } from '@tauri-apps/plugin-updater';
-import { LaunchMode, cannotSelfUpdateMessage, localIsoDate, shouldCheckForUpdate, updateReadyMessage } from './updateLogic';
+import {
+  LaunchMode, afterManualCheck, cannotSelfUpdateMessage, localIsoDate, manualCheckStatus, shouldCheckForUpdate,
+  updateReadyMessage,
+} from './updateLogic';
 
 /** Delay after startup before the automatic check, so it never competes with the first render. */
 const AUTO_CHECK_DELAY_MS = 15_000;
 
 type CheckResult =
-  | { kind: 'up-to-date'; current: string }
+  | { kind: 'up-to-date' }
   | { kind: 'ready'; version: string }
   | { kind: 'failed' };
 
@@ -53,7 +56,7 @@ function checkAndDownload(): Promise<CheckResult> {
       await invoke('record_update_check', { date: localIsoDate() }).catch(err =>
         console.warn('[updater] failed to record check date:', err));
       if (!update) {
-        return { kind: 'up-to-date', current: await getVersion().catch(() => '') };
+        return { kind: 'up-to-date' };
       }
       console.log(`[updater] v${update.version} available (running v${update.currentVersion}); downloading`);
       await update.download(); // the plugin verifies the signature here
@@ -116,11 +119,36 @@ export async function initUpdater(prefs: { enabled: boolean; lastCheck?: string 
   window.setTimeout(() => { void checkAndDownload(); }, AUTO_CHECK_DELAY_MS);
 }
 
+/** The Settings dialog, as far as "Check now" is concerned (main.ts). */
+export interface SettingsDialog {
+  isOpen(): boolean;
+  hasUnsavedChanges(): boolean;
+  /** Close it, discarding unsaved edits (like Cancel). */
+  close(): void;
+}
+
+const unsavedPrompt = () => document.getElementById('unsaved-settings-prompt');
+
+export function isUnsavedPromptOpen(): boolean {
+  const el = unsavedPrompt();
+  return !!el && !el.classList.contains('hidden');
+}
+
+/** "Keep editing" — also what Escape does. The banner is waiting behind Settings. */
+export function dismissUnsavedPrompt(): void {
+  unsavedPrompt()?.classList.add('hidden');
+}
+
 /** Settings → Globe: show the running version and wire "Check now". */
-export function initUpdateSettings(): void {
+export function initUpdateSettings(settings: SettingsDialog | null): void {
   const statusEl = document.getElementById('update-status');
   const btn = document.getElementById('check-updates-btn') as HTMLButtonElement | null;
   if (!statusEl || !btn) return;
+  document.getElementById('unsaved-settings-keep')?.addEventListener('click', dismissUnsavedPrompt);
+  document.getElementById('unsaved-settings-discard')?.addEventListener('click', () => {
+    dismissUnsavedPrompt();
+    settings?.close();
+  });
   if (!hasTauri()) {
     btn.disabled = true;
     return;
@@ -139,13 +167,14 @@ export function initUpdateSettings(): void {
     statusEl.textContent = 'Checking for updates…';
     const result = await checkAndDownload();
     btn.disabled = false;
-    if (result.kind === 'up-to-date') {
-      statusEl.textContent = `Version ${result.current} — up to date.`;
-    } else if (result.kind === 'ready') {
-      statusEl.textContent = `Version ${result.version} is ready — choose "Restart to update".`;
-      if (readyUpdate) showBanner(readyUpdate);
-    } else {
-      statusEl.textContent = "Couldn't check for updates. Check your connection and try again.";
+    statusEl.textContent = manualCheckStatus(result.kind, result.kind === 'ready' ? result.version : '');
+    if (readyUpdate) showBanner(readyUpdate); // again, if "Later" had hidden it
+    if (!settings) return;
+    const next = afterManualCheck(result.kind, { open: settings.isOpen(), unsaved: settings.hasUnsavedChanges() });
+    if (next === 'close') settings.close();
+    if (next === 'warn') {
+      unsavedPrompt()?.classList.remove('hidden');
+      document.getElementById('unsaved-settings-keep')?.focus();
     }
   });
 }

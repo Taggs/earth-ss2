@@ -35,6 +35,28 @@ export function cannotSelfUpdateMessage(version: string): string {
   return `${prefix}This copy can't update itself. Get new versions the same way you installed it.`;
 }
 
+/** What "Check now" found. */
+export type UpdateCheckKind = 'up-to-date' | 'ready' | 'failed';
+
+/**
+ * What Settings does after "Check now" (issue #44). The banner is on the main screen, behind
+ * Settings, so an available update closes Settings, after a warning if there are unsaved edits.
+ */
+export function afterManualCheck(
+  kind: UpdateCheckKind,
+  settings: { open: boolean; unsaved: boolean },
+): 'stay' | 'close' | 'warn' {
+  if (kind !== 'ready' || !settings.open) return 'stay';
+  return settings.unsaved ? 'warn' : 'close';
+}
+
+/** The status line under "Check now" once a check has finished. */
+export function manualCheckStatus(kind: UpdateCheckKind, version = ''): string {
+  if (kind === 'up-to-date') return 'You are up to date.';
+  if (kind === 'ready') return `Version ${version.replace(/^v/i, '')} is ready. Close Settings to install it.`;
+  return "Couldn't check for updates. Check your connection and try again.";
+}
+
 /** The banner text once an update has been downloaded. */
 export function updateReadyMessage(version: string): string {
   return `Earth Screensaver v${version.replace(/^v/i, '')} is ready`;

@@ -109,6 +109,9 @@ struct GlobePreferences {
     // Cloud overlay (Settings → Weather, issue #5). Needs an OWM key and weather_enabled.
     #[serde(default = "default_true")]
     clouds_enabled: bool,
+    /// Weather next to the cities on the zoomed-in globe (issue #20). Needs an OWM key and weather_enabled.
+    #[serde(default = "default_true")]
+    city_weather_enabled: bool,
     /// 0–100 (%), multiplies the tiles' baked-in alpha.
     #[serde(default = "default_cloud_opacity")]
     cloud_opacity: u32,
@@ -270,6 +273,7 @@ impl Default for GlobePreferences {
             news_enabled: true,
             weather_enabled: true,
             clouds_enabled: true,
+            city_weather_enabled: true,
             cloud_opacity: default_cloud_opacity(),
             auto_update_check: true,
             last_update_check: String::new(),
@@ -503,6 +507,7 @@ mod logo_tests {
         assert_eq!(p.logo_link_url, DEFAULT_LOGO_LINK_URL);
         assert!(p.news_enabled && p.weather_enabled);
         assert!(p.clouds_enabled);
+        assert!(p.city_weather_enabled);
         assert_eq!(p.cloud_opacity, 60);
     }
 
@@ -609,6 +614,12 @@ struct RssFeedList {
 struct ScrapeTarget {
     url: String,
     source: String,
+}
+
+/// The extra cities shown when zoomed in (issue #20). Async: half a megabyte, read mid-zoom.
+#[tauri::command]
+async fn load_extended_cities_json(app: AppHandle) -> Result<String, String> {
+    read_data_file(&app, "data/static/cities-extended.json")
 }
 
 #[tauri::command]
@@ -1420,6 +1431,28 @@ fn weather_cache_key(city_name: &str, iso2: &str) -> String {
     format!("{},{}", city_name, iso2)
 }
 
+/// Fresh-cache TTL for weather. Mirrored by WEATHER_TTL_MS in src/dataService.ts.
+const WEATHER_TTL_HOURS: i64 = 12;
+/// Upper bound on cached cities (the zoomed-in globe can ask for thousands, issue #20).
+/// Room for every bundled city (~5,900): a smaller cap would evict fresh entries and refetch them.
+const WEATHER_CACHE_CAP: usize = 6500;
+
+/// Drop the oldest entries beyond `cap`; an unreadable timestamp counts as oldest. As with the
+/// country cache, never by TTL: expired entries are what the stale (offline) fallback serves.
+fn prune_weather_cache(cache: &mut WeatherCache, cap: usize) {
+    if cache.cities.len() <= cap {
+        return;
+    }
+    let mut by_age: Vec<(Option<DateTime<Utc>>, String)> = cache.cities.iter()
+        .map(|(k, d)| (DateTime::parse_from_rfc3339(&d.last_updated).ok().map(Into::into), k.clone()))
+        .collect();
+    by_age.sort(); // None sorts first
+    let excess = by_age.len() - cap;
+    for (_, k) in by_age.into_iter().take(excess) {
+        cache.cities.remove(&k);
+    }
+}
+
 // Helper: write weather data to file cache
 async fn write_weather_cache_file(app: &AppHandle, city_name: &str, iso2: &str, weather_data: &WeatherData) -> Result<(), String> {
     let cache_dir = get_cache_dir(app)?;
@@ -1435,12 +1468,30 @@ async fn write_weather_cache_file(app: &AppHandle, city_name: &str, iso2: &str, 
     };
 
     cache.cities.insert(weather_cache_key(city_name, iso2), weather_data.clone());
+    prune_weather_cache(&mut cache, WEATHER_CACHE_CAP);
 
     write_json_atomic(&cache_file, &cache)
 }
 
+/// OWM query parameters that say where: `lat`/`lon` when both are given, else `q={city},{ISO2}`.
+fn weather_location_query(
+    city_name: &str, iso2: &str, lat: Option<f64>, lon: Option<f64>,
+) -> Result<Vec<(&'static str, String)>, String> {
+    let (Some(lat), Some(lon)) = (lat, lon) else {
+        return Ok(vec![("q", format!("{},{}", city_name, iso2))]);
+    };
+    // NaN and infinities are in neither range.
+    if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+        return Err(format!("Invalid coordinates: {}, {}", lat, lon));
+    }
+    Ok(vec![("lat", lat.to_string()), ("lon", lon.to_string())])
+}
+
 #[tauri::command]
-async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Result<WeatherData, String> {
+async fn fetch_weather(
+    app: AppHandle, city_name: String, iso2: String, lat: Option<f64>, lon: Option<f64>,
+) -> Result<WeatherData, String> {
+    let mut query = weather_location_query(&city_name, &iso2, lat, lon)?;
     let prefs = get_weather_preferences(app.clone())?;
 
     if prefs.api_key.trim().is_empty() {
@@ -1458,11 +1509,8 @@ async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Resul
     // Build the query with reqwest so city names are percent-encoded (a name with
     // '&' or '#' must not be able to inject parameters).
     let url = format!("{}/weather", api_url.trim_end_matches('/'));
-    let query = [
-        ("q", format!("{},{}", city_name, iso2)),
-        ("units", "imperial".to_string()),
-        ("appid", prefs.api_key.clone()),
-    ];
+    query.push(("units", "imperial".to_string()));
+    query.push(("appid", prefs.api_key.clone()));
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
@@ -1482,7 +1530,7 @@ async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Resul
 
     let owm: OpenWeatherResponse = response.json()
         .await
-        .map_err(|e| format!("Failed to parse weather response: {}", e))?;
+        .map_err(|e| format!("Failed to parse weather response: {}", e.without_url()))?;
 
     let condition = owm.weather.first()
         .ok_or("No weather conditions in response")?;
@@ -1498,34 +1546,49 @@ async fn fetch_weather(app: AppHandle, city_name: String, iso2: String) -> Resul
     Ok(weather_data)
 }
 
-/// Read cached weather for a city. With `max_age`, older entries (or ones with an
+/// Take the entries for `keys` out of `cache`. With `max_age`, older entries (or ones with an
 /// unreadable timestamp) are a miss; without it, any age is returned.
-fn read_weather_cache(app: &AppHandle, city_name: &str, iso2: &str, max_age: Option<Duration>) -> Result<Option<WeatherData>, String> {
+fn take_weather_entries(mut cache: WeatherCache, keys: &[String], max_age: Option<Duration>) -> HashMap<String, WeatherData> {
+    let now = Utc::now();
+    let fresh = |data: &WeatherData| match max_age {
+        None => true,
+        Some(max_age) => DateTime::parse_from_rfc3339(&data.last_updated)
+            .map(|t| now - DateTime::<Utc>::from(t) < max_age)
+            .unwrap_or(false),
+    };
+    keys.iter()
+        .filter_map(|k| cache.cities.remove_entry(k))
+        .filter(|(_, data)| fresh(data))
+        .collect()
+}
+
+/// Read cached weather for several "{city},{ISO2}" keys with one file read.
+fn read_weather_cache_batch(app: &AppHandle, keys: &[String], max_age: Option<Duration>) -> Result<HashMap<String, WeatherData>, String> {
     let cache_file = get_cache_dir(app)?.join("weather-cache-v2.json");
     if !cache_file.exists() {
-        return Ok(None);
+        return Ok(HashMap::new());
     }
     let cache_content = fs::read_to_string(&cache_file)
         .map_err(|e| format!("Failed to read weather cache: {}", e))?;
     // A corrupt cache is a miss, not an error — the caller just refetches.
-    let mut cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
-    let Some(data) = cache.cities.remove(&weather_cache_key(city_name, iso2)) else {
-        return Ok(None);
-    };
-    if let Some(max_age) = max_age {
-        let fresh = DateTime::parse_from_rfc3339(&data.last_updated)
-            .map(|t| Utc::now() - DateTime::<Utc>::from(t) < max_age)
-            .unwrap_or(false);
-        if !fresh {
-            return Ok(None);
-        }
-    }
-    Ok(Some(data))
+    let cache: WeatherCache = serde_json::from_str(&cache_content).unwrap_or_default();
+    Ok(take_weather_entries(cache, keys, max_age))
+}
+
+fn read_weather_cache(app: &AppHandle, city_name: &str, iso2: &str, max_age: Option<Duration>) -> Result<Option<WeatherData>, String> {
+    let key = weather_cache_key(city_name, iso2);
+    Ok(read_weather_cache_batch(app, std::slice::from_ref(&key), max_age)?.remove(&key))
 }
 
 #[tauri::command]
 fn get_weather_cache(app: AppHandle, city_name: String, iso2: String) -> Result<Option<WeatherData>, String> {
-    read_weather_cache(&app, &city_name, &iso2, Some(Duration::hours(12)))
+    read_weather_cache(&app, &city_name, &iso2, Some(Duration::hours(WEATHER_TTL_HOURS)))
+}
+
+/// Fresh (< 12h) cached weather for the given "{city},{ISO2}" keys. Misses are absent from the map.
+#[tauri::command]
+async fn get_weather_cache_batch(app: AppHandle, keys: Vec<String>) -> Result<HashMap<String, WeatherData>, String> {
+    read_weather_cache_batch(&app, &keys, Some(Duration::hours(WEATHER_TTL_HOURS)))
 }
 
 #[tauri::command]
@@ -1536,6 +1599,95 @@ fn get_stale_weather_cache(app: AppHandle, city_name: String, iso2: String) -> R
 #[tauri::command]
 async fn update_weather_cache(app: AppHandle, city_name: String, iso2: String, weather_data: WeatherData) -> Result<(), String> {
     write_weather_cache_file(&app, &city_name, &iso2, &weather_data).await
+}
+
+#[cfg(test)]
+mod weather_tests {
+    use super::*;
+
+    fn weather(last_updated: &str) -> WeatherData {
+        WeatherData {
+            temp: 50.0,
+            temp_unit: "F".into(),
+            conditions: "Clear".into(),
+            icon: "01d".into(),
+            last_updated: last_updated.into(),
+        }
+    }
+
+    fn cache(entries: &[(&str, &str)]) -> WeatherCache {
+        WeatherCache { cities: entries.iter().map(|(k, t)| (k.to_string(), weather(t))).collect() }
+    }
+
+    fn sorted_keys(cities: &HashMap<String, WeatherData>) -> Vec<&str> {
+        let mut keys: Vec<&str> = cities.keys().map(String::as_str).collect();
+        keys.sort();
+        keys
+    }
+
+    #[test]
+    fn prune_drops_oldest_beyond_cap() {
+        let mut c = cache(&[
+            ("New,FR", "2026-12-03T00:00:00+00:00"),
+            ("Old,FR", "2026-12-01T00:00:00+00:00"),
+            // 2026-12-02T01:00Z: later than "Mid" although it sorts first as text.
+            ("Offset,FR", "2026-12-01T23:00:00-02:00"),
+            ("Mid,FR", "2026-12-02T00:00:00+00:00"),
+            ("Bad,FR", "not a date"),
+        ]);
+        prune_weather_cache(&mut c, 2);
+        assert_eq!(sorted_keys(&c.cities), ["New,FR", "Offset,FR"]);
+    }
+
+    #[test]
+    fn prune_keeps_expired_entries_within_cap() {
+        let mut c = cache(&[("A,FR", "1970-01-01T00:00:00Z"), ("B,FR", "bad")]);
+        prune_weather_cache(&mut c, 2);
+        assert_eq!(c.cities.len(), 2);
+    }
+
+    #[test]
+    fn batch_returns_only_requested_entries_and_applies_max_age() {
+        let fresh = (Utc::now() - Duration::hours(11)).to_rfc3339();
+        let expired = (Utc::now() - Duration::hours(13)).to_rfc3339();
+        let entries = [("Fresh,FR", fresh.as_str()), ("Expired,FR", &expired), ("Bad,FR", "bad"), ("Other,FR", &fresh)];
+        let keys = ["Fresh,FR", "Fresh,FR", "Expired,FR", "Bad,FR", "Missing,FR"].map(String::from);
+        let got = take_weather_entries(cache(&entries), &keys, Some(Duration::hours(12)));
+        assert_eq!(sorted_keys(&got), ["Fresh,FR"]);
+        let any_age = take_weather_entries(cache(&entries), &keys, None);
+        assert_eq!(sorted_keys(&any_age), ["Bad,FR", "Expired,FR", "Fresh,FR"]);
+    }
+
+    #[test]
+    fn location_query_uses_coordinates_only_when_both_are_given() {
+        let by_name = vec![("q", "San José,CR".to_string())];
+        assert_eq!(weather_location_query("San José", "CR", None, None).unwrap(), by_name);
+        assert_eq!(weather_location_query("San José", "CR", Some(9.9), None).unwrap(), by_name);
+        assert_eq!(
+            weather_location_query("San José", "CR", Some(9.93), Some(-84.08)).unwrap(),
+            vec![("lat", "9.93".to_string()), ("lon", "-84.08".to_string())]
+        );
+    }
+
+    #[test]
+    fn location_query_rejects_out_of_range_coordinates() {
+        let ok = |lat, lon| weather_location_query("X", "FR", Some(lat), Some(lon)).is_ok();
+        assert!(ok(90.0, 180.0) && ok(-90.0, -180.0) && ok(0.0, 0.0));
+        assert!(!ok(90.1, 0.0) && !ok(0.0, -180.1));
+        assert!(!ok(f64::NAN, 0.0) && !ok(0.0, f64::INFINITY));
+    }
+
+    #[test]
+    fn city_weather_preference_defaults_on_and_survives_a_round_trip() {
+        assert!(GlobePreferences::default().city_weather_enabled);
+        let off: GlobePreferences = serde_json::from_str(
+            r#"{"rotation_speed":0.001,"auto_select_interval":20,"city_weather_enabled":false}"#,
+        )
+        .unwrap();
+        let again: GlobePreferences =
+            serde_json::from_str(&serde_json::to_string(&off.migrated()).unwrap()).unwrap();
+        assert!(!again.city_weather_enabled);
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -1566,7 +1718,10 @@ struct OWMForecastMain {
 }
 
 #[tauri::command]
-async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Result<Vec<ForecastEntry>, String> {
+async fn fetch_forecast(
+    app: AppHandle, city_name: String, iso2: String, lat: Option<f64>, lon: Option<f64>,
+) -> Result<Vec<ForecastEntry>, String> {
+    let mut query = weather_location_query(&city_name, &iso2, lat, lon)?;
     let prefs = get_weather_preferences(app)?;
 
     if prefs.api_key.trim().is_empty() {
@@ -1579,15 +1734,12 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
         prefs.api_url.clone()
     };
 
-    // Country-qualified like fetch_weather so the callout's forecast matches the
+    // Located like fetch_weather so the callout's forecast matches the
     // same city its current conditions resolved to.
     let url = format!("{}/forecast", api_url.trim_end_matches('/'));
-    let query = [
-        ("q", format!("{},{}", city_name, iso2)),
-        ("units", "imperial".to_string()),
-        ("cnt", "40".to_string()),
-        ("appid", prefs.api_key.clone()),
-    ];
+    query.push(("units", "imperial".to_string()));
+    query.push(("cnt", "40".to_string()));
+    query.push(("appid", prefs.api_key.clone()));
 
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
@@ -1602,7 +1754,7 @@ async fn fetch_forecast(app: AppHandle, city_name: String, iso2: String) -> Resu
     }
 
     let owm: OWMForecastResponse = response.json().await
-        .map_err(|e| format!("Failed to parse forecast response: {}", e))?;
+        .map_err(|e| format!("Failed to parse forecast response: {}", e.without_url()))?;
 
     // Group by date: track min/max temps and pick icon from the midday slot
     let mut day_map: std::collections::BTreeMap<String, (f64, f64, String, String)> =
@@ -1725,6 +1877,7 @@ fn main() {
             load_countries_geojson,
             load_countries_meta,
             load_cities_json,
+            load_extended_cities_json,
             fetch_rss_feeds,
             fetch_newsapi,
             get_news_cache,
@@ -1743,6 +1896,7 @@ fn main() {
             fetch_scraped_headlines,
             fetch_weather,
             get_weather_cache,
+            get_weather_cache_batch,
             get_stale_weather_cache,
             update_weather_cache,
             fetch_forecast,

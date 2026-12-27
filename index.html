@@ -136,6 +136,11 @@
                 </select>
               </div>
               <p class="help-text">Free at openweathermap.org (1000 req/day). New keys can take up to 2 hours to activate.</p>
+              <div class="form-group form-group-inline feature-toggle">
+                <input type="checkbox" id="city-weather-toggle" checked>
+                <label for="city-weather-toggle">Show weather on the globe when zoomed in</label>
+              </div>
+              <p class="help-text" id="city-weather-key-message" hidden>Weather on the globe needs an OpenWeatherMap key (above)</p>
               <h4 class="settings-section-title settings-subtitle">Clouds</h4>
               <div class="form-group form-group-inline feature-toggle">
                 <input type="checkbox" id="clouds-enabled-toggle" checked>

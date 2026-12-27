@@ -14,6 +14,8 @@ city yourself to explore.
 - **News**: top 10 headlines for the selected country, falling back to world news. Click a headline to open it
   in your browser.
 - **Weather** (optional): click a city to see current conditions and a 5-day forecast.
+- **Zoom in for more cities**: thousands of extra cities appear as you get closer, each with its current weather and
+  temperature if you add an OpenWeatherMap key.
 - **Live clouds** (optional): a translucent, near-real-time cloud layer from OpenWeatherMap wraps the globe and
   turns with it, refreshed every 3 hours. Needs an OpenWeatherMap key; opacity is adjustable.
 - **Auto-tour**: a random country is selected on a timer. Your own clicks pause it.
@@ -85,6 +87,7 @@ Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 | **Weather** | **Show weather** | Turn weather off to hide the Weather tab for cities; no weather is fetched. |
 | | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
 | | **Temperature unit** | °F or °C. |
+| | **Show weather on the globe when zoomed in** | Weather icon and temperature under each city (on by default; needs an OpenWeatherMap key). |
 | | **Show clouds** | Live cloud layer on the globe (on by default; needs an OpenWeatherMap key). Turning weather off also removes it. |
 | | **Cloud opacity** | 0–100 % (default 60). Previews live while you drag. |
 | **Globe** | **Rotation speed** | How fast the globe spins. |
@@ -132,14 +135,15 @@ Built with [Tauri](https://tauri.app) (Rust) and [Three.js](https://threejs.org)
 
 Country borders from [Natural Earth](https://www.naturalearthdata.com) (public domain). Country metadata from
 [mledoze/countries](https://github.com/mledoze/countries) (ODbL). Population and GDP from the
-[World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
+[World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Extended city list from
+[GeoNames](https://www.geonames.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
 Weather and cloud tiles from [OpenWeatherMap](https://openweathermap.org) (your own key).
 Full attributions are in [`NOTICE`](NOTICE).
 
 ## License
 
 Code is released under the [MIT License](LICENSE). Bundled data keeps its own licence (ODbL for country
-metadata, CC BY 4.0 for World Bank figures, public domain for borders). See [`NOTICE`](NOTICE).
+metadata, CC BY 4.0 for World Bank figures and the GeoNames city list, public domain for borders). See [`NOTICE`](NOTICE).
 
 ## Code signing policy
 

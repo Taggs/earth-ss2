@@ -5,6 +5,9 @@ import type { CountryMesh, CameraAnimationConfig } from './types';
 import { subsolarPoint } from './sun.mjs';
 import { cappedCityScale } from './labelScale';
 import { DEFAULT_ROTATION_RAD_S } from './rotationSpeed';
+import { CityLayer } from './cityLayer';
+import type { CityWeather, PlacedCity } from './cityLayer';
+import { byCityPriority, cityDetailActive, cityKey, detailMarkerScale, fits } from './cityDetailLogic';
 
 interface GeoJSONFeature {
   type: string;
@@ -116,13 +119,21 @@ export class Globe {
   private readonly LABEL_SCALE_MIN = 0.40;
   private readonly LABEL_SCALE_MAX = 2.20;
   private zoomScaledCountry: Array<{ mesh: THREE.Mesh; base: number }> = [];
-  private zoomScaledCity: Array<{ mesh: THREE.Mesh; base: number }> = [];
   private lastScaleDistance = -1;
   // Country label scale per ISO2, so a city label can be capped below its own
   // country's label (Singapore's city label must not dwarf "Singapore").
   private countryLabelScales: Map<string, number> = new Map();
   // City labels ranked for the screen-space declutter pass.
   private cityLabelMeshes: Array<{ mesh: THREE.Mesh; priority: number }> = [];
+  // Zoomed-in city detail (issue #20)
+  private cityLayer: CityLayer;
+  private baseCities: Array<{ mesh: THREE.Mesh; marker: THREE.Mesh; base: number; placed: PlacedCity }> = [];
+  private cityDetail = false;
+  private visibleCityKeys = '';
+  /** The camera crossed the detail threshold inwards and the extra cities aren't loaded yet. */
+  public onCityDetailNeeded: (() => void) | null = null;
+  /** The set of labelled cities changed (best first; empty when zoomed out). Fires often: debounce. */
+  public onVisibleCitiesChanged: ((cities: CityEntry[]) => void) | null = null;
   private lastDeclutterMs = 0;
   // Normalized geographic extent per country (0 = tiny, 1 = continental) — used for zoom-to distance
   private countryNormalizedExtents: Map<string, number> = new Map();
@@ -136,7 +147,7 @@ export class Globe {
     this.camera = new THREE.PerspectiveCamera(
       45,
       window.innerWidth / window.innerHeight,
-      0.1,
+      0.02, // fully zoomed in, labels are 0.085 away
       1000
     );
     this.camera.position.z = 3;
@@ -162,6 +173,7 @@ export class Globe {
     // Initialize cities group for city markers and labels
     this.citiesGroup = new THREE.Group();
     this.scene.add(this.citiesGroup);
+    this.cityLayer = new CityLayer(this.citiesGroup, this.globeRadius + 0.015);
 
     // Initialize raycaster for click detection
     this.raycaster = new THREE.Raycaster();
@@ -1081,6 +1093,7 @@ export class Globe {
     const cameraDir = this.camera.position.clone().normalize();
     const hit = intersects.find(i =>
       i.point.clone().normalize().dot(cameraDir) > 0 && i.object.userData.isCity
+      && (i.object.visible || !i.object.userData.pooled) // a hidden pooled label belongs to no city
     );
 
     if (hit) {
@@ -1300,7 +1313,8 @@ export class Globe {
 
   public loadCities(cities: CityEntry[]): void {
     this.citiesGroup.clear();
-    this.zoomScaledCity = [];
+    this.cityLayer = new CityLayer(this.citiesGroup, this.globeRadius + 0.015);
+    this.baseCities = [];
     this.cityLabelMeshes = [];
 
     for (const city of cities) {
@@ -1339,7 +1353,10 @@ export class Globe {
       label.userData.cityLon = city.lon;
       label.userData.cityIso2 = city.iso2;
       this.citiesGroup.add(label);
-      this.zoomScaledCity.push({ mesh: label, base: scale });
+      this.baseCities.push({
+        mesh: label, marker, base: scale,
+        placed: this.cityLayer.prepare(city, rawScale, this.countryLabelScales.get(city.iso2)),
+      });
       // Capitals outrank sheer population when the declutter pass picks winners.
       this.cityLabelMeshes.push({
         mesh: label,
@@ -1349,6 +1366,7 @@ export class Globe {
     }
 
     this.cityLabelMeshes.sort((a, b) => b.priority - a.priority);
+    this.baseCities.sort((a, b) => byCityPriority(a.placed.city, b.placed.city));
     this.lastScaleDistance = -1;   // force a rescale on the next frame
   }
 
@@ -1408,6 +1426,58 @@ export class Globe {
     return Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
   }
 
+  /** Cities shown only when zoomed in (issue #20). Call after loadCities. */
+  public setExtraCities(cities: CityEntry[]): void {
+    this.cityLayer.setExtraCities(cities, iso2 => this.countryLabelScales.get(iso2));
+  }
+
+  /** The labelled cities on screen, best first. Empty unless zoomed in past CITY_DETAIL_ZOOM. */
+  public getVisibleCities(): CityEntry[] {
+    return this.cityLayer.visible;
+  }
+
+  public setCityWeatherOptions(on: boolean, unit: 'F' | 'C'): void {
+    this.cityLayer.setWeatherOptions(on, unit);
+  }
+
+  public setCityWeather(city: { name: string; iso2: string }, weather: CityWeather): void {
+    this.cityLayer.setWeather(cityKey(city), weather);
+  }
+
+  /** Declutter pass while zoomed in: base cities first, then the extra ones around them. */
+  private declutterDetail(placed: Array<{ x: number; y: number; hw: number; hh: number }>): void {
+    this.cityLayer.beginPass(this.camera, this.zoomScaleFactor(this.camera.position.length()));
+    const shown: PlacedCity[] = [];
+    for (const { mesh, marker, placed: city } of this.baseCities) {
+      const box = this.cityLayer.screenBox(city);
+      mesh.visible = box !== null && fits(box, placed);
+      marker.visible = !mesh.visible; // the name is centred on the city, so the dot would cover it
+      if (!box || !mesh.visible) continue;
+      placed.push(box);
+      shown.push(city);
+    }
+    this.cityLayer.update(placed, shown);
+  }
+
+  private updateCityDetail(): boolean {
+    const was = this.cityDetail;
+    this.cityDetail = cityDetailActive(this.camera.position.length(), was);
+    if (this.cityDetail && !was && !this.cityLayer.loaded) this.onCityDetailNeeded?.();
+    if (!this.cityDetail && was) {
+      this.cityLayer.hide();
+      for (const { marker } of this.baseCities) marker.visible = true;
+    }
+    if (this.cityDetail !== was) this.applyZoomScaling(this.camera.position.length());
+    return this.cityDetail;
+  }
+
+  private notifyVisibleCities(): void {
+    const keys = this.cityLayer.visible.map(cityKey).join('|');
+    if (keys === this.visibleCityKeys) return;
+    this.visibleCityKeys = keys;
+    this.onVisibleCitiesChanged?.(this.cityLayer.visible);
+  }
+
   private declutterLabels(): void {
     const cameraDir = this.camera.position.clone().normalize();
     const placed: Array<{ x: number; y: number; hw: number; hh: number }> = [];
@@ -1417,6 +1487,11 @@ export class Globe {
       const box = this.labelScreenBox(label, cameraDir);
       if (box) placed.push(box);
     }
+
+    const detail = this.updateCityDetail();
+    if (detail) this.declutterDetail(placed);
+    this.notifyVisibleCities();
+    if (detail) return;
 
     // cityLabelMeshes is pre-sorted by priority, so the first fit wins.
     for (const { mesh } of this.cityLabelMeshes) {
@@ -1436,9 +1511,11 @@ export class Globe {
       const s = entry.base * f;
       entry.mesh.scale.set(s, s, s);
     }
-    for (const entry of this.zoomScaledCity) {
-      const s = entry.base * f;
-      entry.mesh.scale.set(s, s, s);
+    if (this.cityDetail) this.cityLayer.rescale(distance, f);
+    const markerScale = this.cityDetail ? detailMarkerScale(distance) : 1;
+    for (const { mesh, marker, base, placed } of this.baseCities) {
+      mesh.scale.setScalar(this.cityDetail ? this.cityLayer.labelScale(placed) : base * f);
+      marker.scale.setScalar(markerScale);
     }
   }
 

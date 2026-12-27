@@ -17,6 +17,7 @@ const ok = (name, cond, extra = '') => {
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const geo = read('data/static/countries.geojson');
 const cities = read('data/static/cities.json');
+const extended = read('data/static/cities-extended.json');
 const meta = read('data/static/countries-meta.json');
 
 // Mirrors the ISO_A2 fallback in Globe.loadCountryBorders
@@ -54,6 +55,102 @@ console.log('\ncities.json rows are well-formed');
     typeof c.pop !== 'number' || c.pop <= 0);
   ok('all rows have valid name/iso2/lat/lon/pop', bad.length === 0,
      `(bad: ${bad.map(c => c.name).join(', ')})`);
+}
+
+console.log('\ncities-extended.json (GeoNames, shown in addition to cities.json) is well-formed');
+{
+  const KEYS = 'name,lat,lon,capital,iso2,pop';
+  const names = (rows) => rows.slice(0, 10).map(c => `${c.name}/${c.iso2}`).join(', ');
+  const bad = extended.filter(c =>
+    Object.keys(c).join() !== KEYS ||
+    typeof c.name !== 'string' || !c.name.trim() || typeof c.capital !== 'boolean' ||
+    !Number.isFinite(c.lat) || Math.abs(c.lat) > 90 ||
+    !Number.isFinite(c.lon) || Math.abs(c.lon) > 180 ||
+    !Number.isInteger(c.pop) || c.pop <= 0);
+  ok('every row has the cities.json schema, types and coordinate ranges', bad.length === 0, `(bad: ${names(bad)})`);
+  ok('holds between 2,000 and 6,000 cities', extended.length >= 2000 && extended.length <= 6000, `(got ${extended.length})`);
+  const small = extended.filter(c => !c.capital && c.pop < 100_000);
+  ok('every city is a capital or has 100k+ people', small.length === 0, `(small: ${names(small)})`);
+  const unknown = extended.filter(c => !Object.hasOwn(meta.countries, c.iso2));
+  ok('every iso2 is in countries-meta.json', unknown.length === 0, `(unknown: ${names(unknown)})`);
+
+  // name,iso2 is a weather cache key, so it must be unique across both files.
+  const seen = new Set();
+  const dupes = [...cities, ...extended].filter(c => {
+    const key = `${c.name},${c.iso2}`;
+    return seen.has(key) || !seen.add(key);
+  });
+  ok('no duplicate name,iso2 within or across the two city files', dupes.length === 0, `(dupes: ${names(dupes)})`);
+}
+
+console.log('\nevery extended city is inside or near its country (catches swapped lat/lon)');
+{
+  // The 50m coastline is simplified, so ports fall just outside it. The worst case is
+  // 7 km (Taipa, Macau); 10 km leaves a little room for a GeoNames refresh.
+  const TOLERANCE_KM = 10;
+  // Territories with no feature of their own, and the country whose feature includes them.
+  const DRAWN_UNDER = { BQ: 'NL', CC: 'AU', CX: 'AU', GF: 'FR', GP: 'FR', MQ: 'FR', RE: 'FR', SJ: 'NO', YT: 'FR' };
+  // Not in the 50m data at all.
+  const NOT_DRAWN = ['GI'];
+  // Cities whose GeoNames country differs from the Natural Earth feature they lie in.
+  const DRAWN_ELSEWHERE = {
+    'Hargeysa,SO': 'Somaliland', 'Berbera,SO': 'Somaliland', 'Borama,SO': 'Somaliland', 'Ruqi,SO': 'Somaliland',
+    'Sevastopol,UA': 'Russia', 'Simferopol,UA': 'Russia', 'Kerch,UA': 'Russia', 'Yevpatoriya,UA': 'Russia',
+    'Laayoune,EH': 'Morocco', 'Dakhla,EH': 'Morocco',
+  };
+  // The country has a polygon, but this small island is left out of it.
+  const ISLAND_NOT_DRAWN = ['Adamstown,PN', 'Cockburn Town,TC'];
+
+  const polygons = new Map(); // iso2 or feature NAME → [[ring, ...], ...]
+  for (const f of geo.features) {
+    const { type, coordinates } = f.geometry;
+    for (const key of [resolveIso(f.properties), f.properties.NAME]) {
+      polygons.set(key, [...(polygons.get(key) ?? []), ...(type === 'Polygon' ? [coordinates] : coordinates)]);
+    }
+  }
+
+  const inRing = (lon, lat, ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  // Flat-earth distance to a border segment: exact enough over a few tens of km.
+  const kmToRing = (lon, lat, ring) => {
+    const kx = 111.32 * Math.cos((lat * Math.PI) / 180), ky = 110.57;
+    let best = Infinity;
+    for (let i = 1; i < ring.length; i++) {
+      const ax = (ring[i - 1][0] - lon) * kx, ay = (ring[i - 1][1] - lat) * ky;
+      const dx = (ring[i][0] - lon) * kx - ax, dy = (ring[i][1] - lat) * ky - ay;
+      const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+    return best;
+  };
+  const kmOutside = (c, key) => {
+    const polys = polygons.get(key);
+    const inside = ([outer, ...holes]) => inRing(c.lon, c.lat, outer) && !holes.some(h => inRing(c.lon, c.lat, h));
+    return polys.some(inside) ? 0 : Math.min(...polys.flat().map(r => kmToRing(c.lon, c.lat, r)));
+  };
+
+  const without = [...new Set(extended.map(c => c.iso2))].filter(i => !polygons.has(i)).sort();
+  const listed = [...Object.keys(DRAWN_UNDER), ...NOT_DRAWN].sort();
+  ok('only the listed territories lack a polygon', without.join() === listed.join(), `(got: ${without.join(', ')})`);
+
+  const id = (c) => `${c.name},${c.iso2}`;
+  const far = extended
+    .filter(c => !NOT_DRAWN.includes(c.iso2) && !ISLAND_NOT_DRAWN.includes(id(c)))
+    .map(c => ({ c, km: kmOutside(c, DRAWN_ELSEWHERE[id(c)] ?? DRAWN_UNDER[c.iso2] ?? c.iso2) }))
+    .filter(({ km }) => !(km <= TOLERANCE_KM));
+  ok(`every city is within ${TOLERANCE_KM} km of its country's polygon`, far.length === 0,
+     `(${far.length} far: ${far.slice(0, 10).map(({ c, km }) => `${id(c)} ${Math.round(km)} km`).join('; ')})`);
+
+  const byId = new Map(extended.map(c => [id(c), c]));
+  const stale = [...Object.keys(DRAWN_ELSEWHERE), ...ISLAND_NOT_DRAWN]
+    .filter(k => !byId.has(k) || kmOutside(byId.get(k), byId.get(k).iso2) <= TOLERANCE_KM);
+  ok('every listed exception is still needed', stale.length === 0, `(stale: ${stale.join('; ')})`);
 }
 
 console.log('\ncountries-meta.json has no invalid sentinel areas');

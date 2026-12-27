@@ -528,7 +528,7 @@ export class Globe {
 
     const material = new THREE.LineBasicMaterial({
       color: 0x000000,  // Black
-      linewidth: 2,     // Note: linewidth may not work in WebGL
+      linewidth: 1,     // Windows always draws 1px; Linux honours larger values (issue #58)
       opacity: 1.0,     // Fully opaque
       transparent: false,
       depthTest: true,
@@ -1105,16 +1105,16 @@ export class Globe {
     // Clear previous highlight
     this.clearHighlight();
 
-    // Get border lines for this country and make them red and thick
+    // Get border lines for this country and make them red
     const borderLines = this.countryBorderLines.get(iso2);
     if (borderLines) {
       borderLines.forEach(line => {
         // Store original material
         this.originalLineMaterials.set(line, line.material as THREE.Material);
-        // Apply red thick material
+        // Apply red material
         line.material = new THREE.LineBasicMaterial({
           color: 0xff0000,  // Red
-          linewidth: 3      // Thicker (note: linewidth > 1 only works on some systems)
+          linewidth: 1      // Same on every platform (issue #58)
         });
         // Drawn after the merged black borders, which share its depth.
         line.visible = true;

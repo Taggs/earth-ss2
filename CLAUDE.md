@@ -155,6 +155,9 @@ earth-ss2/
 - Each mesh stores ISO2 code in `userData.iso2` for identification
 - Returns ISO2 code of clicked country or null
 
+**Dragging** (`src/dragLogic.ts`, issue #66): 0.005 rad/px at the default zoom, slowing as you zoom in; from distance 1.6 inwards
+the ground follows the pointer exactly.
+
 **Camera Animation**:
 - Uses GSAP (GreenSock) for smooth camera movement
 - Calculates target position as normalized country position * distance
@@ -551,6 +554,7 @@ can gate a release. (It used to abort at 12/1 on two stale assertions — fixed 
 ```bash
 node tests/logo.test.mjs                # logo corners, sizing, 0.5s fade, dominant colour (default logo ≈ #42A346)
 node tests/exit-hint.test.mjs           # exit hint wording, 3s idle fade, never overlaps a bottom-corner logo
+node tests/drag.test.mjs                # drag speed: unchanged at default zoom, 1:1 with the pointer close in
 node tests/city-detail.test.mjs         # zoomed-in cities: threshold, label size, priority, badge text
 node tests/city-weather-queue.test.mjs  # weather queue: ≤ 30 calls/min, no repeats, dropped when out of view, back-off
 node tests/e2e-cities.test.cjs          # needs vite + CHROMIUM_PATH: zoom threshold, badges, no-key (faked Tauri, no live calls)

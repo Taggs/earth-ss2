@@ -5,6 +5,7 @@ import type { CountryMesh, CameraAnimationConfig } from './types';
 import { subsolarPoint } from './sun.mjs';
 import { cappedCityScale } from './labelScale';
 import { DEFAULT_ROTATION_RAD_S } from './rotationSpeed';
+import { dragRadPerPixel } from './dragLogic';
 import { CityLayer } from './cityLayer';
 import type { CityWeather, PlacedCity } from './cityLayer';
 import { byCityPriority, cityDetailActive, cityKey, detailMarkerScale, fits } from './cityDetailLogic';
@@ -99,7 +100,6 @@ export class Globe {
   public onInteractionStart: (() => void) | null = null;
   public onInteractionEnd: (() => void) | null = null;
   private readonly DRAG_THRESHOLD = 8;
-  private readonly DRAG_SENSITIVITY = 0.005;
 
   // Zoom state
   private cameraDistance: number = 3;
@@ -950,8 +950,10 @@ export class Globe {
       this._isDragging = true;
     }
     if (this._isDragging) {
-      const deltaX = dx * this.DRAG_SENSITIVITY;
-      const deltaY = dy * this.DRAG_SENSITIVITY;
+      // Slower the closer the camera is (issue #66)
+      const radPerPixel = dragRadPerPixel(this.camera.position.length(), this.camera.fov, window.innerHeight);
+      const deltaX = dx * radPerPixel;
+      const deltaY = dy * radPerPixel;
       const newTilt = Math.max(-this.MAX_TILT, Math.min(this.MAX_TILT, this.globe.rotation.x + deltaY));
       for (const obj of [this.globe, this.bordersGroup, this.countriesGroup, this.labelsGroup, this.citiesGroup]) {
         obj.rotation.y += deltaX;

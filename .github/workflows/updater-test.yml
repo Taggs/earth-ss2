@@ -1,0 +1,92 @@
+# End-to-end test of the Linux self-update (issue #50): builds v0.0.1 and v0.0.2 with a throwaway
+# signing key and a localhost endpoint, then runs scripts/updater-test.sh, which updates one to the
+# other and checks that a tampered update is refused. The artifact `updater-test-linux` is the same
+# kit for trying it on a real desktop. No secrets; the real updater key is never used here.
+name: Updater test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/updat*.ts
+      - src-tauri/src/self_update.rs
+      - src-tauri/Cargo.lock
+      - src-tauri/tauri.conf.json
+      - src-tauri/tauri.linux.conf.json
+      - linux/install.sh
+      - scripts/updater-test.sh
+      - .github/workflows/updater-test.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updater-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libssl-dev patchelf xdg-utils \
+            xvfb openbox xdotool imagemagick libfuse2
+      - run: npm ci
+      - name: Build the two versions
+        run: |
+          mkdir kit
+          npx tauri signer generate --ci -p '' -w "$RUNNER_TEMP/test.key"
+          for v in 0.0.1 0.0.2; do
+            jq -n --arg v "$v" --rawfile pub "$RUNNER_TEMP/test.key.pub" '{version: $v, plugins: {updater: {
+              pubkey: ($pub | gsub("\\s"; "")), endpoints: ["http://127.0.0.1:8123/latest.json"],
+              dangerousInsecureTransportProtocol: true}}}' > "$RUNNER_TEMP/test.conf.json"
+            npm run build -- --bundles appimage --config "$RUNNER_TEMP/test.conf.json"
+            mv src-tauri/target/release/bundle/appimage/*_"$v"_*.AppImage "kit/v$v.AppImage"
+          done
+          npx tauri signer sign -f "$RUNNER_TEMP/test.key" -p '' kit/v0.0.2.AppImage
+          cp linux/install.sh scripts/updater-test.sh kit/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: updater-test-linux
+          path: kit/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Start a display
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 +extension GLX > /dev/null 2>&1 &
+          sleep 2
+          DISPLAY=:99 openbox > /dev/null 2>&1 &
+      # In turn, not in parallel: they share the display and the port.
+      - name: Good update (mounted AppImage)
+        env: { DISPLAY: ':99', UPDATER_TEST_OUT: results/good }
+        run: bash kit/updater-test.sh good --auto
+      - name: Good update (unpacked AppImage, as without FUSE)
+        if: '!cancelled()'
+        env: { DISPLAY: ':99', UPDATER_TEST_OUT: results/good-unpacked, APPIMAGE_EXTRACT_AND_RUN: '1' }
+        run: bash kit/updater-test.sh good --auto
+      - name: Tampered update
+        if: '!cancelled()'
+        env: { DISPLAY: ':99', UPDATER_TEST_OUT: results/tampered }
+        run: bash kit/updater-test.sh tampered --auto
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: '!cancelled()'
+        with:
+          name: updater-test-results
+          path: results/
+          if-no-files-found: ignore
+          retention-days: 14

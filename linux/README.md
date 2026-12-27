@@ -17,6 +17,12 @@ app menu.
 
 > **Earth Screensaver doesn't lock your screen.** Keep your desktop's own lock enabled.
 
+### Updates
+
+The AppImage updates itself: once a day, on a normal launch, it downloads a new version, checks its signature and offers
+**Restart to update**. Turn this off in Settings → Globe → Updates. A copy installed from the `.deb` doesn't check;
+install the newer `.deb` instead. New versions of `install.sh` aren't fetched this way.
+
 ### Start when idle
 
 - **Omarchy 4:** done by the installer. After the normal idle delay Earth opens full screen. The mouse drives the

@@ -236,6 +236,20 @@
         </div>
       </div>
     </div>
+      <div id="unsaved-settings-prompt" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="unsaved-settings-title" aria-describedby="unsaved-settings-text">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3 id="unsaved-settings-title">Update ready</h3>
+          </div>
+          <div class="modal-body">
+            <p id="unsaved-settings-text">You have unsaved changes. Discard them and close Settings to update?</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="unsaved-settings-discard" class="btn-primary">Discard &amp; close</button>
+            <button type="button" id="unsaved-settings-keep" class="btn-secondary">Keep editing</button>
+          </div>
+        </div>
+      </div>
       <div id="screensaver-prompt" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="screensaver-prompt-title">
         <div class="modal-content">
           <div class="modal-header">

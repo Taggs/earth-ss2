@@ -13,6 +13,7 @@ import {
   parseWorldBankIndicator,
 } from './countryLogic';
 import { CLOUD_TTL_MS, shouldRefreshClouds } from './cloudLogic';
+import { WeatherCity, cityWeatherKey } from './cityWeatherQueue';
 // Bundled population/GDP baseline (scripts/gen-worldbank-snapshot.mjs). Vite inlines
 // it into the JS bundle, so it is available instantly, offline, with no IPC.
 import worldBankSnapshotFile from '../data/static/worldbank-snapshot.json';
@@ -346,6 +347,69 @@ export async function fetchWeatherData(cityName: string, iso2: string): Promise<
     console.error(`Error fetching weather for ${cityName},${iso2}:`, error);
     return null;
   }
+}
+
+/** Same limit as `get_weather_cache` in Rust. */
+const WEATHER_TTL_MS = 12 * 3600 * 1000;
+
+/** `weatherDataCache` never expires within a session, so check the age of what it holds. */
+function freshWeatherInMemory(key: string): WeatherData | undefined {
+  const data = weatherDataCache.get(key);
+  return data && Date.now() - Date.parse(data.last_updated) < WEATHER_TTL_MS ? data : undefined;
+}
+
+/**
+ * Cached weather (< 12h old) for many cities, keyed by `cityWeatherKey`; misses are absent.
+ * Reads the cache file at most once and never uses the network.
+ */
+export async function getCachedWeatherBatch(cities: WeatherCity[]): Promise<Map<string, WeatherData>> {
+  const found = new Map<string, WeatherData>();
+  const keys: string[] = [];
+  for (const city of cities) {
+    const key = cityWeatherKey(city);
+    const data = freshWeatherInMemory(key);
+    if (data) found.set(key, data);
+    else keys.push(key);
+  }
+  if (keys.length === 0) return found;
+
+  try {
+    const cached = await invoke<Record<string, WeatherData>>('get_weather_cache_batch', { keys });
+    for (const [key, data] of Object.entries(cached)) {
+      weatherDataCache.set(key, data);
+      found.set(key, data);
+    }
+  } catch (error) {
+    console.warn('Could not read the weather cache:', error);
+  }
+  return found;
+}
+
+/**
+ * Weather for a city on the globe, looked up by coordinates (GeoNames names often don't
+ * resolve in OWM). A fresh cache entry is returned without a request. Returns null on failure
+ * rather than stale data, so that the caller's back-off sees the failure.
+ */
+export async function fetchCityWeatherAt(city: WeatherCity): Promise<WeatherData | null> {
+  const key = cityWeatherKey(city);
+  const cached = (await getCachedWeatherBatch([city])).get(key);
+  if (cached) return cached;
+
+  const { name: cityName, iso2, lat, lon } = city;
+  let fresh: WeatherData;
+  try {
+    fresh = await invoke<WeatherData>('fetch_weather', { cityName, iso2, lat, lon });
+  } catch (error) {
+    console.warn(`OWM fetch failed for ${key}:`, error);
+    return null;
+  }
+  weatherDataCache.set(key, fresh);
+  try {
+    await invoke('update_weather_cache', { cityName, iso2, weatherData: fresh });
+  } catch (error) {
+    console.warn(`Could not cache the weather for ${key}:`, error);
+  }
+  return fresh;
 }
 
 const forecastCache = new Map<string, ForecastEntry[]>();

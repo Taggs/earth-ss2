@@ -132,14 +132,15 @@ Built with [Tauri](https://tauri.app) (Rust) and [Three.js](https://threejs.org)
 
 Country borders from [Natural Earth](https://www.naturalearthdata.com) (public domain). Country metadata from
 [mledoze/countries](https://github.com/mledoze/countries) (ODbL). Population and GDP from the
-[World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
+[World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Extended city list from
+[GeoNames](https://www.geonames.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
 Weather and cloud tiles from [OpenWeatherMap](https://openweathermap.org) (your own key).
 Full attributions are in [`NOTICE`](NOTICE).
 
 ## License
 
 Code is released under the [MIT License](LICENSE). Bundled data keeps its own licence (ODbL for country
-metadata, CC BY 4.0 for World Bank figures, public domain for borders). See [`NOTICE`](NOTICE).
+metadata, CC BY 4.0 for World Bank figures and the GeoNames city list, public domain for borders). See [`NOTICE`](NOTICE).
 
 ## Code signing policy
 

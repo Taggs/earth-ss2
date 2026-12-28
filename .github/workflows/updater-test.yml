@@ -1,5 +1,5 @@
-# End-to-end test of the Linux and macOS self-update (issue #50): builds v0.0.1 and v0.0.2 with a throwaway
-# signing key and a localhost endpoint, then runs scripts/updater-test.sh (updater-test-macos.sh), which updates one to the
+# End-to-end test of the self-update on Linux, macOS (issue #50) and Windows (issue #75): builds v0.0.1 and v0.0.2 with a throwaway
+# signing key and a localhost endpoint, then runs scripts/updater-test.sh (updater-test-macos.sh, updater-test-windows.mjs), which updates one to the
 # other and checks that a tampered update is refused. The artifacts `updater-test-linux` and `updater-test-macos` are the same
 # kits for trying it on a real desktop. No secrets; the real updater key is never used here.
 name: Updater test
@@ -16,7 +16,8 @@ on:
       - src-tauri/tauri.macos.conf.json
       - scripts/macos-sign.sh
       - linux/install.sh
-      - scripts/updater-test*.sh
+      - src-tauri/windows/**
+      - scripts/updater-test*
       - .github/workflows/updater-test.yml
 
 permissions:
@@ -154,3 +155,46 @@ jobs:
           path: results/
           if-no-files-found: ignore
           retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Build the two versions
+        run: |
+          mkdir kit
+          tmp=$(cygpath -m "$RUNNER_TEMP")
+          npx tauri signer generate --ci -p '' -w "$tmp/test.key"
+          for v in 0.0.1 0.0.2; do
+            # The script drives the app through a debugging port. Only these test builds open it.
+            jq --arg v "$v" --rawfile pub "$tmp/test.key.pub" '{version: $v, plugins: {updater: {
+              pubkey: ($pub | gsub("\\s"; "")), endpoints: ["http://127.0.0.1:8123/latest.json"],
+              dangerousInsecureTransportProtocol: true}}, app: {windows: [.app.windows[0] + {additionalBrowserArgs:
+              "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9333"}]}}' \
+              src-tauri/tauri.conf.json > "$tmp/test.conf.json"
+            npm run build -- --config "$tmp/test.conf.json"
+            mv src-tauri/target/release/bundle/nsis/*_"$v"_*-setup.exe "kit/v$v.exe"
+          done
+          npx tauri signer sign -f "$tmp/test.key" -p '' kit/v0.0.2.exe
+      - name: Good update
+        run: node scripts/updater-test-windows.mjs good kit
+      - name: Tampered update
+        if: '!cancelled()'
+        run: node scripts/updater-test-windows.mjs tampered kit

@@ -1887,6 +1887,14 @@ fn main() {
 
     tauri::Builder::default()
         .manage(LaunchedAsScreensaver(mode.is_some()))
+        .manage(self_update::Installing::default())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if tauri::Manager::state::<self_update::Installing>(window).is_active() {
+                    api.prevent_close();
+                }
+            }
+        })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -1908,6 +1916,8 @@ fn main() {
             record_update_check,
             self_update::can_self_update,
             self_update::restart_after_update,
+            self_update::begin_update_install,
+            self_update::end_update_install,
             idle::get_idle_start_status,
             idle::set_idle_start,
             get_country_cache,

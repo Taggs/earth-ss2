@@ -1360,6 +1360,40 @@ input[type="range"] {
   font-size: 13px;
 }
 
+#install-update-btn.hidden,
+.update-install-buttons.hidden,
+.update-install-panel.hidden {
+  display: none;
+}
+
+/* Covers everything, dialogs (1000) included, while an update is installed (issue #75). */
+.update-install-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+  font-size: 16px;
+  color: #fff;
+  background: rgba(10, 20, 35, 0.96);
+}
+
+.update-install-panel p {
+  max-width: 460px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.update-install-buttons {
+  display: flex;
+  gap: 12px;
+}
+
 #check-updates-btn:disabled {
   opacity: 0.6;
   cursor: default;

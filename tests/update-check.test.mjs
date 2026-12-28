@@ -1,6 +1,6 @@
 // Unit tests for the daily self-update check's pure logic (src/updateLogic.ts, issue #31).
 // Run with: node tests/update-check.test.mjs
-import { afterManualCheck, cannotSelfUpdateMessage, manualCheckStatus, shouldCheckForUpdate, localIsoDate, updateReadyMessage } from '../src/updateLogic.ts';
+import { installFailedMessage, installingMessage, cannotSelfUpdateMessage, manualCheckStatus, shouldCheckForUpdate, localIsoDate, updateReadyMessage } from '../src/updateLogic.ts';
 
 let passed = 0;
 let failed = 0;
@@ -51,15 +51,16 @@ console.log('\nupdateReadyMessage');
   eq('leading v not doubled', updateReadyMessage('v1.3.0'), 'Earth Screensaver v1.3.0 is ready');
 }
 
-console.log('\nafterManualCheck — Check now closes Settings only when there is an update (issue #44)');
+console.log('\ninstall messages (issue #75)');
 {
-  eq('update, no edits → close', afterManualCheck('ready', { open: true, unsaved: false }), 'close');
-  eq('update, unsaved edits → warn', afterManualCheck('ready', { open: true, unsaved: true }), 'warn');
-  eq('update, Settings already closed → stay', afterManualCheck('ready', { open: false, unsaved: true }), 'stay');
-  for (const kind of ['up-to-date', 'failed']) {
-    eq(`${kind} → stay`, afterManualCheck(kind, { open: true, unsaved: false }), 'stay');
-    eq(`${kind}, unsaved edits → stay`, afterManualCheck(kind, { open: true, unsaved: true }), 'stay');
-  }
+  assert('Windows: says to approve the prompt', installingMessage(true).includes('Choose Yes when Windows asks'));
+  assert('elsewhere: no Windows prompt', !installingMessage(false).includes('Windows'));
+  assert('failure on Windows says why', installFailedMessage(true).includes('needs your permission'));
+  assert('failure elsewhere: no Windows prompt', !installFailedMessage(false).includes('Windows'));
+}
+
+console.log('\nmanualCheckStatus — the line under Check now');
+{
   assert('no update wording', manualCheckStatus('up-to-date').startsWith('You are up to date'));
   assert('failure mentions the connection', manualCheckStatus('failed').includes('Check your connection'));
   assert('ready names the version', manualCheckStatus('ready', 'v1.5.0').startsWith('Version 1.5.0 is ready'));

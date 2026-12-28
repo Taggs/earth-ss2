@@ -18,7 +18,7 @@ import { applyCloudSettings, getCloudSettings, previewCloudOpacity, revertCloudO
 import { applyCityWeatherSettings, getCityWeatherEnabled, initCityDetail } from './cityWeather';
 import { DEFAULT_CLOUD_OPACITY, normalizeCloudOpacity } from './cloudLogic';
 import {
-  dismissUnsavedPrompt, initUpdater, initUpdateSettings, isUnsavedPromptOpen, type SettingsDialog,
+  dismissUnsavedPrompt, initUpdater, initUpdateSettings, isInstallingUpdate, isUnsavedPromptOpen, type SettingsDialog,
 } from './updater';
 import { applyTickerSettings, tickerSettingsFromPrefs } from './ticker';
 import type { TickerSymbol } from './tickerLogic';
@@ -169,6 +169,7 @@ async function init() {
 
   // Set up ESC key to close callout or exit app
   document.addEventListener('keydown', async (e) => {
+    if (isInstallingUpdate()) return;
     if (e.key === 'Escape') {
       if (isUnsavedPromptOpen()) {
         dismissUnsavedPrompt();
@@ -219,7 +220,7 @@ async function init() {
   // Mouse interaction (click/drag) is intentionally kept so users can explore the globe;
   // keyboard is reserved for dismissal since there are no keyboard interactions in the UI.
   if ((window as any).__SCREENSAVER_RUN__) {
-    document.addEventListener('keydown', () => handleClose(), { once: true });
+    document.addEventListener('keydown', () => { void handleClose(); });
   }
 
   // Apply saved globe preferences on startup
@@ -711,7 +712,6 @@ function setupSettingsModal(): SettingsDialog | null {
   });
 
   return {
-    isOpen: () => !settingsModal.classList.contains('hidden'),
     hasUnsavedChanges: () => settingsValues() !== openedValues || pendingLogo !== undefined || logoProcessing !== null,
     close: closeSettings,
   };
@@ -1261,6 +1261,7 @@ async function closeCallout() {
 }
 
 async function handleClose() {
+  if (isInstallingUpdate()) return; // exiting now would cancel the update (issue #75)
   console.log('Closing screensaver...');
   if (globe) {
     globe.dispose();

@@ -2,8 +2,19 @@
 //! (issues #31, #50). The update itself is tauri-plugin-updater, driven by src/updater.ts.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::utils::{config::BundleType, platform::bundle_type};
-use tauri::AppHandle;
+use tauri::{AppHandle, State, WebviewWindow};
+
+/// True from "Restart to update" until the update is installed or has failed.
+#[derive(Default)]
+pub struct Installing(AtomicBool);
+
+impl Installing {
+    pub fn is_active(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
 
 /// Linux: only an AppImage in a folder we can write to. A .deb or a distro package belongs to
 /// the package manager. `appimage` is $APPIMAGE, the file the updater overwrites: without it
@@ -42,6 +53,30 @@ pub fn can_self_update() -> bool {
         std::env::current_exe().is_ok_and(|exe| mac_app_can_update(&exe))
     } else {
         true // Windows: the installer
+    }
+}
+
+/// Call before installing. On Windows the plugin waits in ShellExecuteW until the UAC prompt is
+/// answered, and the app has to live until then (issue #75), so `main` refuses to close the window
+/// meanwhile. It also leaves full screen, so the prompt or its taskbar button can't be hidden behind it.
+/// Stays the active window: Windows only flashes the taskbar for a prompt from an inactive app.
+#[tauri::command]
+pub fn begin_update_install(window: WebviewWindow, installing: State<Installing>) {
+    installing.0.store(true, Ordering::SeqCst);
+    if cfg!(windows) {
+        let _ = window.set_fullscreen(false);
+        let _ = window.set_size(tauri::LogicalSize::new(560.0, 300.0));
+        let _ = window.center();
+        let _ = window.set_focus();
+    }
+}
+
+/// The install failed, or the UAC prompt was refused or timed out: back to normal.
+#[tauri::command]
+pub fn end_update_install(window: WebviewWindow, installing: State<Installing>) {
+    installing.0.store(false, Ordering::SeqCst);
+    if cfg!(windows) {
+        let _ = window.set_fullscreen(true);
     }
 }
 

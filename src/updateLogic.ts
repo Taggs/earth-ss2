@@ -39,22 +39,24 @@ export function cannotSelfUpdateMessage(version: string, mac = false): string {
 /** What "Check now" found. */
 export type UpdateCheckKind = 'up-to-date' | 'ready' | 'failed';
 
-/**
- * What Settings does after "Check now" (issue #44). The banner is on the main screen, behind
- * Settings, so an available update closes Settings, after a warning if there are unsaved edits.
- */
-export function afterManualCheck(
-  kind: UpdateCheckKind,
-  settings: { open: boolean; unsaved: boolean },
-): 'stay' | 'close' | 'warn' {
-  if (kind !== 'ready' || !settings.open) return 'stay';
-  return settings.unsaved ? 'warn' : 'close';
+/** What is on screen from "Restart to update" until the new version starts (issue #75). */
+export function installingMessage(windows: boolean): string {
+  return windows
+    ? 'Installing the update. Choose Yes when Windows asks for permission; Earth Screensaver then reopens by itself.'
+    : 'Installing the update. Earth Screensaver reopens by itself.';
+}
+
+/** After a failed install, or a refused or timed-out Windows permission prompt. */
+export function installFailedMessage(windows: boolean): string {
+  return windows
+    ? "The update wasn't installed. Windows needs your permission to install it."
+    : "The update wasn't installed.";
 }
 
 /** The status line under "Check now" once a check has finished. */
 export function manualCheckStatus(kind: UpdateCheckKind, version = ''): string {
   if (kind === 'up-to-date') return 'You are up to date.';
-  if (kind === 'ready') return `Version ${version.replace(/^v/i, '')} is ready. Close Settings to install it.`;
+  if (kind === 'ready') return `Version ${version.replace(/^v/i, '')} is ready to install.`;
   return "Couldn't check for updates. Check your connection and try again.";
 }
 

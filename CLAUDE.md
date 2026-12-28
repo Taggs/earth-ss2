@@ -526,8 +526,8 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
   `globe-preferences.json`, written by `record_update_check` after a check completes and kept across Settings
   saves), never in `npm run dev`. Downloads in the background, then a non-modal "Restart to update / Later"
   banner — nothing installs without that click. Settings → Globe → Updates: `auto_update_check` toggle and
-  "Check now", which closes Settings when an update is found (the banner is behind it), after a warning if there are unsaved
-  edits (issue #44). Automatic-check failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
+  "Check now", which offers its own "Restart to update" in Settings once an update is downloaded, warning first if there are unsaved
+  edits (issues #44, #75). Automatic-check failures are console-only. The NSIS `installer-hooks.nsh` post-install hook runs on updates too,
   so `System32\Earth Screensaver.scr` is refreshed.
 - **Linux (issue #50)**: only an AppImage in a writable folder updates (`can_self_update` in `src-tauri/src/self_update.rs`);
   `.deb` copies never check. The plugin overwrites the file named by
@@ -536,6 +536,9 @@ UAC prompt). This signature is independent of Authenticode/SignPath.
 - **macOS (issue #50)**: updates from `Earth-Screensaver-macos-universal.app.tar.gz`, the notarised and stapled `.app`, packed by
   `macos-sign.sh` without `._` files (the plugin can't unpack them). A copy opened from the .dmg or translocated by Gatekeeper
   never checks; Settings says to move it to Applications.
+- **Installing on Windows (issue #75)**: the plugin sits in `ShellExecuteW` until the UAC prompt is answered, so the app must stay
+  alive until then. `begin_update_install` makes the backend refuse to close the window and leaves full screen so the prompt can't be
+  hidden; `end_update_install` undoes both if the prompt is refused or times out. Copies up to v1.5.0 lack this.
 - `updater-test.yml` runs a good and a tampered update end to end with a throwaway key; its `updater-test-linux`
   and `updater-test-macos` artifacts are the same kits for a real desktop (`bash updater-test.sh good|tampered`,
   `updater-test-macos.sh` on a Mac).
@@ -553,7 +556,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 116 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend;
+**Baseline: 119 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend;
 Plan 6 = Start when idle, faked backend).
 `E2E_PLANS=1-4` and `E2E_PLANS=5` (5 and 6) run the two independent halves, which can go at the same time. By default both run. The suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)

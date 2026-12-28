@@ -8,13 +8,15 @@
 //   background after the globe is up. Failures are logged, never shown.
 // - An available update is downloaded in the background, then a non-modal banner offers
 //   "Restart to update" / "Later". Nothing is installed without that click.
-// - Settings → Globe: "Check for updates automatically" toggle + "Check now".
+// - Settings → Globe: "Check for updates automatically" toggle + "Check now", with its own "Restart to update".
+// - While installing, the app can't be closed: Windows drops the install if we exit before the permission
+//   prompt is answered (issue #75).
 import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { check, Update } from '@tauri-apps/plugin-updater';
 import {
-  LaunchMode, afterManualCheck, cannotSelfUpdateMessage, localIsoDate, manualCheckStatus, shouldCheckForUpdate,
-  updateReadyMessage,
+  LaunchMode, cannotSelfUpdateMessage, installFailedMessage, installingMessage, localIsoDate, manualCheckStatus,
+  shouldCheckForUpdate, updateReadyMessage,
 } from './updateLogic';
 
 /** Delay after startup before the automatic check, so it never competes with the first render. */
@@ -27,6 +29,13 @@ type CheckResult =
 
 let readyUpdate: Update | null = null;
 let inFlight: Promise<CheckResult> | null = null;
+
+let installing = false;
+
+/** True while an update is being installed. The app must not close then (see installUpdate). */
+export const isInstallingUpdate = () => installing;
+
+const isWindows = () => /Win/.test(navigator.platform);
 
 const hasTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
@@ -61,6 +70,7 @@ function checkAndDownload(): Promise<CheckResult> {
       console.log(`[updater] v${update.version} available (running v${update.currentVersion}); downloading`);
       await update.download(); // the plugin verifies the signature here
       readyUpdate = update;
+      document.getElementById('install-update-btn')?.classList.remove('hidden'); // in Settings
       showBanner(update);
       return { kind: 'ready', version: update.version };
     } catch (err) {
@@ -71,6 +81,48 @@ function checkAndDownload(): Promise<CheckResult> {
     }
   })();
   return inFlight;
+}
+
+/** The message that covers the app while installing, with buttons once that has failed. */
+function showInstallPanel(message: string, failed: boolean): void {
+  let panel = document.getElementById('update-install-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'update-install-panel';
+    panel.className = 'update-install-panel';
+    panel.setAttribute('role', 'alertdialog');
+    panel.setAttribute('aria-labelledby', 'update-install-text');
+    panel.innerHTML = `
+      <p id="update-install-text"></p>
+      <div class="update-install-buttons">
+        <button type="button" class="btn-primary" id="update-retry-btn">Try again</button>
+        <button type="button" class="btn-secondary" id="update-dismiss-btn">Not now</button>
+      </div>`;
+    document.body.appendChild(panel);
+    panel.querySelector('#update-retry-btn')?.addEventListener('click', () => { void installUpdate(); });
+    panel.querySelector('#update-dismiss-btn')?.addEventListener('click', () => panel?.classList.add('hidden'));
+  }
+  const text = panel.querySelector('#update-install-text');
+  if (text) text.textContent = message;
+  panel.querySelector('.update-install-buttons')?.classList.toggle('hidden', !failed);
+  panel.classList.remove('hidden');
+}
+
+/** Install the downloaded update and restart. On Windows `install` returns only if that failed. */
+async function installUpdate(): Promise<void> {
+  if (!readyUpdate || installing) return;
+  installing = true;
+  showInstallPanel(installingMessage(isWindows()), false);
+  try {
+    await invoke('begin_update_install');
+    await readyUpdate.install(); // Windows: waits for the permission prompt, starts the installer, exits the app
+    await invoke('restart_after_update'); // Linux, macOS: replaced in place, so start it
+  } catch (err) {
+    console.warn('[updater] install failed:', err);
+    installing = false;
+    await invoke('end_update_install').catch(() => {});
+    showInstallPanel(installFailedMessage(isWindows()), true);
+  }
 }
 
 function showBanner(update: Update): void {
@@ -88,19 +140,7 @@ function showBanner(update: Update): void {
     banner.querySelector('#update-later-btn')?.addEventListener('click', () => {
       banner?.classList.add('hidden'); // returns at the next day's check
     });
-    banner.querySelector('#update-restart-btn')?.addEventListener('click', async (e) => {
-      const btn = e.currentTarget as HTMLButtonElement;
-      if (!readyUpdate) return;
-      btn.disabled = true;
-      try {
-        await readyUpdate.install(); // Windows: launches the installer and exits the app
-        await invoke('restart_after_update'); // Linux, macOS: replaced in place, so start it
-      } catch (err) {
-        console.warn('[updater] install failed:', err);
-        btn.disabled = false;
-        banner?.classList.add('hidden');
-      }
-    });
+    banner.querySelector('#update-restart-btn')?.addEventListener('click', () => { void installUpdate(); });
   }
   const text = banner.querySelector('.update-banner-text');
   if (text) text.textContent = `${updateReadyMessage(update.version)} —`;
@@ -119,9 +159,8 @@ export async function initUpdater(prefs: { enabled: boolean; lastCheck?: string 
   window.setTimeout(() => { void checkAndDownload(); }, AUTO_CHECK_DELAY_MS);
 }
 
-/** The Settings dialog, as far as "Check now" is concerned (main.ts). */
+/** The Settings dialog, as far as updating is concerned (main.ts). */
 export interface SettingsDialog {
-  isOpen(): boolean;
   hasUnsavedChanges(): boolean;
   /** Close it, discarding unsaved edits (like Cancel). */
   close(): void;
@@ -134,7 +173,7 @@ export function isUnsavedPromptOpen(): boolean {
   return !!el && !el.classList.contains('hidden');
 }
 
-/** "Keep editing" — also what Escape does. The banner is waiting behind Settings. */
+/** "Keep editing" — also what Escape does. */
 export function dismissUnsavedPrompt(): void {
   unsavedPrompt()?.classList.add('hidden');
 }
@@ -148,6 +187,17 @@ export function initUpdateSettings(settings: SettingsDialog | null): void {
   document.getElementById('unsaved-settings-discard')?.addEventListener('click', () => {
     dismissUnsavedPrompt();
     settings?.close();
+    void installUpdate();
+  });
+  const installBtn = document.getElementById('install-update-btn');
+  installBtn?.addEventListener('click', () => {
+    if (settings?.hasUnsavedChanges()) {
+      unsavedPrompt()?.classList.remove('hidden');
+      document.getElementById('unsaved-settings-keep')?.focus();
+      return;
+    }
+    settings?.close();
+    void installUpdate();
   });
   if (!hasTauri()) {
     btn.disabled = true;
@@ -169,12 +219,5 @@ export function initUpdateSettings(settings: SettingsDialog | null): void {
     btn.disabled = false;
     statusEl.textContent = manualCheckStatus(result.kind, result.kind === 'ready' ? result.version : '');
     if (readyUpdate) showBanner(readyUpdate); // again, if "Later" had hidden it
-    if (!settings) return;
-    const next = afterManualCheck(result.kind, { open: settings.isOpen(), unsaved: settings.hasUnsavedChanges() });
-    if (next === 'close') settings.close();
-    if (next === 'warn') {
-      unsavedPrompt()?.classList.remove('hidden');
-      document.getElementById('unsaved-settings-keep')?.focus();
-    }
   });
 }

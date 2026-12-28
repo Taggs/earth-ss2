@@ -975,6 +975,7 @@ async function runPlan5(ctx) {
   await page.addInitScript(() => {
     const w = /** @type {any} */ (window);
     w.__update = 'none';
+    w.__calls = [];
     let id = 0;
     w.__TAURI_INTERNALS__ = {
       transformCallback: () => ++id,
@@ -986,6 +987,12 @@ async function runPlan5(ctx) {
         if (cmd === 'plugin:app|version') return '1.0.0';
         if (cmd === 'record_update_check') return null;
         if (cmd === 'plugin:updater|download') return 2;
+        if (/_update_install$/.test(cmd)) { w.__calls.push(cmd); return null; }
+        if (cmd === 'plugin:updater|install') {
+          w.__calls.push(cmd);
+          return new Promise((_, reject) => { w.__failInstall = () => reject(new Error('refused')); });
+        }
+        if (cmd === 'plugin:window|close') { w.__calls.push(cmd); return null; }
         if (cmd === 'plugin:updater|check') {
           if (w.__update === 'error') throw new Error('offline');
           return w.__update === 'none' ? null : { rid: 1, currentVersion: '1.0.0', version: '9.9.9', rawJson: {} };
@@ -1009,12 +1016,14 @@ async function runPlan5(ctx) {
   };
   const settingsOpen = () => isVisible(page, '#settings-modal');
   // Really on top, not just displayed: what is under the middle of the button?
-  const bannerOnTop = () => page.evaluate(() => {
-    const b = document.getElementById('update-restart-btn');
+  const onTop = (selector) => page.evaluate(sel => {
+    const b = document.querySelector(sel);
     if (!b) return false;
+    b.scrollIntoView({ block: 'nearest' });
     const r = b.getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b;
-  });
+  }, selector);
+  const calls = () => page.evaluate(() => JSON.stringify(/** @type {any} */ (window).__calls));
 
   await openCallout(page); // the gear is in its header
   await clearAllTimers(page);
@@ -1030,34 +1039,55 @@ async function runPlan5(ctx) {
 
   await page.fill('#logo-link-url', 'https://example.com/');
   await checkNow('ready');
-  (await settingsOpen() && await isVisible(page, '#unsaved-settings-prompt'))
-    ? pass('T5.3 update with unsaved edits: warns first')
-    : fail('T5.3', 'no warning, or Settings closed');
+  (await settingsOpen() && await onTop('#install-update-btn'))
+    ? pass('T5.3 update: Settings stays open with its own Restart to update button')
+    : fail('T5.3', 'Settings closed, or no button');
+  await page.click('#install-update-btn');
+  await isVisible(page, '#unsaved-settings-prompt')
+    ? pass('T5.4 unsaved edits: warns before updating') : fail('T5.4', 'no warning');
   await page.click('#unsaved-settings-keep');
-  (await settingsOpen() && await isHidden(page, '#unsaved-settings-prompt')
+  (await settingsOpen() && (await calls()) === '[]'
     && (await page.$eval('#logo-link-url', i => /** @type {HTMLInputElement} */ (i).value)) === 'https://example.com/')
-    ? pass('T5.4 Keep editing: Settings stays open with the edit')
-    : fail('T5.4', 'Settings closed or edit lost');
+    ? pass('T5.5 Keep editing: Settings stays open with the edit, nothing installed')
+    : fail('T5.5', await calls());
   await page.click('#settings-cancel-btn');
   await page.waitForTimeout(300);
-  await bannerOnTop()
-    ? pass('T5.5 the banner is there once Settings closes')
-    : fail('T5.5', 'banner missing or covered');
+  await onTop('#update-restart-btn')
+    ? pass('T5.6 the banner is on the main screen too') : fail('T5.6', 'banner missing or covered');
+
+  // The install is left waiting, as Windows does until its permission prompt is answered (issue #75).
+  await page.click('#update-restart-btn');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  let got = await calls();
+  (got === '["begin_update_install","plugin:updater|install"]' && await isVisible(page, '#update-install-panel')
+    && await isHidden(page, '#update-retry-btn') && await isVisible(page, '#globe-container canvas'))
+    ? pass('T5.7 Escape while installing does not close the app') : fail('T5.7', got);
+  await page.evaluate(() => /** @type {any} */ (window).__failInstall());
+  await page.waitForTimeout(300);
+  got = await calls();
+  (got.endsWith('"end_update_install"]') && await onTop('#update-retry-btn')
+    && (await getText(page, '#update-install-text')).startsWith("The update wasn't installed"))
+    ? pass('T5.8 refused prompt: says so and offers Try again') : fail('T5.8', got);
+  await page.click('#update-retry-btn');
+  await page.waitForTimeout(200);
+  got = await calls();
+  got.endsWith('"begin_update_install","plugin:updater|install"]')
+    ? pass('T5.9 Try again starts the install again') : fail('T5.9', got);
+  await page.evaluate(() => /** @type {any} */ (window).__failInstall());
+  await page.waitForTimeout(200);
+  await page.click('#update-dismiss-btn');
 
   await openBranding();
   await page.fill('#logo-link-url', 'https://example.com/');
-  await checkNow('ready');
+  await page.click('#install-update-btn');
   await page.click('#unsaved-settings-discard');
   await page.waitForTimeout(300);
-  (!(await settingsOpen()) && await bannerOnTop())
-    ? pass('T5.6 Discard & close: Settings closes and the banner is clickable')
-    : fail('T5.6', 'Settings open or banner covered');
-
-  await openBranding();
-  await checkNow('ready');
-  (!(await settingsOpen()) && await isHidden(page, '#unsaved-settings-prompt') && await bannerOnTop())
-    ? pass('T5.7 update without edits: Settings closes straight away, banner clickable')
-    : fail('T5.7', 'Settings open, a warning shown, or banner covered');
+  got = await calls();
+  (!(await settingsOpen()) && got.endsWith('"end_update_install","begin_update_install","plugin:updater|install"]'))
+    ? pass('T5.10 Discard & update: closes Settings and installs') : fail('T5.10', got);
   await page.close();
 }
 

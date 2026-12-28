@@ -1,6 +1,6 @@
 [package]
 name = "earth-screensaver"
-version = "1.5.0"
+version = "1.5.1"
 description = "Earth Screensaver 2.0"
 authors = ["Neil Taggart"]
 license = "MIT"

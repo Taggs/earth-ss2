@@ -980,10 +980,12 @@ async function runPlan5(ctx) {
     w.__TAURI_INTERNALS__ = {
       transformCallback: () => ++id,
       unregisterCallback: () => {},
-      invoke: async (cmd) => {
+      invoke: async (cmd, args) => {
         if (cmd === 'load_countries_geojson') return (await fetch('/data/static/countries.geojson')).text();
         if (cmd === 'load_cities_json') return (await fetch('/data/static/cities.json')).text();
         if (cmd === 'can_self_update') return true;
+        if (cmd === 'save_weather_preferences') return null;
+        if (cmd === 'save_globe_preferences') { w.__calls.push(`${cmd} ${args.prefs.logo_link_url}`); return null; }
         if (cmd === 'plugin:app|version') return '1.0.0';
         if (cmd === 'record_update_check') return null;
         if (cmd === 'plugin:updater|download') return 2;
@@ -1037,23 +1039,29 @@ async function runPlan5(ctx) {
     ? pass('T5.2 failed check: Settings stays open with the connection message')
     : fail('T5.2', await getText(page, '#update-status'));
 
+  const linkValue = () => page.$eval('#logo-link-url', i => /** @type {HTMLInputElement} */ (i).value);
   await page.fill('#logo-link-url', 'https://example.com/');
   await checkNow('ready');
-  (await settingsOpen() && await onTop('#install-update-btn'))
-    ? pass('T5.3 update: Settings stays open with its own Restart to update button')
-    : fail('T5.3', 'Settings closed, or no button');
-  await page.click('#install-update-btn');
-  await isVisible(page, '#unsaved-settings-prompt')
-    ? pass('T5.4 unsaved edits: warns before updating') : fail('T5.4', 'no warning');
+  (await settingsOpen() && await onTop('#unsaved-settings-save')
+    && (await getText(page, '#unsaved-settings-text')).includes('We need to close Settings to update the app'))
+    ? pass('T5.3 update with unsaved edits: asks to save, and says why') : fail('T5.3', 'no prompt');
   await page.click('#unsaved-settings-keep');
-  (await settingsOpen() && (await calls()) === '[]'
-    && (await page.$eval('#logo-link-url', i => /** @type {HTMLInputElement} */ (i).value)) === 'https://example.com/')
-    ? pass('T5.5 Keep editing: Settings stays open with the edit, nothing installed')
-    : fail('T5.5', await calls());
-  await page.click('#settings-cancel-btn');
+  (await settingsOpen() && (await calls()) === '[]' && (await linkValue()) === 'https://example.com/')
+    ? pass('T5.4 Keep editing: Settings stays open with the edit, nothing installed')
+    : fail('T5.4', await calls());
+  await checkNow('ready');
+  await page.click('#unsaved-settings-save');
   await page.waitForTimeout(300);
-  await onTop('#update-restart-btn')
-    ? pass('T5.6 the banner is on the main screen too') : fail('T5.6', 'banner missing or covered');
+  const saved = await calls();
+  (!(await settingsOpen()) && saved === '["save_globe_preferences https://example.com/"]' && await onTop('#update-restart-btn'))
+    ? pass('T5.5 Save: saves, closes Settings and shows Restart to update') : fail('T5.5', saved);
+  await page.click('#update-later-btn');
+  await page.evaluate(() => { /** @type {any} */ (window).__calls = []; });
+  await openBranding();
+  await checkNow('ready');
+  (!(await settingsOpen()) && await isHidden(page, '#unsaved-settings-prompt') && await onTop('#update-restart-btn')
+    && (await calls()) === '[]')
+    ? pass('T5.6 update, nothing unsaved: Settings closes by itself and the banner is back') : fail('T5.6', await calls());
 
   // The install is left waiting, as Windows does until its permission prompt is answered (issue #75).
   await page.click('#update-restart-btn');
@@ -1062,14 +1070,14 @@ async function runPlan5(ctx) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   let got = await calls();
-  (got === '["begin_update_install","plugin:updater|install"]' && await isVisible(page, '#update-install-panel')
+  (got === '["begin_update_install","plugin:updater|install"]' && (await getText(page, '#update-install-title')) === 'Updating… please wait'
     && await isHidden(page, '#update-retry-btn') && await isVisible(page, '#globe-container canvas'))
-    ? pass('T5.7 Escape while installing does not close the app') : fail('T5.7', got);
+    ? pass('T5.7 says "Updating… please wait"; Escape while installing does not close the app') : fail('T5.7', got);
   await page.evaluate(() => /** @type {any} */ (window).__failInstall());
   await page.waitForTimeout(300);
   got = await calls();
   (got.endsWith('"end_update_install"]') && await onTop('#update-retry-btn')
-    && (await getText(page, '#update-install-text')).startsWith("The update wasn't installed"))
+    && (await getText(page, '#update-install-title')) === 'Update not installed')
     ? pass('T5.8 refused prompt: says so and offers Try again') : fail('T5.8', got);
   await page.click('#update-retry-btn');
   await page.waitForTimeout(200);
@@ -1080,14 +1088,25 @@ async function runPlan5(ctx) {
   await page.waitForTimeout(200);
   await page.click('#update-dismiss-btn');
 
+  await page.evaluate(() => { /** @type {any} */ (window).__calls = []; });
   await openBranding();
-  await page.fill('#logo-link-url', 'https://example.com/');
-  await page.click('#install-update-btn');
+  const before = await linkValue();
+  await page.fill('#logo-link-url', 'https://example.org/');
+  await checkNow('ready');
   await page.click('#unsaved-settings-discard');
   await page.waitForTimeout(300);
   got = await calls();
-  (!(await settingsOpen()) && got.endsWith('"end_update_install","begin_update_install","plugin:updater|install"]'))
-    ? pass('T5.10 Discard & update: closes Settings and installs') : fail('T5.10', got);
+  const closed = !(await settingsOpen()) && await onTop('#update-restart-btn');
+  await openBranding();
+  (closed && got === '[]' && (await linkValue()) === before)
+    ? pass("T5.10 Don't save: closes Settings without saving") : fail('T5.10', got);
+  await page.fill('#logo-link-url', 'ftp://example.org/');
+  await checkNow('ready');
+  await page.click('#unsaved-settings-save');
+  await page.waitForTimeout(300);
+  got = await calls();
+  (await settingsOpen() && await isHidden(page, '#unsaved-settings-prompt') && got === '[]')
+    ? pass("T5.11 Save with a setting that can't be saved: Settings stays open") : fail('T5.11', got);
   await page.close();
 }
 

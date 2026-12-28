@@ -5,12 +5,15 @@
 
 ## Install
 
+Run these to install the latest release, or to reinstall over an older copy. Your settings are kept.
+
 ```bash
-bash install.sh path/to/Earth-Screensaver-linux-x86_64.AppImage
+curl -fLO https://github.com/Taggs/earth-ss2/releases/latest/download/Earth-Screensaver-linux-x86_64.AppImage
+curl -fLO https://raw.githubusercontent.com/Taggs/earth-ss2/main/linux/install.sh
+bash install.sh Earth-Screensaver-linux-x86_64.AppImage
 ```
 
-If you don't give a path, it looks for `Earth-Screensaver*.AppImage` next to the script, then in `~/Downloads`. To
-update an existing install, run it again. `--no-idle` installs the app without touching any idle settings.
+If you don't give a path, it looks for `Earth-Screensaver*.AppImage` next to the script, then in `~/Downloads`. `--no-idle` installs the app without touching any idle settings.
 
 Then run `earth-screensaver`, or `earth-screensaver -s` for screensaver mode, where any key exits. It's also in your
 app menu.

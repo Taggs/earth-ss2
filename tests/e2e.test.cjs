@@ -70,7 +70,7 @@ async function waitForGlobe(page) {
       return !el || el.classList.contains('hidden') ||
              window.getComputedStyle(el).display === 'none';
     },
-    { timeout: 15000 }
+    undefined, { timeout: 15000 }
   );
 }
 
@@ -119,7 +119,7 @@ async function openCallout(page) {
         const c = document.getElementById('callout-container');
         return !!c && !c.classList.contains('hidden');
       },
-      { timeout: 2500 }
+      undefined, { timeout: 2500 }
     ).then(() => true).catch(() => false);
     if (appeared) return;
   }
@@ -131,7 +131,7 @@ async function openCallout(page) {
       const c = document.getElementById('callout-container');
       return !!c && !c.classList.contains('hidden');
     },
-    { timeout: 30000 }
+    undefined, { timeout: 30000 }
   );
 }
 
@@ -439,7 +439,7 @@ async function runPlan1(page) {
       const c = document.getElementById('callout-container');
       return !c || c.classList.contains('hidden');
     },
-    { timeout: 2000 }
+    undefined, { timeout: 2000 }
   ).then(() => true).catch(() => false);
 
   becameHidden

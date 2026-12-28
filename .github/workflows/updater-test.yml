@@ -183,9 +183,12 @@ jobs:
           tmp=$(cygpath -m "$RUNNER_TEMP")
           npx tauri signer generate --ci -p '' -w "$tmp/test.key"
           for v in 0.0.1 0.0.2; do
-            jq -n --arg v "$v" --rawfile pub "$tmp/test.key.pub" '{version: $v, plugins: {updater: {
+            # The script drives the app through a debugging port. Only these test builds open it.
+            jq --arg v "$v" --rawfile pub "$tmp/test.key.pub" '{version: $v, plugins: {updater: {
               pubkey: ($pub | gsub("\\s"; "")), endpoints: ["http://127.0.0.1:8123/latest.json"],
-              dangerousInsecureTransportProtocol: true}}}' > "$tmp/test.conf.json"
+              dangerousInsecureTransportProtocol: true}}, app: {windows: [.app.windows[0] + {additionalBrowserArgs:
+              "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9333"}]}}' \
+              src-tauri/tauri.conf.json > "$tmp/test.conf.json"
             npm run build -- --config "$tmp/test.conf.json"
             mv src-tauri/target/release/bundle/nsis/*_"$v"_*-setup.exe "kit/v$v.exe"
           done

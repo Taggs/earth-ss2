@@ -42,15 +42,15 @@ const server = http.createServer((req, res) => {
   }
 }).listen(8123, '127.0.0.1');
 
-let browser;
+let browser, lastError;
 try {
   ps(`Get-Process 'Earth Screensaver' -ErrorAction Ignore | Stop-Process -Force; Remove-Item -Recurse -Force "$env:APPDATA\\com.earthscreensaver.app" -ErrorAction Ignore; exit 0`);
   execFileSync(path.join(kit, 'v0.0.1.exe'), ['/S']);
   must(version(EXE) === '0.0.1', `installed ${version(EXE)}, not 0.0.1`);
 
-  spawn(EXE, { detached: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333' } }).unref();
+  spawn(EXE, { detached: true, stdio: 'ignore' }).unref();
   await waitFor(60, 'the app to start', async () => {
-    browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null);
+    browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(err => { lastError = err; return null; });
     return browser?.contexts()[0]?.pages().length;
   });
   const page = browser.contexts()[0].pages()[0];
@@ -83,7 +83,8 @@ try {
   console.log(`PASS (${mode})`);
   process.exitCode = 0;
 } catch (err) {
-  console.error(`FAIL (${mode}):`, err);
+  console.error(`FAIL (${mode}):`, err, '\nLast connection error:', lastError?.message);
+  console.error(ps(`Get-CimInstance Win32_Process | Where-Object Name -match 'Earth|msedgewebview2|installer' | Select-Object ProcessId, Name, CommandLine | Format-List | Out-String -Width 400; exit 0`));
   process.exitCode = 1;
 } finally {
   ps(`Get-Process 'Earth Screensaver' -ErrorAction Ignore | Stop-Process -Force; exit 0`);

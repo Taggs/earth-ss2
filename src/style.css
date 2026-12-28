@@ -1360,7 +1360,6 @@ input[type="range"] {
   font-size: 13px;
 }
 
-#install-update-btn.hidden,
 .update-install-buttons.hidden,
 .update-install-panel.hidden {
   display: none;
@@ -1380,7 +1379,16 @@ input[type="range"] {
   text-align: center;
   font-size: 16px;
   color: #fff;
-  background: rgba(10, 20, 35, 0.96);
+  background: rgb(10, 20, 35);
+}
+
+.update-install-panel h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.update-install-panel p {
+  margin: 0;
 }
 
 .update-install-panel p {

@@ -605,8 +605,8 @@ function setupSettingsModal(): SettingsDialog | null {
   // Cancel button
   settingsCancelBtn.addEventListener('click', closeSettings);
 
-  // Save button
-  settingsSaveBtn.addEventListener('click', async () => {
+  /** Save and close. Stays open if the logo link is invalid or saving fails. */
+  async function saveSettings(): Promise<void> {
     const logoLink = normalizeLogoLink(logoLinkInput?.value);
     if (logoLink === null) {
       showSettingsTab('globe');
@@ -684,12 +684,15 @@ function setupSettingsModal(): SettingsDialog | null {
       await saveIdleStart();
 
       console.log('Preferences saved successfully');
-      settingsModal.classList.add('hidden');
+      settingsModal!.classList.add('hidden');
     } catch (error) {
       console.error('Failed to save preferences:', error);
       alert('Failed to save settings. Please try again.');
     }
-  });
+  }
+
+  // Save button
+  settingsSaveBtn.addEventListener('click', () => { void saveSettings(); });
 
   // "Get a free API key" / "View my existing keys" links: open data-url in the
   // system browser (the app window is fullscreen and has no navigation).
@@ -712,8 +715,10 @@ function setupSettingsModal(): SettingsDialog | null {
   });
 
   return {
+    isOpen: () => !settingsModal.classList.contains('hidden'),
     hasUnsavedChanges: () => settingsValues() !== openedValues || pendingLogo !== undefined || logoProcessing !== null,
     close: closeSettings,
+    save: saveSettings,
   };
 }
 

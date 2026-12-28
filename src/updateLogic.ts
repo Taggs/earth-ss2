@@ -42,15 +42,15 @@ export type UpdateCheckKind = 'up-to-date' | 'ready' | 'failed';
 /** What is on screen from "Restart to update" until the new version starts (issue #75). */
 export function installingMessage(windows: boolean): string {
   return windows
-    ? 'Installing the update. Choose Yes when Windows asks for permission; Earth Screensaver then reopens by itself.'
-    : 'Installing the update. Earth Screensaver reopens by itself.';
+    ? 'Choose Yes when Windows asks for permission; Earth Screensaver closes while it updates, then reopens by itself.'
+    : 'Earth Screensaver reopens by itself.';
 }
 
 /** After a failed install, or a refused or timed-out Windows permission prompt. */
 export function installFailedMessage(windows: boolean): string {
   return windows
-    ? "The update wasn't installed. Windows needs your permission to install it."
-    : "The update wasn't installed.";
+    ? 'Windows needs your permission to install it.'
+    : 'Something went wrong. You can try again.';
 }
 
 /** The status line under "Check now" once a check has finished. */

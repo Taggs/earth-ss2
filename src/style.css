@@ -1480,3 +1480,31 @@ input[type="range"] {
   color: rgba(255, 255, 255, 0.35);
   padding: 0 1.1em;
 }
+
+/* Storm callout (issue #32) */
+.storm-card > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.storm-card span { color: rgba(255, 255, 255, 0.65); }
+.storm-card i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+.storm-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #6CB8FF;
+}
+.storm-source {
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}

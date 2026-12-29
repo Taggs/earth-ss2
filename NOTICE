@@ -36,3 +36,5 @@ Source: https://data.worldbank.org  License: https://creativecommons.org/license
 Flag images
 -----------
 flagcdn.com — fetched at runtime by ISO2 code; not bundled.
+
+Storm data: GDACS (https://www.gdacs.org), fetched live and not bundled. Indicative only, not an official warning.

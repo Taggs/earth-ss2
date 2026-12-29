@@ -16,6 +16,8 @@ city yourself to explore.
 - **Weather** (optional): click a city to see current conditions and a 5-day forecast.
 - **Zoom in for more cities**: thousands of extra cities appear as you get closer, each with its current weather and
   temperature if you add an OpenWeatherMap key.
+- **Tropical storms**: active cyclones worldwide are marked on the globe, coloured by alert level. Click one for details.
+  Indicative only, not an official warning.
 - **Live clouds** (optional): a translucent, near-real-time cloud layer from OpenWeatherMap wraps the globe and
   turns with it, refreshed every 3 hours. Needs an OpenWeatherMap key; opacity is adjustable.
 - **Auto-tour**: a random country is selected on a timer. Your own clicks pause it.
@@ -97,6 +99,7 @@ Open **Settings** with the ⚙ button. Settings are grouped into tabs:
 | | **OpenWeatherMap key** *(optional)* | Enables the weather tab for cities. |
 | | **Temperature unit** | °F or °C. |
 | | **Show weather on the globe when zoomed in** | Weather icon and temperature under each city (on by default; needs an OpenWeatherMap key). |
+| | **Show tropical storms** | Marks active cyclones (on by default; no key needed). Turning weather off also removes them. |
 | | **Show clouds** | Live cloud layer on the globe (on by default; needs an OpenWeatherMap key). Turning weather off also removes it. |
 | | **Cloud opacity** | 0–100 % (default 60). Previews live while you drag. |
 | **Globe** | **Rotation speed** | How fast the globe spins. |
@@ -147,6 +150,7 @@ Country borders from [Natural Earth](https://www.naturalearthdata.com) (public d
 [mledoze/countries](https://github.com/mledoze/countries) (ODbL). Population and GDP from the
 [World Bank Open Data API](https://data.worldbank.org) (CC BY 4.0). Extended city list from
 [GeoNames](https://www.geonames.org) (CC BY 4.0). Flags from [flagcdn.com](https://flagcdn.com).
+Storm data: [GDACS](https://www.gdacs.org).
 Weather and cloud tiles from [OpenWeatherMap](https://openweathermap.org) (your own key).
 Full attributions are in [`NOTICE`](NOTICE).
 
@@ -173,6 +177,7 @@ nothing but the country or city being displayed (and your own API keys, if you a
 - World Bank Open Data (population and GDP), flagcdn.com (flags)
 - The news feeds listed in [`data/rss-feeds.json`](data/rss-feeds.json) and
   [`data/scrape-targets.json`](data/scrape-targets.json), and NewsAPI.org if you add a key
+- GDACS (active tropical storms, once an hour), unless storms or weather are turned off
 - OpenWeatherMap (city weather and cloud map tiles), only if you add a key
 
 News and weather can each be turned off in Settings, which stops those requests.

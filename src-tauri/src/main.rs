@@ -20,6 +20,7 @@ mod country_cache;
 use country_cache::CountryCacheEntry;
 mod clouds;
 mod quotes;
+mod storms;
 mod self_update;
 mod idle;
 
@@ -113,6 +114,9 @@ struct GlobePreferences {
     /// Weather next to the cities on the zoomed-in globe (issue #20). Needs an OWM key and weather_enabled.
     #[serde(default = "default_true")]
     city_weather_enabled: bool,
+    /// Tropical storm markers (issue #32). Need weather_enabled, but no key.
+    #[serde(default = "default_true")]
+    storms_enabled: bool,
     /// 0–100 (%), multiplies the tiles' baked-in alpha.
     #[serde(default = "default_cloud_opacity")]
     cloud_opacity: u32,
@@ -280,6 +284,7 @@ impl Default for GlobePreferences {
             weather_enabled: true,
             clouds_enabled: true,
             city_weather_enabled: true,
+            storms_enabled: true,
             cloud_opacity: default_cloud_opacity(),
             auto_update_check: true,
             last_update_check: String::new(),
@@ -515,6 +520,7 @@ mod logo_tests {
         assert!(p.news_enabled && p.weather_enabled);
         assert!(p.clouds_enabled);
         assert!(p.city_weather_enabled);
+        assert!(p.storms_enabled);
         assert_eq!(p.cloud_opacity, 60);
     }
 
@@ -1936,6 +1942,8 @@ fn main() {
             clouds::fetch_cloud_tiles,
             clouds::get_cloud_cache,
             clouds::get_cloud_meta,
+            storms::fetch_storms,
+            storms::get_storms_cache,
             quotes::fetch_quotes,
             quotes::get_quotes_cache,
             quotes::get_stale_quotes_cache,

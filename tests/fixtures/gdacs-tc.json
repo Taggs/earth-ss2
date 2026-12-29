@@ -1,0 +1,177 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "bbox": [
+    -148.9,
+    -15.3,
+    -148.9,
+    -15.3
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -148.9,
+     -15.3
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001357,
+    "episodeid": 7,
+    "eventname": "ZITA-26",
+    "glide": "",
+    "name": "Tropical Cyclone ZITA-26",
+    "description": "Tropical Cyclone ZITA-26",
+    "htmldescription": "Green Tropical Cyclone ZITA-26 in French Polynesia from: 22 Dec 2026  to: 25 Dec 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001357&episodeid=7",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001357&episodeid=7&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001357"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "French Polynesia",
+    "fromdate": "2026-12-22T06:00:00",
+    "todate": "2026-12-25T06:00:00",
+    "datemodified": "2026-12-25T11:05:02",
+    "iso3": "PYF",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [
+     {
+      "iso2": "PF",
+      "iso3": "PYF",
+      "countryname": "French Polynesia"
+     }
+    ],
+    "severitydata": {
+     "severity": 120.3696,
+     "severitytext": "Tropical Storm (maximum wind speed of 120 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -165.7,
+    -10.5,
+    -165.7,
+    -10.5
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -165.7,
+     -10.5
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001356,
+    "episodeid": 11,
+    "eventname": "YANI-26",
+    "glide": "TC-2026-000217-COK",
+    "name": "Tropical Cyclone YANI-26",
+    "description": "Tropical Cyclone YANI-26",
+    "htmldescription": "Green Tropical Cyclone YANI-26 in Cook Islands from: 11 Dec 2026  to: 16 Dec 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001356&episodeid=11",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001356&episodeid=11&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001356"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "Cook Islands",
+    "fromdate": "2026-12-11T18:00:00",
+    "todate": "2026-12-16T18:00:00",
+    "datemodified": "2026-12-18T10:01:13",
+    "iso3": "COK",
+    "source": "JTWC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 157.4064,
+     "severitytext": "Tropical Storm (maximum wind speed of 157 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    67.92,
+    -21.4,
+    67.92,
+    -21.4
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     67.92,
+     -21.4
+    ]
+   },
+   "properties": {
+    "eventtype": "TC",
+    "eventid": 1001353,
+    "episodeid": 56,
+    "eventname": "BERTRAND-27",
+    "glide": "",
+    "name": "Tropical Cyclone BERTRAND-27",
+    "description": "Tropical Cyclone BERTRAND-27",
+    "htmldescription": "Green Tropical Cyclone BERTRAND-27 off-shore from: 03 Dec 2026  to: 16 Dec 2026 .",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=TC&eventid=1001353&episodeid=56",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1001353&episodeid=56&eventtype=TC",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=TC&eventid=1001353"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 1,
+    "istemporary": "false",
+    "iscurrent": "false",
+    "country": "",
+    "fromdate": "2026-12-03T06:00:00",
+    "todate": "2026-12-16T06:00:00",
+    "datemodified": "2026-12-16T13:51:00",
+    "iso3": "",
+    "source": "RSMC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "countryonland": "",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 242.776224,
+     "severitytext": "Post-tropical Depression (maximum wind speed of 243 km/h)",
+     "severityunit": "km/h"
+    }
+   }
+  }
+ ],
+ "bbox": null
+}

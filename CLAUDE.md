@@ -556,7 +556,7 @@ node tests/e2e.test.cjs   # terminal 2 — Playwright Chromium headless
 Tests run in browser-only mode (no Tauri IPC); Tauri `invoke()` calls fail gracefully. They cover
 UI structure, interactions, and CSS — not live API data.
 
-**Baseline: 120 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend;
+**Baseline: 122 passed / 0 failed** (Plan 4 = stock ticker, issue #39; Plan 5 = Check now, issue #44, with a faked updater backend;
 Plan 6 = Start when idle, faked backend).
 `E2E_PLANS=1-4` and `E2E_PLANS=5` (5 and 6) run the two independent halves, which can go at the same time. By default both run. The suite exits non-zero on any failure or abort, so it
 can gate a release. (It used to abort at 12/1 on two stale assertions — fixed in 1.0.0, issue #6.)

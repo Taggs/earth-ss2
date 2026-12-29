@@ -17,17 +17,16 @@ Last revised: 2026-12-28.
 ## Next
 
 - **#75**: close once an update from v1.5.1 has installed on a Windows PC with the permission prompt on.
-- **#48, #49, #50, #51, #52**: fix what device testing finds, then close them.
+- **#51, #52**: fix what device testing finds, then close them.
 - **#27** code signing (SignPath), so Windows stops warning about the installer.
 
 **Needs Neil, can't be delegated**
 
-- **#48, #52**: test on Omarchy, then get the friend to. **#49, #51**: get the friend to test on the Mac.
+- **#52**: test on Omarchy, then get the friend to. **#51**: get the friend to test on the Mac.
 - **#32**: written OK from GDACS before a release ships the storms.
 - **#25**: microsoft/winget-pkgs#495355 is still waiting for a moderator.
 - **#27**: SignPath application.
-- New dates for the slipped targets: #25 (2026-12-10), #48 (2026-12-19), #49 (2026-12-20), #52 (2026-12-21),
-  #51 (2026-12-22), #30 and #53 (2026-12-23), and milestone v1.5.0.
+- New dates for the slipped targets: #25 (2026-12-10), #52 (2026-12-21), #51 (2026-12-22), #30 (2026-12-23), and milestone v1.5.0.
 
 ## Decisions worth not relitigating
 

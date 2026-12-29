@@ -7,8 +7,7 @@ Last revised: 2026-12-28.
 
 ## Current state
 
-- **v1.5.2** is tagged, built and signed; at session close it was waiting for the final `release` approval
-  ([run](https://github.com/Taggs/earth-ss2/actions/runs/52435011354)). v1.5.1 fixed updating on Windows (#75).
+- **v1.5.2** is the current release, published 2026-12-28 and its downloads checked. v1.5.1 fixed updating on Windows (#75).
   The fix is in the app that starts the update, so updating *from* v1.5.0 or earlier can still fail, and then the installer has
   to be run by hand. v1.5.1 → v1.5.2 is the first update that uses it.
 - **Tropical storms** (#32) ships in v1.5.2, on by default (`storms_enabled`).
@@ -17,8 +16,6 @@ Last revised: 2026-12-28.
 
 ## Next
 
-- **v1.5.2, once published**: check the downloads against `SHA256SUMS.txt` and `latest.json`, and copy the Windows update warning
-  from the top of the v1.5.1 release notes.
 - **#75** (closed): update a Windows PC from v1.5.1 to v1.5.2 with the permission prompt on. Reopen it if that fails.
 - **News feeds**: rerun `feed_health` without a VPN. With one on, five feeds failed (Dhaka Tribune, The Hindu, Indian Express, Premium
   Times, Dawn), most likely bot checks.

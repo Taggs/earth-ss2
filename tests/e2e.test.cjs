@@ -1013,6 +1013,7 @@ async function runPlan5(ctx) {
   };
   const checkNow = async (update) => {
     await page.evaluate(u => { /** @type {any} */ (window).__update = u; }, update);
+    await page.click('#settings-tab-globe');
     await page.click('#check-updates-btn');
     await page.waitForTimeout(300);
   };
@@ -1030,6 +1031,13 @@ async function runPlan5(ctx) {
   await openCallout(page); // the gear is in its header
   await clearAllTimers(page);
   await openBranding();
+  await page.click('#settings-tab-globe');
+  await page.evaluate(() => {
+    const parts = [...document.querySelectorAll('#settings-panel-globe > div')];
+    return parts[parts.length - 1].id;
+  }) === 'update-settings' ? pass('T5.0 Updates is the last section on the Globe tab') : fail('T5.0', 'not last');
+  const closeColor = await page.$eval('#settings-close-btn', b => getComputedStyle(b).color);
+  closeColor === 'rgb(102, 102, 102)' ? pass('T5.0b the Settings ✕ is dark enough to see') : fail('T5.0b', closeColor);
   await checkNow('none');
   (await settingsOpen() && (await getText(page, '#update-status')).startsWith('You are up to date'))
     ? pass('T5.1 no update: Settings stays open, "You are up to date"')
@@ -1040,6 +1048,7 @@ async function runPlan5(ctx) {
     : fail('T5.2', await getText(page, '#update-status'));
 
   const linkValue = () => page.$eval('#logo-link-url', i => /** @type {HTMLInputElement} */ (i).value);
+  await page.click('#settings-tab-branding');
   await page.fill('#logo-link-url', 'https://example.com/');
   await checkNow('ready');
   (await settingsOpen() && await onTop('#unsaved-settings-save')
@@ -1105,8 +1114,8 @@ async function runPlan5(ctx) {
   await page.click('#unsaved-settings-save');
   await page.waitForTimeout(300);
   got = await calls();
-  (await settingsOpen() && await isHidden(page, '#unsaved-settings-prompt') && got === '[]')
-    ? pass("T5.11 Save with a setting that can't be saved: Settings stays open") : fail('T5.11', got);
+  (await settingsOpen() && await isHidden(page, '#unsaved-settings-prompt') && got === '[]' && await isVisible(page, '#logo-link-url'))
+    ? pass("T5.11 Save with a bad logo link: Settings stays open on the Branding tab") : fail('T5.11', got);
   await page.close();
 }
 

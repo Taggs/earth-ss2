@@ -617,7 +617,7 @@ function setupSettingsModal(): SettingsDialog | null {
   async function saveSettings(): Promise<void> {
     const logoLink = normalizeLogoLink(logoLinkInput?.value);
     if (logoLink === null) {
-      showSettingsTab('globe');
+      showSettingsTab('branding');
       setLogoLinkMessage('Enter a web address such as www.example.com, or leave it blank.');
       logoLinkInput?.focus();
       return;
